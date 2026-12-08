@@ -1,0 +1,59 @@
+
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#ffffff">
+  <title>ONet</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main id="app">
+    <section id="auth-screen" class="auth-screen">
+      <div class="brand-mark">O</div>
+      <h1>ONet</h1>
+      <p class="subtitle">Общайся свободно</p>
+
+      <div class="auth-card">
+        <div class="auth-tabs">
+          <button id="register-tab" class="tab active" type="button">Регистрация</button>
+          <button id="login-tab" class="tab" type="button">Вход</button>
+        </div>
+
+        <form id="auth-form">
+          <label for="short-id">Твой ID</label>
+          <div class="id-row">
+            <input id="short-id" inputmode="numeric" autocomplete="off" maxlength="4" placeholder="Например, 5370" required>
+            <button id="pick-id" class="secondary-button" type="button">Подобрать</button>
+          </div>
+          <label for="password">Пароль</label>
+          <input id="password" type="password" autocomplete="new-password" minlength="8" maxlength="128" placeholder="Не менее 8 символов" required>
+          <div id="strength-wrap" class="strength-wrap">
+            <div class="strength-track"><div id="strength-bar"></div></div>
+            <span id="strength-label">Надёжность пароля</span>
+          </div>
+          <button id="submit-button" class="primary-button" type="submit">Создать аккаунт</button>
+          <p id="auth-message" class="message" role="status" aria-live="polite"></p>
+        </form>
+        <p class="privacy-note">Для входа нужен только четырёхзначный ID и пароль.</p>
+      </div>
+    </section>
+
+    <section id="home-screen" class="home-screen hidden">
+      <header class="home-header"><div class="brand-small">O</div><strong>ONet</strong></header>
+      <div class="welcome-card">
+        <div class="success-mark">✓</div>
+        <h2>Ты в ONet!</h2>
+        <p>Авторизация прошла успешно.</p>
+        <div class="account-id">Твой ID <strong id="account-id">----</strong></div>
+        <p class="next-step">Сейчас подключим чаты и профили к новой базе ONet.</p>
+        <button id="logout-button" class="secondary-button logout-button" type="button">Выйти из аккаунта</button>
+      </div>
+    </section>
+  </main>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="app.js"></script>
+</body>
+</html>
