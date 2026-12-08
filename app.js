@@ -347,8 +347,7 @@ async function updateChatStatus(partnerId) {
 async function loadChatList() {
   const container = document.getElementById('chat-list-container');
   if (!container) return;
-
-  if (!document.getElementById('global-chat-item')) {
+    if (!document.getElementById('global-chat-item')) {
     container.innerHTML = `
       <div class="chat-item" id="global-chat-item" onclick="openGlobalChat()">
         <div class="chat-avatar">💬</div>
@@ -698,8 +697,7 @@ async function loadMessages() {
           profileMap[p.short_id] = p.username;
         });
       }
-
-      messageCount = messages.filter(m => m.username !== 'Система').length;
+            messageCount = messages.filter(m => m.username !== 'Система').length;
       updateTitle();
 
       messages.forEach(msg => {
