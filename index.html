@@ -1,135 +1,137 @@
-
-<!doctype html>
+```html
+<!DOCTYPE html>
 <html lang="ru">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#ffffff">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>ONet</title>
-  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#ffffff">
   <link rel="stylesheet" href="style.css">
+  <link rel="manifest" href="manifest.json">
 </head>
 <body>
-  <main id="app">
-    <section id="auth-screen" class="auth-screen">
-      <div class="brand-mark">O</div>
-      <h1>ONet</h1>
-      <p class="subtitle">Общайся свободно</p>
-      <div class="auth-card">
-        <div class="auth-tabs">
-          <button id="register-tab" class="tab active" type="button">Регистрация</button>
-          <button id="login-tab" class="tab" type="button">Вход</button>
-        </div>
-        <form id="auth-form">
-          <label for="short-id">Твой ID</label>
-          <div class="id-row">
-            <input id="short-id" inputmode="numeric" maxlength="4" placeholder="Например, 5370" required>
-            <button id="pick-id" class="secondary-button" type="button">Подобрать</button>
-          </div>
-          <label for="password">Пароль</label>
-          <input id="password" type="password" minlength="8" maxlength="128" placeholder="Не менее 8 символов" required>
-          <div id="strength-wrap" class="strength-wrap">
-            <div class="strength-track"><div id="strength-bar"></div></div>
-            <span id="strength-label">Надёжность пароля</span>
-          </div>
-          <button id="submit-button" class="primary-button" type="submit">Создать аккаунт</button>
-          <p id="auth-message" class="message" role="status"></p>
-        </form>
-        <p class="privacy-note">Для входа нужен только четырёхзначный ID и пароль.</p>
+  <section id="auth-screen" class="auth-screen" aria-label="Вход и регистрация">
+    <div class="auth-card">
+      <div class="auth-brand">ONet</div>
+      <h1>Вход / Регистрация</h1>
+      <p class="auth-subtitle">Добро пожаловать в ONet</p>
+      <div class="auth-tabs" role="tablist">
+        <button type="button" class="auth-tab active" id="auth-login-tab" data-mode="login">Вход</button>
+        <button type="button" class="auth-tab" id="auth-register-tab" data-mode="register">Регистрация</button>
       </div>
-    </section>
+      <form id="auth-form">
+        <label for="auth-id">ID аккаунта</label>
+        <input id="auth-id" name="id" type="text" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" placeholder="Например, 0372" autocomplete="username" required>
+        <button type="button" id="suggest-id" class="suggest-id">↻ Подобрать свободный ID</button>
+        <label for="auth-password">Пароль</label>
+        <input id="auth-password" name="password" type="password" placeholder="Придумайте пароль" autocomplete="new-password" required>
+        <div id="password-meter-wrap" class="password-meter-wrap">
+          <div class="password-meter"><span id="password-meter-fill"></span></div>
+          <div class="password-meter-caption"><span>Защита пароля</span><strong id="password-meter-label">Не задан</strong></div>
+        </div>
+        <p id="auth-error" class="auth-error" role="alert"></p>
+        <button type="submit" id="auth-submit" class="auth-submit">Войти в аккаунт</button>
+      </form>
+      <p class="auth-footnote">ID состоит из четырёх цифр. Не используй пароль от других сайтов.</p>
+    </div>
+  </section>
+  <div id="app">
+    <div id="screen-chats" class="screen active">
+      <div class="header">Чаты</div>
+      <div class="chat-list" id="chat-list-container"></div>
+      <button id="new-chat-btn">Новый чат</button>
+    </div>
 
-    <section id="main-screen" class="main-screen hidden">
-      <header class="top-bar">
-        <h2 id="page-title">Чаты</h2>
-      </header>
+    <div id="screen-chat-room" class="screen">
+      <div class="header chat-header">
+        <div class="title-row">
+          <span id="chat-title-name">Общий чат</span>
+          <span id="chat-title-count">0 сообщений</span>
+        </div>
+        <div class="status" id="chat-status"></div>
+      </div>
+      <div id="messages"></div>
+      <div id="reply-box" style="display: none;">
+        <div class="reply-content">
+          <span>Ответ на: <span id="reply-name"></span></span>
+          <span id="reply-text"></span>
+        </div>
+        <button onclick="cancelReply()" class="cancel-reply">✖</button>
+      </div>
+      <div id="input-area">
+        <input type="text" id="message-input" placeholder="Сообщение...">
+        <button id="send-btn">➤</button>
+      </div>
+    </div>
 
-      <section id="chats-page" class="page chats-page">
-        <div id="chat-list" class="chat-list">
-          <div class="empty-state">
-            <div class="empty-icon">💬</div>
-            <h3>Пока нет чатов</h3>
-            <p>Начни общение — твои переписки появятся здесь.</p>
+    <div id="screen-profile" class="screen">
+      <div class="header">Профиль</div>
+      <div class="profile-content">
+        <div class="profile-avatar">👤</div>
+        <h2 id="profile-display-name">Загрузка...</h2>
+        <div class="profile-stats">
+          <p>ID: <strong id="profile-id">....</strong></p>
+          <p>Ранг: <strong>0</strong></p>
+        </div>
+        <div class="input-group">
+          <label>Изменить имя:</label>
+          <input type="text" id="profile-name-input" placeholder="Введите имя">
+          <button id="save-name-btn">Сохранить</button>
+        </div>
+
+        <div class="theme-section">
+          <h3>Оформление</h3>
+          <div class="theme-item" onclick="setTheme('winter')">
+            <span>Зимнее</span>
+            <div class="theme-checkbox" id="check-winter"></div>
+          </div>
+          <div class="theme-item" onclick="setTheme('day')">
+            <span>Цвет дня</span>
+            <div class="theme-checkbox" id="check-day"></div>
+          </div>
+          <div class="theme-item" onclick="setTheme('personal')">
+            <span>Персональное</span>
+            <div class="theme-checkbox" id="check-personal"></div>
+          </div>
+          <div class="theme-item" onclick="setTheme('dark')">
+            <span>Тёмное</span>
+            <div class="theme-checkbox" id="check-dark"></div>
           </div>
         </div>
-        <div class="new-chat-area">
-          <button id="new-chat-button" class="new-chat-button" type="button">
-            <span>＋</span> Новый чат
-          </button>
-        </div>
-      </section>
+      </div>
+    </div>
 
-      <section id="profile-page" class="page hidden">
-        <div class="profile-content">
-          <div class="avatar">👤</div>
-          <h1 id="profile-name">Пользователь</h1>
+    <div id="bottom-nav" style="display: none;">
+      <button class="nav-btn active" id="nav-chats" type="button" onclick="switchTab('chats')">Чаты</button>
+      <button class="nav-btn" id="nav-profile" type="button" onclick="switchTab('profile')">Профиль</button>
+    </div>
+  </div>
 
-          <div class="profile-stats">
-            <div>ID: <strong id="profile-id">----</strong></div>
-            <div>Ранг: <strong>0</strong></div>
-          </div>
+  <div id="new-chat-modal" class="modal-overlay">
+    <div class="modal-content">
+      <h3>Новый чат</h3>
+      <p>Введите ID друга (4 цифры)</p>
+      <input type="number" id="search-id-input" placeholder="Например: 7390">
+      <div class="modal-buttons">
+        <button onclick="closeModal()" class="btn-cancel">Отмена</button>
+        <button onclick="createNewChat()" class="btn-create">Создать</button>
+      </div>
+    </div>
+  </div>
 
-          <div class="edit-name">
-            <label for="nickname-input">Изменить имя:</label>
-            <input id="nickname-input" type="text" maxlength="24" placeholder="Твой ник">
-            <button id="save-nickname" class="save-name-button" type="button">Сохранить</button>
-            <p id="nickname-message" class="nickname-message" role="status"></p>
-          </div>
-
-          <div class="profile-settings">
-            <h3>Оформление</h3>
-
-            <button class="theme-option" id="theme-winter" type="button">
-              <span>Зимнее</span><span class="theme-check" id="check-winter"></span>
-            </button>
-
-            <button class="theme-option" id="theme-day" type="button">
-              <span>Цвет дня</span><span class="theme-check" id="check-day"></span>
-            </button>
-
-            <button class="theme-option" id="theme-personal" type="button">
-              <span>Персональное</span><span class="theme-check" id="check-personal"></span>
-            </button>
-
-            <div id="personal-palette" class="personal-palette">
-              <p>Выбери своё сочетание:</p>
-              <div class="palette-grid">
-                <button class="palette-color selected" data-color="blue" aria-label="Голубой"></button>
-                <button class="palette-color" data-color="red" aria-label="Красный"></button>
-                <button class="palette-color" data-color="green" aria-label="Зелёный"></button>
-                <button class="palette-color" data-color="purple" aria-label="Фиолетовый"></button>
-                <button class="palette-color" data-color="pink" aria-label="Розовый"></button>
-                <button class="palette-color" data-color="orange" aria-label="Персиковый"></button>
-                <button class="palette-color" data-color="teal" aria-label="Бирюзовый"></button>
-                <button class="palette-color" data-color="yellow" aria-label="Жёлтый"></button>
-              </div>
-            </div>
-
-            <button class="theme-option" id="theme-dark" type="button">
-              <span>Тёмное</span><span class="theme-check" id="check-dark"></span>
-            </button>
-          </div>
-
-          <button id="logout-button" class="logout-button" type="button">Выйти из аккаунта</button>
-        </div>
-      </section>
-
-      <nav class="bottom-nav">
-        <button id="chats-tab" class="nav-button active" type="button">
-          <span class="nav-icon">▤</span>
-          <span>Чаты</span>
-        </button>
-        <button id="profile-tab" class="nav-button" type="button">
-          <span class="nav-icon">♙</span>
-          <span>Профиль</span>
-        </button>
-      </nav>
-    </section>
-  </main>
-
-  <div id="snow-layer" aria-hidden="true"></div>
+  <div id="color-picker-modal" class="modal-overlay">
+    <div class="modal-content">
+      <h3>Личная тема</h3>
+      <p>Выбери сочетание фона и акцентного цвета</p>
+      <div id="palette-grid" class="palette-grid" aria-label="Палитра цветов"></div>
+      <div class="modal-buttons">
+        <button onclick="closeColorPicker()" class="btn-create">Готово</button>
+      </div>
+    </div>
+  </div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="auth.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
