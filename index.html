@@ -25,34 +25,84 @@
         <form id="auth-form">
           <label for="short-id">Твой ID</label>
           <div class="id-row">
-            <input id="short-id" inputmode="numeric" autocomplete="off" maxlength="4" placeholder="Например, 5370" required>
+            <input id="short-id" inputmode="numeric" maxlength="4" placeholder="Например, 5370" required>
             <button id="pick-id" class="secondary-button" type="button">Подобрать</button>
           </div>
           <label for="password">Пароль</label>
-          <input id="password" type="password" autocomplete="new-password" minlength="8" maxlength="128" placeholder="Не менее 8 символов" required>
+          <input id="password" type="password" minlength="8" maxlength="128" placeholder="Не менее 8 символов" required>
           <div id="strength-wrap" class="strength-wrap">
             <div class="strength-track"><div id="strength-bar"></div></div>
             <span id="strength-label">Надёжность пароля</span>
           </div>
           <button id="submit-button" class="primary-button" type="submit">Создать аккаунт</button>
-          <p id="auth-message" class="message" role="status" aria-live="polite"></p>
+          <p id="auth-message" class="message" role="status"></p>
         </form>
         <p class="privacy-note">Для входа нужен только четырёхзначный ID и пароль.</p>
       </div>
     </section>
 
-    <section id="home-screen" class="home-screen hidden">
-      <header class="home-header"><div class="brand-small">O</div><strong>ONet</strong></header>
-      <div class="welcome-card">
-        <div class="success-mark">✓</div>
-        <h2>Ты в ONet!</h2>
-        <p>Авторизация прошла успешно.</p>
-        <div class="account-id">Твой ID <strong id="account-id">----</strong></div>
-        <p class="next-step">Сейчас подключим чаты и профили к новой базе ONet.</p>
-        <button id="logout-button" class="secondary-button logout-button" type="button">Выйти из аккаунта</button>
-      </div>
+    <section id="main-screen" class="main-screen hidden">
+      <header class="top-bar">
+        <h2 id="page-title">Чаты</h2>
+      </header>
+
+      <section id="chats-page" class="page">
+        <div id="chat-list" class="chat-list">
+          <div class="empty-state">
+            <div class="empty-icon">💬</div>
+            <h3>Пока нет чатов</h3>
+            <p>Здесь будут отображаться твои переписки.</p>
+          </div>
+        </div>
+        <div class="new-chat-area">
+          <button id="new-chat-button" class="new-chat-button" type="button">Новый чат</button>
+        </div>
+      </section>
+
+      <section id="profile-page" class="page hidden">
+        <div class="profile-content">
+          <div class="avatar">👤</div>
+          <h1 id="profile-name">Пользователь</h1>
+
+          <div class="profile-stats">
+            <div>ID: <strong id="profile-id">----</strong></div>
+            <div>Ранг: <strong>0</strong></div>
+          </div>
+
+          <div class="profile-info">
+            <h3>Мой профиль</h3>
+            <p>Твой уникальный ID ONet. По нему другие пользователи смогут находить тебя.</p>
+          </div>
+
+          <div class="profile-settings">
+            <h3>Оформление</h3>
+            <div class="setting-row">
+              <span>Цвет дня</span>
+              <span class="setting-check">✓</span>
+            </div>
+            <div class="setting-row">
+              <span>Тёмное</span>
+              <span class="setting-soon">Скоро</span>
+            </div>
+          </div>
+
+          <button id="logout-button" class="logout-button" type="button">Выйти из аккаунта</button>
+        </div>
+      </section>
+
+      <nav class="bottom-nav">
+        <button id="chats-tab" class="nav-button active" type="button">
+          <span class="nav-icon">💬</span>
+          <span>Чаты</span>
+        </button>
+        <button id="profile-tab" class="nav-button" type="button">
+          <span class="nav-icon">👤</span>
+          <span>Профиль</span>
+        </button>
+      </nav>
     </section>
   </main>
+
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="app.js"></script>
 </body>
