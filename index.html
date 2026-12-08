@@ -15,13 +15,11 @@
       <div class="brand-mark">O</div>
       <h1>ONet</h1>
       <p class="subtitle">Общайся свободно</p>
-
       <div class="auth-card">
         <div class="auth-tabs">
           <button id="register-tab" class="tab active" type="button">Регистрация</button>
           <button id="login-tab" class="tab" type="button">Вход</button>
         </div>
-
         <form id="auth-form">
           <label for="short-id">Твой ID</label>
           <div class="id-row">
@@ -46,16 +44,18 @@
         <h2 id="page-title">Чаты</h2>
       </header>
 
-      <section id="chats-page" class="page">
+      <section id="chats-page" class="page chats-page">
         <div id="chat-list" class="chat-list">
           <div class="empty-state">
             <div class="empty-icon">💬</div>
             <h3>Пока нет чатов</h3>
-            <p>Здесь будут отображаться твои переписки.</p>
+            <p>Начни общение — твои переписки появятся здесь.</p>
           </div>
         </div>
         <div class="new-chat-area">
-          <button id="new-chat-button" class="new-chat-button" type="button">Новый чат</button>
+          <button id="new-chat-button" class="new-chat-button" type="button">
+            <span>＋</span> Новый чат
+          </button>
         </div>
       </section>
 
@@ -69,21 +69,45 @@
             <div>Ранг: <strong>0</strong></div>
           </div>
 
-          <div class="profile-info">
-            <h3>Мой профиль</h3>
-            <p>Твой уникальный ID ONet. По нему другие пользователи смогут находить тебя.</p>
+          <div class="edit-name">
+            <label for="nickname-input">Изменить имя:</label>
+            <input id="nickname-input" type="text" maxlength="24" placeholder="Твой ник">
+            <button id="save-nickname" class="save-name-button" type="button">Сохранить</button>
+            <p id="nickname-message" class="nickname-message" role="status"></p>
           </div>
 
           <div class="profile-settings">
             <h3>Оформление</h3>
-            <div class="setting-row">
-              <span>Цвет дня</span>
-              <span class="setting-check">✓</span>
+
+            <button class="theme-option" id="theme-winter" type="button">
+              <span>Зимнее</span><span class="theme-check" id="check-winter"></span>
+            </button>
+
+            <button class="theme-option" id="theme-day" type="button">
+              <span>Цвет дня</span><span class="theme-check" id="check-day"></span>
+            </button>
+
+            <button class="theme-option" id="theme-personal" type="button">
+              <span>Персональное</span><span class="theme-check" id="check-personal"></span>
+            </button>
+
+            <div id="personal-palette" class="personal-palette">
+              <p>Выбери своё сочетание:</p>
+              <div class="palette-grid">
+                <button class="palette-color selected" data-color="blue" aria-label="Голубой"></button>
+                <button class="palette-color" data-color="red" aria-label="Красный"></button>
+                <button class="palette-color" data-color="green" aria-label="Зелёный"></button>
+                <button class="palette-color" data-color="purple" aria-label="Фиолетовый"></button>
+                <button class="palette-color" data-color="pink" aria-label="Розовый"></button>
+                <button class="palette-color" data-color="orange" aria-label="Персиковый"></button>
+                <button class="palette-color" data-color="teal" aria-label="Бирюзовый"></button>
+                <button class="palette-color" data-color="yellow" aria-label="Жёлтый"></button>
+              </div>
             </div>
-            <div class="setting-row">
-              <span>Тёмное</span>
-              <span class="setting-soon">Скоро</span>
-            </div>
+
+            <button class="theme-option" id="theme-dark" type="button">
+              <span>Тёмное</span><span class="theme-check" id="check-dark"></span>
+            </button>
           </div>
 
           <button id="logout-button" class="logout-button" type="button">Выйти из аккаунта</button>
@@ -92,16 +116,18 @@
 
       <nav class="bottom-nav">
         <button id="chats-tab" class="nav-button active" type="button">
-          <span class="nav-icon">💬</span>
+          <span class="nav-icon">▤</span>
           <span>Чаты</span>
         </button>
         <button id="profile-tab" class="nav-button" type="button">
-          <span class="nav-icon">👤</span>
+          <span class="nav-icon">♙</span>
           <span>Профиль</span>
         </button>
       </nav>
     </section>
   </main>
+
+  <div id="snow-layer" aria-hidden="true"></div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="app.js"></script>
