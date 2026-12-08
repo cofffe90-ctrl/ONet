@@ -1,9 +1,10 @@
-
 {
   "name": "ONet",
   "short_name": "ONet",
-  "start_url": ".",
+  "start_url": "/",
+  "scope": "/",
   "display": "standalone",
   "background_color": "#ffffff",
-  "theme_color": "#ffffff"
+  "theme_color": "#ffffff",
+  "description": "Приватный мессенджер ONet"
 }
