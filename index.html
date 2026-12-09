@@ -14,35 +14,23 @@
       <div class="auth-brand">ONet</div>
       <h1>Вход / Регистрация</h1>
       <p class="auth-subtitle">Добро пожаловать в ONet</p>
-
       <div class="auth-tabs" role="tablist">
         <button type="button" class="auth-tab active" id="auth-login-tab" data-mode="login">Вход</button>
         <button type="button" class="auth-tab" id="auth-register-tab" data-mode="register">Регистрация</button>
       </div>
-
       <form id="auth-form">
         <label for="auth-id">ID аккаунта</label>
         <input id="auth-id" name="id" type="text" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" placeholder="Например, 0372" autocomplete="username" required>
-
         <button type="button" id="suggest-id" class="suggest-id">↻ Подобрать свободный ID</button>
-
         <label for="auth-password">Пароль</label>
         <input id="auth-password" name="password" type="password" placeholder="Придумайте пароль" autocomplete="new-password" required>
-
         <div id="password-meter-wrap" class="password-meter-wrap">
-          <div class="password-meter">
-            <span id="password-meter-fill"></span>
-          </div>
-          <div class="password-meter-caption">
-            <span>Защита пароля</span>
-            <strong id="password-meter-label">Не задан</strong>
-          </div>
+          <div class="password-meter"><span id="password-meter-fill"></span></div>
+          <div class="password-meter-caption"><span>Защита пароля</span><strong id="password-meter-label">Не задан</strong></div>
         </div>
-
         <p id="auth-error" class="auth-error" role="alert"></p>
         <button type="submit" id="auth-submit" class="auth-submit">Войти в аккаунт</button>
       </form>
-
       <p class="auth-footnote">ID состоит из четырёх цифр. Не используй пароль от других сайтов.</p>
     </div>
   </section>
@@ -62,9 +50,7 @@
         </div>
         <div class="status" id="chat-status"></div>
       </div>
-
       <div id="messages"></div>
-
       <div id="reply-box" style="display: none;">
         <div class="reply-content">
           <span>Ответ на: <span id="reply-name"></span></span>
@@ -72,7 +58,6 @@
         </div>
         <button onclick="cancelReply()" class="cancel-reply">✖</button>
       </div>
-
       <div id="input-area">
         <input type="text" id="message-input" placeholder="Сообщение...">
         <button id="send-btn">➤</button>
@@ -81,16 +66,13 @@
 
     <div id="screen-profile" class="screen">
       <div class="header">Профиль</div>
-
       <div class="profile-content">
         <div class="profile-avatar">👤</div>
         <h2 id="profile-display-name">Загрузка...</h2>
-
         <div class="profile-stats">
           <p>ID: <strong id="profile-id">....</strong></p>
           <p>Ранг: <strong>0</strong></p>
         </div>
-
         <div class="input-group">
           <label>Изменить имя:</label>
           <input type="text" id="profile-name-input" placeholder="Введите имя">
@@ -99,22 +81,18 @@
 
         <div class="theme-section">
           <h3>Оформление</h3>
-
           <div class="theme-item" onclick="setTheme('winter')">
             <span>Зимнее</span>
             <div class="theme-checkbox" id="check-winter"></div>
           </div>
-
           <div class="theme-item" onclick="setTheme('day')">
             <span>Цвет дня</span>
             <div class="theme-checkbox" id="check-day"></div>
           </div>
-
           <div class="theme-item" onclick="setTheme('personal')">
             <span>Персональное</span>
             <div class="theme-checkbox" id="check-personal"></div>
           </div>
-
           <div class="theme-item" onclick="setTheme('dark')">
             <span>Тёмное</span>
             <div class="theme-checkbox" id="check-dark"></div>
@@ -134,7 +112,6 @@
       <h3>Новый чат</h3>
       <p>Введите ID друга (4 цифры)</p>
       <input type="text" id="search-id-input" inputmode="numeric" maxlength="4" placeholder="Например: 7390">
-
       <div class="modal-buttons">
         <button onclick="closeModal()" class="btn-cancel">Отмена</button>
         <button onclick="createNewChat()" class="btn-create">Создать</button>
@@ -145,18 +122,9 @@
   <div id="personal-theme-modal" class="modal-overlay">
     <div class="modal-content personal-theme-content">
       <h3>Персональное оформление</h3>
-      <p>Настрой цвет своего ONet</p>
-
-      <button
-        type="button"
-        id="personal-color-preview"
-        class="personal-color-preview"
-        onclick="openColorPicker()"
-        aria-label="Открыть палитру цветов"
-      >
+      <button type="button" id="personal-color-preview" class="personal-color-preview" onclick="openColorPicker()" aria-label="Открыть палитру цветов">
         <span>Выбрать цвет</span>
       </button>
-
       <div class="modal-buttons">
         <button type="button" onclick="closePersonalTheme()" class="btn-cancel">Готово</button>
       </div>
@@ -164,12 +132,29 @@
   </div>
 
   <div id="color-picker-modal" class="modal-overlay">
-    <div class="modal-content">
-      <h3>Личная тема</h3>
-      <p>Выбери сочетание фона и акцентного цвета</p>
-
+    <div class="modal-content color-picker-content">
+      <div class="color-picker-heading">
+        <button type="button" class="picker-round-btn" onclick="closeColorPicker()" aria-label="Закрыть">×</button>
+        <h3>Цвета</h3>
+        <span class="picker-round-btn picker-dropper" aria-hidden="true">⌁</span>
+      </div>
+      <div class="picker-tabs">
+        <span class="active">Сетка</span>
+        <span>Спектр</span>
+        <span>Слайдеры</span>
+      </div>
       <div id="palette-grid" class="palette-grid" aria-label="Палитра цветов"></div>
-
+      <div class="picker-bottom">
+        <div id="picker-current-color" class="picker-current-color"></div>
+        <div class="picker-favorites">
+          <span style="--favorite:#000000"></span>
+          <span style="--favorite:#2864f0"></span>
+          <span style="--favorite:#62c66b"></span>
+          <span style="--favorite:#f6ce42"></span>
+          <span style="--favorite:#f04d42"></span>
+          <span style="--favorite:#d8d8d8"></span>
+        </div>
+      </div>
       <div class="modal-buttons">
         <button onclick="closeColorPicker()" class="btn-create">Готово</button>
       </div>
