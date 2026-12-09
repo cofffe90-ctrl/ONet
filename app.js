@@ -40,12 +40,13 @@ function applyAccent(color) {
 }
 
 window.applyTheme = function(theme, customColor) {
-  document.body.classList.remove('dark-theme');
+  document.body.classList.remove('dark-theme', 'winter-theme');
   document.querySelectorAll('.snowflake').forEach(el => el.remove());
 
   if (theme === 'winter') {
+    document.body.classList.add('winter-theme');
     applyAccent('#9bcfe8');
-    startSnow(28);
+    startSnow(34);
   } else if (theme === 'day') {
     const colors = ['#e9a23b','#df7185','#72a6df','#65b98b','#b18bd2','#d49b6a'];
     const dayIndex = Math.floor(Date.now() / 86400000) % colors.length;
@@ -63,21 +64,21 @@ window.applyTheme = function(theme, customColor) {
 };
 
 window.startSnow = function(count) {
-  const spacing = 100 / count;
-
   for (let i = 0; i < count; i++) {
     const flake = document.createElement('span');
     flake.className = 'snowflake';
-    flake.textContent = '❄';
-    flake.style.left = (i * spacing + spacing * 0.35) + 'vw';
-    flake.style.fontSize = (9 + (i % 4) * 2) + 'px';
+    flake.setAttribute('aria-hidden', 'true');
 
-    const duration = 10 + (i % 5) * 1.7;
-
-    // Negative offsets distribute the stream immediately; each flake remains independent.
+    const duration = 9 + Math.random() * 9;
+    flake.style.left = (Math.random() * 100) + 'vw';
+    flake.style.width = (7 + Math.random() * 7) + 'px';
+    flake.style.height = flake.style.width;
     flake.style.animationDuration = duration + 's';
-    flake.style.animationDelay = (i * 0.42) + 's';
-    flake.style.opacity = (0.35 + (i % 5) * 0.1).toFixed(2);
+
+    // Отрицательная случайная задержка запускает непрерывный снегопад сразу.
+    flake.style.animationDelay = (-Math.random() * duration) + 's';
+    flake.style.setProperty('--drift', ((Math.random() * 44) - 22) + 'px');
+    flake.style.opacity = (0.35 + Math.random() * 0.55).toFixed(2);
 
     document.body.appendChild(flake);
   }
@@ -86,12 +87,26 @@ window.startSnow = function(count) {
 window.setTheme = function(theme) {
   if (theme === 'personal') {
     applyTheme('personal', localStorage.getItem('airnet_custom_color') || '#3498db');
-    openColorPicker();
+
+    const modal = document.getElementById('personal-theme-modal');
+    if (modal) modal.classList.add('show');
+
+    updatePersonalColorPreview();
     return;
   }
 
+  const personalModal = document.getElementById('personal-theme-modal');
+  if (personalModal) personalModal.classList.remove('show');
+
   applyTheme(theme);
 };
+
+function updatePersonalColorPreview() {
+  const color = localStorage.getItem('airnet_custom_color') || '#3498db';
+  const preview = document.getElementById('personal-color-preview');
+
+  if (preview) preview.style.backgroundColor = color;
+}
 
 window.openColorPicker = function() {
   const modal = document.getElementById('color-picker-modal');
@@ -106,8 +121,7 @@ window.openColorPicker = function() {
     const button = document.createElement('button');
     button.type = 'button';
 
-    button.className =
-      'palette-swatch' +
+    button.className = 'palette-swatch' +
       (color.toLowerCase() === selected.toLowerCase() ? ' selected' : '');
 
     button.style.setProperty('--swatch', color);
@@ -123,6 +137,7 @@ window.openColorPicker = function() {
       });
 
       button.classList.add('selected');
+      updatePersonalColorPreview();
     });
 
     grid.appendChild(button);
@@ -133,6 +148,11 @@ window.openColorPicker = function() {
 
 window.closeColorPicker = function() {
   const modal = document.getElementById('color-picker-modal');
+  if (modal) modal.classList.remove('show');
+};
+
+window.closePersonalTheme = function() {
+  const modal = document.getElementById('personal-theme-modal');
   if (modal) modal.classList.remove('show');
 };
 
@@ -162,18 +182,13 @@ async function initProfile() {
     notifyItem.id = 'notify-item';
     notifyItem.className = 'theme-item';
     notifyItem.onclick = window.enableNotifications;
-    notifyItem.innerHTML =
-      `<span>Уведомления</span><div class="theme-checkbox" id="check-notify"></div>`;
-
+    notifyItem.innerHTML = `<span>Уведомления</span><div class="theme-checkbox" id="check-notify"></div>`;
     themeSection.appendChild(notifyItem);
   }
 
   try {
     const { data: authData } = await db.auth.getUser();
-
-    if (authData?.user?.id) {
-      myProfile.user_id = authData.user.id;
-    }
+    if (authData?.user?.id) myProfile.user_id = authData.user.id;
 
     const { data: profile } = await db
       .from('profiles')
@@ -253,24 +268,13 @@ window.switchTab = function(tab) {
   const other = tab === 'chats' ? profile : chats;
 
   room.classList.remove('active');
-
   target.classList.remove('enter-from-left', 'enter-from-right');
-
-  target.classList.add(
-    'active',
-    tab === 'chats' ? 'enter-from-left' : 'enter-from-right'
-  );
-
+  target.classList.add('active', tab === 'chats' ? 'enter-from-left' : 'enter-from-right');
   other.classList.remove('active');
 
-  document.querySelectorAll('.nav-btn').forEach(btn => {
-    btn.classList.remove('active');
-  });
+  document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.remove('active'));
 
-  const nav = document.getElementById(
-    tab === 'chats' ? 'nav-chats' : 'nav-profile'
-  );
-
+  const nav = document.getElementById(tab === 'chats' ? 'nav-chats' : 'nav-profile');
   if (nav) nav.classList.add('active');
 
   window.setTimeout(() => {
@@ -369,8 +373,7 @@ async function loadChatList() {
 
     if (data) {
       for (let chat of data) {
-        const partnerId =
-          chat.user1_id === myProfile.id ? chat.user2_id : chat.user1_id;
+        const partnerId = chat.user1_id === myProfile.id ? chat.user2_id : chat.user1_id;
 
         const { data: partnerProfile } = await db
           .from('profiles')
@@ -379,10 +382,7 @@ async function loadChatList() {
           .single();
 
         const partnerName = partnerProfile ? partnerProfile.username : partnerId;
-
-        let existingChatEl = document.querySelector(
-          `[data-chat-id="${chat.id}"]`
-        );
+        let existingChatEl = document.querySelector(`[data-chat-id="${chat.id}"]`);
 
         if (!existingChatEl) {
           const chatEl = document.createElement('div');
@@ -421,11 +421,7 @@ async function loadChatList() {
 
 async function checkUnread(chatId) {
   try {
-    let query = db
-      .from('messages')
-      .select('id')
-      .order('id', { ascending: false })
-      .limit(1);
+    let query = db.from('messages').select('id').order('id', { ascending: false }).limit(1);
 
     if (chatId === 'global') query = query.is('chat_id', null);
     else query = query.eq('chat_id', chatId);
@@ -434,9 +430,7 @@ async function checkUnread(chatId) {
 
     if (data && data.length > 0) {
       const lastMsgId = data[0].id;
-      const lastReadId = parseInt(
-        localStorage.getItem(`last_read_id_${chatId}`) || 0
-      );
+      const lastReadId = parseInt(localStorage.getItem(`last_read_id_${chatId}`) || 0);
 
       if (lastMsgId > lastReadId) {
         const badge = document.getElementById(`badge-${chatId}`);
@@ -450,19 +444,12 @@ async function checkUnread(chatId) {
 
 function showUnreadBadge(chatId) {
   const badge = document.getElementById(`badge-${chatId}`);
-
-  if (badge && badge.style.display === 'none') {
-    badge.style.display = 'flex';
-  }
+  if (badge && badge.style.display === 'none') badge.style.display = 'flex';
 }
 
 async function markChatAsRead(chatId) {
   try {
-    let query = db
-      .from('messages')
-      .select('id')
-      .order('id', { ascending: false })
-      .limit(1);
+    let query = db.from('messages').select('id').order('id', { ascending: false }).limit(1);
 
     if (chatId === 'global') query = query.is('chat_id', null);
     else query = query.eq('chat_id', chatId);
@@ -482,10 +469,7 @@ async function markChatAsRead(chatId) {
 
 // ================= СВАЙП ДЛЯ УДАЛЕНИЯ =================
 function setupSwipeToDelete(el, chatId, container) {
-  let startX = 0;
-  let currentX = 0;
-  let isDragging = false;
-  let hasMoved = false;
+  let startX = 0, currentX = 0, isDragging = false, hasMoved = false;
 
   const content = el.querySelector('.chat-content');
   if (!content) return;
@@ -505,14 +489,11 @@ function setupSwipeToDelete(el, chatId, container) {
     if (!isDragging) return;
 
     currentX = e.touches[0].clientX;
-
     const deltaX = currentX - startX;
 
     if (Math.abs(deltaX) > 5) hasMoved = true;
-
     if (deltaX < 0) {
-      content.style.transform =
-        `translateX(${Math.max(deltaX, -window.innerWidth)}px)`;
+      content.style.transform = `translateX(${Math.max(deltaX, -window.innerWidth)}px)`;
     }
   }, { passive: true });
 
@@ -578,6 +559,11 @@ window.createNewChat = async function() {
 
   const targetId = input.value.trim();
 
+  if (!/^\d{4}$/.test(targetId)) {
+    alert('Введите ID из четырёх цифр.');
+    return;
+  }
+
   if (targetId === myProfile.id) {
     alert('Это ваш собственный ID.');
     return;
@@ -598,23 +584,19 @@ window.createNewChat = async function() {
     const { data: existing } = await db
       .from('chats')
       .select('*')
-      .or(
-        `and(user1_id.eq.${myProfile.id},user2_id.eq.${targetId}),and(user1_id.eq.${targetId},user2_id.eq.${myProfile.id})`
-      )
+      .or(`and(user1_id.eq.${myProfile.id},user2_id.eq.${targetId}),and(user1_id.eq.${targetId},user2_id.eq.${myProfile.id})`)
       .maybeSingle();
 
     if (existing) {
-      alert(`Чат с ${profile.username} уже существует.`);
       closeModal();
+      await loadChatList();
+      await openPersonalChat(existing.id, profile.username || targetId, targetId);
       return;
     }
 
     const { data: newChat, error: chatError } = await db
       .from('chats')
-      .insert([{
-        user1_id: myProfile.id,
-        user2_id: targetId
-      }])
+      .insert([{ user1_id: myProfile.id, user2_id: targetId }])
       .select()
       .single();
 
@@ -630,9 +612,9 @@ window.createNewChat = async function() {
       sender_id: 'system'
     }]);
 
-    alert(`Профиль найден! Чат с ${profile.username} создан.`);
     closeModal();
-    loadChatList();
+    await loadChatList();
+    await openPersonalChat(newChat.id, profile.username || targetId, targetId);
   } catch (e) {
     console.error('createNewChat:', e);
     alert('Ошибка: ' + e.message);
@@ -661,8 +643,7 @@ function getPlural(num, forms) {
 
 function updateTitle() {
   if (chatTitleCount) {
-    chatTitleCount.innerText =
-      `${messageCount} ${getPlural(messageCount, ['сообщение', 'сообщения', 'сообщений'])}`;
+    chatTitleCount.innerText = `${messageCount} ${getPlural(messageCount, ['сообщение', 'сообщения', 'сообщений'])}`;
   }
 }
 
@@ -673,24 +654,15 @@ async function loadMessages() {
   lastMessageId = 0;
 
   try {
-    let query = db
-      .from('messages')
-      .select('*')
-      .order('created_at', { ascending: true });
+    let query = db.from('messages').select('*').order('created_at', { ascending: true });
 
-    if (currentChatId === 'global') {
-      query = query.is('chat_id', null);
-    } else {
-      query = query.eq('chat_id', currentChatId);
-    }
+    if (currentChatId === 'global') query = query.is('chat_id', null);
+    else query = query.eq('chat_id', currentChatId);
 
     const { data: messages } = await query;
 
     if (messages) {
-      const { data: profiles } = await db
-        .from('profiles')
-        .select('short_id, username');
-
+      const { data: profiles } = await db.from('profiles').select('short_id, username');
       const profileMap = {};
 
       if (profiles) {
@@ -709,9 +681,7 @@ async function loadMessages() {
 
         addMessageToScreen(msg);
 
-        if (msg.id > lastMessageId) {
-          lastMessageId = msg.id;
-        }
+        if (msg.id > lastMessageId) lastMessageId = msg.id;
       });
     }
   } catch (e) {
@@ -721,7 +691,6 @@ async function loadMessages() {
 
 function addMessageToScreen(msg, isNew = false) {
   if (!messagesDiv) return;
-
   if (document.querySelector(`[data-msg-id="${msg.id}"]`)) return;
 
   const msgElement = document.createElement('div');
@@ -748,7 +717,6 @@ function addMessageToScreen(msg, isNew = false) {
       const date = new Date(msg.created_at);
       const hours = String(date.getHours()).padStart(2, '0');
       const minutes = String(date.getMinutes()).padStart(2, '0');
-
       timeHtml = `<span class="time">${hours}:${minutes}</span>`;
     }
 
@@ -756,8 +724,7 @@ function addMessageToScreen(msg, isNew = false) {
       ? `<div class="reply-quote">${msg.reply_text}</div>`
       : '';
 
-    msgElement.innerHTML =
-      `<div class="sender">${msg.username}</div>${replyHtml}<div>${msg.content}</div>${timeHtml}`;
+    msgElement.innerHTML = `<div class="sender">${msg.username}</div>${replyHtml}<div>${msg.content}</div>${timeHtml}`;
 
     if (isNew && msg.username !== myProfile.name) {
       messageCount++;
@@ -787,20 +754,14 @@ async function sendMessage() {
   };
 
   if (replyTo) {
-    msgData.reply_text =
-      `${replyTo.username}: ${replyTo.content.substring(0, 20)}...`;
-
+    msgData.reply_text = `${replyTo.username}: ${replyTo.content.substring(0, 20)}...`;
     cancelReply();
   }
 
   if (sendBtn) sendBtn.disabled = true;
 
   try {
-    const { error, data } = await db
-      .from('messages')
-      .insert([msgData])
-      .select()
-      .single();
+    const { error, data } = await db.from('messages').insert([msgData]).select().single();
 
     if (!error && data) {
       messageInput.value = '';
@@ -808,9 +769,7 @@ async function sendMessage() {
       updateTitle();
       addMessageToScreen(data);
 
-      if (data.id > lastMessageId) {
-        lastMessageId = data.id;
-      }
+      if (data.id > lastMessageId) lastMessageId = data.id;
     } else {
       alert('Ошибка отправки: ' + (error ? error.message : 'Неизвестно'));
       console.error('sendMessage error:', error);
@@ -827,61 +786,42 @@ async function sendMessage() {
 function subscribeToNewMessages() {
   try {
     db.channel('public:messages')
-      .on(
-        'postgres_changes',
-        {
-          event: 'INSERT',
-          schema: 'public',
-          table: 'messages'
-        },
-        payload => {
-          const newMsg = payload.new;
-          const msgChatId = newMsg.chat_id || 'global';
+      .on('postgres_changes', {
+        event: 'INSERT',
+        schema: 'public',
+        table: 'messages'
+      }, payload => {
+        const newMsg = payload.new;
+        const msgChatId = newMsg.chat_id || 'global';
 
-          if (
-            msgChatId == currentChatId &&
-            document.getElementById('screen-chat-room').classList.contains('active')
-          ) {
-            addMessageToScreen(newMsg);
+        if (msgChatId == currentChatId &&
+            document.getElementById('screen-chat-room').classList.contains('active')) {
+          addMessageToScreen(newMsg);
 
-            if (newMsg.id > lastMessageId) {
-              lastMessageId = newMsg.id;
-            }
-
-            markChatAsRead(msgChatId);
-          } else {
-            if (
-              newMsg.sender_id !== myProfile.id &&
-              newMsg.username !== myProfile.name
-            ) {
-              showUnreadBadge(msgChatId);
-            }
+          if (newMsg.id > lastMessageId) lastMessageId = newMsg.id;
+          markChatAsRead(msgChatId);
+        } else {
+          if (newMsg.sender_id !== myProfile.id && newMsg.username !== myProfile.name) {
+            showUnreadBadge(msgChatId);
           }
-
-          if (newMsg.chat_id) loadChatList();
         }
-      )
+
+        if (newMsg.chat_id) loadChatList();
+      })
       .subscribe();
 
     db.channel('public:chats')
-      .on(
-        'postgres_changes',
-        {
-          event: 'INSERT',
-          schema: 'public',
-          table: 'chats'
-        },
-        payload => {
-          const newChat = payload.new;
+      .on('postgres_changes', {
+        event: 'INSERT',
+        schema: 'public',
+        table: 'chats'
+      }, payload => {
+        const newChat = payload.new;
 
-          if (
-            newChat.user1_id === myProfile.id ||
-            newChat.user2_id === myProfile.id
-          ) {
-            loadChatList();
-          }
+        if (newChat.user1_id === myProfile.id || newChat.user2_id === myProfile.id) {
+          loadChatList();
         }
-      )
+      })
       .subscribe();
   } catch (e) {
     console.error('subscribeToNewMessages:', e);
@@ -891,30 +831,21 @@ function subscribeToNewMessages() {
 function startPolling() {
   setInterval(async () => {
     try {
-      if (
-        document.getElementById('screen-chat-room').classList.contains('active')
-      ) {
-        let query = db
-          .from('messages')
+      if (document.getElementById('screen-chat-room').classList.contains('active')) {
+        let query = db.from('messages')
           .select('*')
           .gt('id', lastMessageId)
           .order('created_at', { ascending: true });
 
-        if (currentChatId === 'global') {
-          query = query.is('chat_id', null);
-        } else {
-          query = query.eq('chat_id', currentChatId);
-        }
+        if (currentChatId === 'global') query = query.is('chat_id', null);
+        else query = query.eq('chat_id', currentChatId);
 
         const { data } = await query;
 
         if (data && data.length > 0) {
           data.forEach(msg => {
             addMessageToScreen(msg);
-
-            if (msg.id > lastMessageId) {
-              lastMessageId = msg.id;
-            }
+            if (msg.id > lastMessageId) lastMessageId = msg.id;
           });
         }
       }
@@ -932,9 +863,7 @@ function handleTouchStart(e) {
   touchStartX = e.changedTouches[0].screenX;
   currentSwipeElement = e.target.closest('.message');
 
-  if (currentSwipeElement) {
-    currentSwipeElement.style.transition = 'none';
-  }
+  if (currentSwipeElement) currentSwipeElement.style.transition = 'none';
 }
 
 function handleTouchMove(e) {
@@ -960,10 +889,7 @@ function handleTouchEnd(e) {
     const sender = senderEl ? senderEl.innerText : 'Кто-то';
     const content = currentSwipeElement.innerText.replace(sender, '').trim();
 
-    setReply({
-      username: sender,
-      content: content
-    });
+    setReply({ username: sender, content: content });
   }
 
   currentSwipeElement = null;
@@ -996,10 +922,7 @@ document.addEventListener('visibilitychange', () => {
 
 // ================= ЗАПУСК =================
 window.onload = () => {
-  if (
-    localStorage.getItem('onet_authenticated') !== '1' ||
-    !myProfile
-  ) {
+  if (localStorage.getItem('onet_authenticated') !== '1' || !myProfile) {
     document.getElementById('auth-screen').style.display = 'flex';
     document.getElementById('app').style.display = 'none';
     return;
@@ -1010,11 +933,7 @@ window.onload = () => {
   for (let i = 0; i < localStorage.length; i++) {
     const key = localStorage.key(i);
 
-    if (
-      key &&
-      key.startsWith('last_read_') &&
-      !key.startsWith('last_read_id_')
-    ) {
+    if (key && key.startsWith('last_read_') && !key.startsWith('last_read_id_')) {
       localStorage.removeItem(key);
     }
   }
@@ -1024,9 +943,7 @@ window.onload = () => {
       .catch(err => console.log('SW reg failed:', err));
   }
 
-  if (sendBtn) {
-    sendBtn.addEventListener('click', sendMessage);
-  }
+  if (sendBtn) sendBtn.addEventListener('click', sendMessage);
 
   if (messageInput) {
     messageInput.addEventListener('keypress', (e) => {
@@ -1034,20 +951,18 @@ window.onload = () => {
     });
   }
 
-  initProfile()
-    .then(() => {
-      loadChatList();
-      document.getElementById('screen-chats').classList.add('active');
-      document.getElementById('bottom-nav').style.display = 'flex';
-      subscribeToNewMessages();
-      startPolling();
-    })
-    .catch(err => {
-      console.error('initProfile failed:', err);
-      loadChatList();
-      document.getElementById('screen-chats').classList.add('active');
-      document.getElementById('bottom-nav').style.display = 'flex';
-      subscribeToNewMessages();
-      startPolling();
-    });
+  initProfile().then(() => {
+    loadChatList();
+    document.getElementById('screen-chats').classList.add('active');
+    document.getElementById('bottom-nav').style.display = 'flex';
+    subscribeToNewMessages();
+    startPolling();
+  }).catch(err => {
+    console.error('initProfile failed:', err);
+    loadChatList();
+    document.getElementById('screen-chats').classList.add('active');
+    document.getElementById('bottom-nav').style.display = 'flex';
+    subscribeToNewMessages();
+    startPolling();
+  });
 };
