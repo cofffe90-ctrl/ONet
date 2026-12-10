@@ -1,3 +1,4 @@
+
 const SUPABASE_URL = 'https://bshjphnzwyjywvbxiubl.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_NV7kwRXuF6oS92O1ITqRzA_N3CjpROu';
 
@@ -11,10 +12,80 @@ let currentChatId = 'global';
 let lastMessageId = 0;
 let statusInterval = null;
 
-// ================= УВЕДОМЛЕНИЯ (ВРЕМЕННО ОТКЛЮЧЕНЫ) =================
+// ================= УВЕДОМЛЕНИЯ =================
+function updateNotificationControl() {
+  const checkbox = document.getElementById('check-notify');
+  if (checkbox) {
+    checkbox.classList.toggle(
+      'active',
+      localStorage.getItem('onet_notifications_enabled') === '1' &&
+      typeof Notification !== 'undefined' &&
+      Notification.permission === 'granted'
+    );
+  }
+}
+
 window.enableNotifications = async function() {
-  alert('Уведомления временно отключены для настройки.');
+  if (typeof Notification === 'undefined') {
+    alert('Этот браузер не поддерживает системные уведомления. На iPhone открой ONet с главного экрана.');
+    return;
+  }
+
+  if (Notification.permission === 'granted') {
+    const enabled = localStorage.getItem('onet_notifications_enabled') === '1';
+    localStorage.setItem('onet_notifications_enabled', enabled ? '0' : '1');
+    updateNotificationControl();
+    return;
+  }
+
+  if (Notification.permission === 'denied') {
+    alert('Уведомления запрещены в настройках браузера. Разреши их для ONet в настройках сайта.');
+    updateNotificationControl();
+    return;
+  }
+
+  try {
+    const permission = await Notification.requestPermission();
+    localStorage.setItem('onet_notifications_enabled', permission === 'granted' ? '1' : '0');
+    updateNotificationControl();
+
+    if (permission === 'granted') {
+      alert('Уведомления включены. Пока они приходят, когда ONet открыт в фоне. Для уведомлений после полного закрытия приложения понадобится настроить Push-сервер.');
+    }
+  } catch (error) {
+    console.error('Notification permission:', error);
+    alert('Не удалось включить уведомления.');
+  }
 };
+
+async function showMessageNotification(message) {
+  if (!message || document.visibilityState === 'visible') return;
+  if (localStorage.getItem('onet_notifications_enabled') !== '1') return;
+  if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return;
+
+  const title = message.username || 'Новое сообщение';
+  const body = String(message.content || 'Новое сообщение').slice(0, 140);
+
+  try {
+    if ('serviceWorker' in navigator) {
+      const registration = await navigator.serviceWorker.ready;
+
+      if (registration && registration.showNotification) {
+        await registration.showNotification(title, {
+          body,
+          icon: './icon-192.png',
+          badge: './icon-192.png',
+          tag: `onet-${message.chat_id || 'global'}`
+        });
+        return;
+      }
+    }
+
+    new Notification(title, { body });
+  } catch (error) {
+    console.warn('Не удалось показать уведомление:', error);
+  }
+}
 
 // ================= ОФОРМЛЕНИЕ ONet =================
 const PERSONAL_PALETTE = (() => {
@@ -56,7 +127,7 @@ window.applyTheme = function(theme, customColor) {
 
   if (theme === 'winter') {
     applyAccent('#9bcfe8');
-    startSnow(28);
+    startSnow(56);
   } else if (theme === 'day') {
     const colors = ['#e9a23b', '#df7185', '#72a6df', '#65b98b', '#b18bd2', '#d49b6a'];
     const dayIndex = Math.floor(Date.now() / 86400000) % colors.length;
@@ -73,17 +144,22 @@ window.applyTheme = function(theme, customColor) {
   localStorage.setItem('airnet_theme', theme);
 };
 
-window.startSnow = function(count) {
-  for (let i = 0; i < count; i++) {
+window.startSnow = function(count = 56) {
+  const total = Math.max(40, count);
+  const width = 100 / total;
+
+  for (let i = 0; i < total; i++) {
     const flake = document.createElement('span');
     flake.className = 'snowflake';
     flake.textContent = '❄';
-    flake.style.left = (Math.random() * 100) + 'vw';
-    flake.style.fontSize = (9 + Math.random() * 8) + 'px';
-    flake.style.animationDuration = (10 + Math.random() * 9) + 's';
-    flake.style.animationDelay = (Math.random() * 12) + 's';
-    flake.style.opacity = (0.35 + Math.random() * 0.5).toFixed(2);
-    flake.style.setProperty('--drift', (Math.random() * 50 - 25) + 'px');
+
+    flake.style.left = `${(i + 0.5) * width + (Math.random() - 0.5) * width * 0.45}vw`;
+    flake.style.fontSize = `${10 + Math.random() * 8}px`;
+    flake.style.animationDuration = `${13 + Math.random() * 7}s`;
+    flake.style.animationDelay = `${-(Math.random() * 18)}s`;
+    flake.style.opacity = (0.35 + Math.random() * 0.45).toFixed(2);
+    flake.style.setProperty('--drift', `${Math.random() * 34 - 17}px`);
+
     document.body.appendChild(flake);
   }
 };
@@ -174,20 +250,30 @@ async function initProfile() {
   const themeSection = document.querySelector('.theme-section');
 
   if (themeSection && !document.getElementById('notify-item')) {
+    const notifyHeading = document.createElement('h3');
+    notifyHeading.className = 'notification-heading';
+    notifyHeading.textContent = 'Уведомления';
+
     const notifyItem = document.createElement('div');
     notifyItem.id = 'notify-item';
-    notifyItem.className = 'theme-item';
+    notifyItem.className = 'notification-item';
+    notifyItem.setAttribute('role', 'button');
+    notifyItem.setAttribute('tabindex', '0');
     notifyItem.onclick = window.enableNotifications;
-    notifyItem.innerHTML = `<span>Уведомления</span><div class="theme-checkbox" id="check-notify"></div>`;
+    notifyItem.onkeydown = event => {
+      if (event.key === 'Enter' || event.key === ' ') window.enableNotifications();
+    };
+
+    notifyItem.innerHTML = `<span>Включить уведомления</span><div class="theme-checkbox" id="check-notify"></div>`;
+
+    themeSection.appendChild(notifyHeading);
     themeSection.appendChild(notifyItem);
+    updateNotificationControl();
   }
 
   try {
     const { data: authData } = await db.auth.getUser();
-
-    if (authData?.user?.id) {
-      myProfile.user_id = authData.user.id;
-    }
+    if (authData?.user?.id) myProfile.user_id = authData.user.id;
 
     const { data: profile } = await db
       .from('profiles')
@@ -214,7 +300,7 @@ async function updateLastSeen() {
   if (!myProfile) return;
 
   try {
-    // last_seen обновляется серверным механизмом присутствия.
+    // last_seen is updated by the server-side presence workflow.
   } catch (e) {
     console.error('updateLastSeen:', e);
   }
@@ -252,7 +338,6 @@ if (saveNameBtn) {
     }
 
     alert('Имя сохранено!');
-
     if (currentChatId) loadMessages();
   });
 }
@@ -275,16 +360,14 @@ window.switchTab = function(tab) {
 
   other.classList.remove('active');
 
-  document.querySelectorAll('.nav-btn').forEach(btn => {
-    btn.classList.remove('active');
-  });
+  document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.remove('active'));
 
   const nav = document.getElementById(tab === 'chats' ? 'nav-chats' : 'nav-profile');
   if (nav) nav.classList.add('active');
 
   window.setTimeout(() => {
     target.classList.remove('enter-from-left', 'enter-from-right');
-  }, 360);
+  }, 480);
 };
 
 window.openGlobalChat = async function() {
@@ -380,11 +463,8 @@ async function loadChatList() {
     const chats = data || [];
     const activeIds = new Set(chats.map(chat => String(chat.id)));
 
-    // Удаляем из интерфейса чаты, которых больше нет в базе.
     container.querySelectorAll('[data-chat-id]').forEach(el => {
-      if (!activeIds.has(String(el.dataset.chatId))) {
-        el.remove();
-      }
+      if (!activeIds.has(String(el.dataset.chatId))) el.remove();
     });
 
     for (const chat of chats) {
@@ -399,7 +479,6 @@ async function loadChatList() {
         .maybeSingle();
 
       const partnerName = partnerProfile?.username || partnerId;
-
       let chatEl = container.querySelector(`[data-chat-id="${chat.id}"]`);
 
       if (!chatEl) {
@@ -449,11 +528,8 @@ async function checkUnread(chatId) {
       .order('id', { ascending: false })
       .limit(1);
 
-    if (chatId === 'global') {
-      query = query.is('chat_id', null);
-    } else {
-      query = query.eq('chat_id', chatId);
-    }
+    if (chatId === 'global') query = query.is('chat_id', null);
+    else query = query.eq('chat_id', chatId);
 
     const { data } = await query;
 
@@ -462,9 +538,7 @@ async function checkUnread(chatId) {
       const lastReadId = parseInt(localStorage.getItem(`last_read_id_${chatId}`) || 0);
       const badge = document.getElementById(`badge-${chatId}`);
 
-      if (badge) {
-        badge.style.display = lastMsgId > lastReadId ? 'flex' : 'none';
-      }
+      if (badge) badge.style.display = lastMsgId > lastReadId ? 'flex' : 'none';
     } else {
       const badge = document.getElementById(`badge-${chatId}`);
       if (badge) badge.style.display = 'none';
@@ -476,10 +550,7 @@ async function checkUnread(chatId) {
 
 function showUnreadBadge(chatId) {
   const badge = document.getElementById(`badge-${chatId}`);
-
-  if (badge && badge.style.display === 'none') {
-    badge.style.display = 'flex';
-  }
+  if (badge && badge.style.display === 'none') badge.style.display = 'flex';
 }
 
 async function markChatAsRead(chatId) {
@@ -490,11 +561,8 @@ async function markChatAsRead(chatId) {
       .order('id', { ascending: false })
       .limit(1);
 
-    if (chatId === 'global') {
-      query = query.is('chat_id', null);
-    } else {
-      query = query.eq('chat_id', chatId);
-    }
+    if (chatId === 'global') query = query.is('chat_id', null);
+    else query = query.eq('chat_id', chatId);
 
     const { data } = await query;
 
@@ -526,7 +594,6 @@ function setupSwipeToDelete(el, chatId, container) {
     currentX = startX;
     isDragging = true;
     hasMoved = false;
-
     content.style.transition = 'none';
   }, { passive: true });
 
@@ -537,7 +604,6 @@ function setupSwipeToDelete(el, chatId, container) {
     const deltaX = currentX - startX;
 
     if (Math.abs(deltaX) > 5) hasMoved = true;
-
     if (deltaX < 0) {
       content.style.transform = `translateX(${Math.max(deltaX, -window.innerWidth)}px)`;
     }
@@ -547,7 +613,7 @@ function setupSwipeToDelete(el, chatId, container) {
     if (!isDragging) return;
 
     isDragging = false;
-    content.style.transition = 'transform 0.2s ease';
+    content.style.transition = 'transform 0.42s cubic-bezier(0.22, 0.61, 0.36, 1)';
 
     const deltaX = currentX - startX;
 
@@ -570,15 +636,14 @@ function setupSwipeToDelete(el, chatId, container) {
               .eq('id', chatId);
 
             if (error) throw error;
-
             el.remove();
           } catch (e) {
             console.error('delete chat:', e);
             content.style.transform = 'translateX(0)';
             alert('Не удалось удалить чат: ' + e.message);
           }
-        }, 300);
-      }, 200);
+        }, 420);
+      }, 420);
     } else {
       content.style.transform = 'translateX(0)';
     }
@@ -666,7 +731,6 @@ window.createNewChat = async function() {
 
     if (chatError) throw chatError;
 
-    // Системное сообщение необязательно: создание чата не должно зависеть от него.
     const { error: systemMessageError } = await db
       .from('messages')
       .insert([{
@@ -727,11 +791,8 @@ async function loadMessages() {
       .select('*')
       .order('created_at', { ascending: true });
 
-    if (currentChatId === 'global') {
-      query = query.is('chat_id', null);
-    } else {
-      query = query.eq('chat_id', currentChatId);
-    }
+    if (currentChatId === 'global') query = query.is('chat_id', null);
+    else query = query.eq('chat_id', currentChatId);
 
     const { data: messages } = await query;
 
@@ -758,9 +819,7 @@ async function loadMessages() {
 
         addMessageToScreen(msg);
 
-        if (msg.id > lastMessageId) {
-          lastMessageId = msg.id;
-        }
+        if (msg.id > lastMessageId) lastMessageId = msg.id;
       });
     }
   } catch (e) {
@@ -770,7 +829,6 @@ async function loadMessages() {
 
 function addMessageToScreen(msg, isNew = false) {
   if (!messagesDiv) return;
-
   if (document.querySelector(`[data-msg-id="${msg.id}"]`)) return;
 
   const msgElement = document.createElement('div');
@@ -855,24 +913,14 @@ async function sendMessage() {
       updateTitle();
       addMessageToScreen(data);
 
-      if (data.id > lastMessageId) {
-        lastMessageId = data.id;
-      }
+      if (data.id > lastMessageId) lastMessageId = data.id;
 
-      // Сообщение отправлено из открытого чата — он уже прочитан.
       localStorage.setItem(`last_read_id_${currentChatId}`, String(data.id));
 
       const currentBadge = document.getElementById(`badge-${currentChatId}`);
       if (currentBadge) currentBadge.style.display = 'none';
     } else {
-      alert(
-        'Ошибка отправки: ' +
-        (error ? error.message : 'Неизвестно') +
-        (error && error.message.includes('public.messages')
-          ? '\nВ Supabase ещё не создана таблица messages.'
-          : '')
-      );
-
+      alert('Ошибка отправки: ' + (error ? error.message : 'Неизвестно'));
       console.error('sendMessage error:', error);
     }
   } catch (e) {
@@ -891,7 +939,6 @@ function scheduleChatListRefresh() {
   clearTimeout(chatListRefreshTimer);
 
   chatListRefreshTimer = setTimeout(() => {
-    // Обновляем и на главном экране, и в профиле.
     if (myProfile) loadChatList();
   }, 180);
 }
@@ -901,7 +948,6 @@ function subscribeToNewMessages() {
     realtimeChannels.forEach(channel => db.removeChannel(channel));
     realtimeChannels = [];
 
-    // Новые сообщения.
     const messageChannel = db
       .channel('onet-live-messages')
       .on(
@@ -922,26 +968,21 @@ function subscribeToNewMessages() {
           ) {
             addMessageToScreen(newMsg);
 
-            if (newMsg.id > lastMessageId) {
-              lastMessageId = newMsg.id;
-            }
-
+            if (newMsg.id > lastMessageId) lastMessageId = newMsg.id;
             markChatAsRead(msgChatId);
           } else if (
             newMsg.sender_id !== myProfile.id &&
             newMsg.username !== myProfile.name
           ) {
             showUnreadBadge(msgChatId);
+            showMessageNotification(newMsg);
           }
 
           scheduleChatListRefresh();
         }
       )
-      .subscribe(status => {
-        console.log('ONet messages realtime:', status);
-      });
+      .subscribe(status => console.log('ONet messages realtime:', status));
 
-    // Создание и удаление чатов.
     const chatChannel = db
       .channel('onet-live-chats')
       .on(
@@ -951,13 +992,9 @@ function subscribeToNewMessages() {
           schema: 'public',
           table: 'chats'
         },
-        () => {
-          scheduleChatListRefresh();
-        }
+        () => scheduleChatListRefresh()
       )
-      .subscribe(status => {
-        console.log('ONet chats realtime:', status);
-      });
+      .subscribe(status => console.log('ONet chats realtime:', status));
 
     realtimeChannels.push(messageChannel, chatChannel);
   } catch (e) {
@@ -965,16 +1002,13 @@ function subscribeToNewMessages() {
   }
 }
 
-// Резервное обновление на случай, если браузер временно потерял Realtime.
 function startPolling() {
   setInterval(async () => {
     try {
-      // Главный список чатов сверяется каждые 3 секунды.
       if (document.getElementById('screen-chats')?.classList.contains('active')) {
         await loadChatList();
       }
 
-      // Открытый диалог также проверяется на новые сообщения.
       if (document.getElementById('screen-chat-room')?.classList.contains('active')) {
         let query = db
           .from('messages')
@@ -982,21 +1016,15 @@ function startPolling() {
           .gt('id', lastMessageId)
           .order('created_at', { ascending: true });
 
-        if (currentChatId === 'global') {
-          query = query.is('chat_id', null);
-        } else {
-          query = query.eq('chat_id', currentChatId);
-        }
+        if (currentChatId === 'global') query = query.is('chat_id', null);
+        else query = query.eq('chat_id', currentChatId);
 
         const { data } = await query;
 
         if (data && data.length > 0) {
           data.forEach(msg => {
             addMessageToScreen(msg);
-
-            if (msg.id > lastMessageId) {
-              lastMessageId = msg.id;
-            }
+            if (msg.id > lastMessageId) lastMessageId = msg.id;
           });
         }
       }
@@ -1014,9 +1042,7 @@ function handleTouchStart(e) {
   touchStartX = e.changedTouches[0].screenX;
   currentSwipeElement = e.target.closest('.message');
 
-  if (currentSwipeElement) {
-    currentSwipeElement.style.transition = 'none';
-  }
+  if (currentSwipeElement) currentSwipeElement.style.transition = 'none';
 }
 
 function handleTouchMove(e) {
@@ -1034,7 +1060,7 @@ function handleTouchEnd(e) {
 
   const deltaX = e.changedTouches[0].screenX - touchStartX;
 
-  currentSwipeElement.style.transition = 'transform 0.2s ease';
+  currentSwipeElement.style.transition = 'transform 0.42s cubic-bezier(0.22, 0.61, 0.36, 1)';
   currentSwipeElement.style.transform = 'translateX(0)';
 
   if (deltaX < -50) {
@@ -1072,8 +1098,7 @@ window.cancelReply = function() {
   if (box) box.style.display = 'none';
 };
 
-// При возвращении в приложение повторно сверяем данные,
-// поскольку iOS может приостанавливать соединение в фоне.
+// При возвращении в приложение повторно сверяем данные.
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden) {
     document.title = 'ONet';
@@ -1112,9 +1137,7 @@ window.onload = () => {
     });
   }
 
-  if (sendBtn) {
-    sendBtn.addEventListener('click', sendMessage);
-  }
+  if (sendBtn) sendBtn.addEventListener('click', sendMessage);
 
   if (messageInput) {
     messageInput.addEventListener('keypress', (e) => {
@@ -1124,20 +1147,15 @@ window.onload = () => {
 
   initProfile().then(() => {
     loadChatList();
-
     document.getElementById('screen-chats').classList.add('active');
     document.getElementById('bottom-nav').style.display = 'flex';
-
     subscribeToNewMessages();
     startPolling();
   }).catch(err => {
     console.error('initProfile failed:', err);
-
     loadChatList();
-
     document.getElementById('screen-chats').classList.add('active');
     document.getElementById('bottom-nav').style.display = 'flex';
-
     subscribeToNewMessages();
     startPolling();
   });
