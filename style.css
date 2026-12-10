@@ -1,3 +1,4 @@
+
 :root {
   --accent: #007bff;
   --accent-light: #e4e6eb;
@@ -21,7 +22,7 @@
   --modal-bg: white;
   --profile-stats-bg: #f8f9fa;
   --input-field-bg: white;
-  --theme-transition: 0.5s ease;
+  --theme-transition: 0.72s cubic-bezier(0.22, 0.61, 0.36, 1);
 }
 
 * {
@@ -51,7 +52,6 @@ body {
   transition: background var(--theme-transition);
 }
 
-/* Экран */
 .screen {
   display: flex;
   flex-direction: column;
@@ -63,7 +63,7 @@ body {
   background: var(--screen-bg);
   z-index: 1;
   transform: translateX(100%);
-  transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), background var(--theme-transition);
+  transition: transform 0.48s cubic-bezier(0.22, 0.61, 0.36, 1), background var(--theme-transition);
 }
 
 #screen-chats {
@@ -76,7 +76,6 @@ body {
   z-index: 2;
 }
 
-/* Шапки */
 .header {
   padding: 18px 20px;
   background: var(--header-bg);
@@ -113,7 +112,6 @@ body {
   margin-top: 2px;
 }
 
-/* Список чатов */
 .chat-list {
   flex: 1;
   overflow-y: auto;
@@ -127,7 +125,7 @@ body {
   cursor: pointer;
   align-items: center;
   transition: background 0.2s, border-color var(--theme-transition);
-  animation: chatAppear 0.25s ease-out forwards;
+  animation: chatAppear 0.38s ease-out forwards;
   position: relative;
 }
 
@@ -136,7 +134,7 @@ body {
 }
 
 body.dark-theme .chat-item:hover {
-  background: #1e1e1e;
+  background: #191919;
 }
 
 .chat-avatar {
@@ -167,7 +165,6 @@ body.dark-theme .chat-item:hover {
   margin-top: 5px;
 }
 
-/* Значок новых сообщений */
 .unread-badge {
   display: none;
   background: var(--accent);
@@ -181,32 +178,26 @@ body.dark-theme .chat-item:hover {
   font-size: 0.9em;
   margin-left: 10px;
   flex-shrink: 0;
-  animation: badgePop 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  animation: badgePop 0.42s cubic-bezier(0.22, 0.61, 0.36, 1);
 }
 
 @keyframes badgePop {
-  from {
-    transform: scale(0);
-    opacity: 0;
-  }
-  to {
-    transform: scale(1);
-    opacity: 1;
-  }
+  from { transform: scale(0); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
 }
 
-/* Кнопка НОВЫЙ ЧАТ */
 #new-chat-btn {
   position: absolute;
-  bottom: 70px;
-  left: 12px;
-  width: calc(100% - 24px);
-  padding: 15px;
+  bottom: calc(74px + env(safe-area-inset-bottom));
+  left: 3.5%;
+  width: 93%;
+  min-height: 56px;
+  padding: 14px 18px;
   border: none;
-  border-radius: 12px;
+  border-radius: 13px;
   background: var(--accent);
   color: white;
-  font-size: 1.1em;
+  font-size: 1.12em;
   font-weight: bold;
   cursor: pointer;
   box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
@@ -214,7 +205,6 @@ body.dark-theme .chat-item:hover {
   transition: background var(--theme-transition);
 }
 
-/* ОКНО ЧАТА */
 #messages {
   flex: 1;
   overflow-y: auto;
@@ -234,8 +224,8 @@ body.dark-theme .chat-item:hover {
   word-wrap: break-word;
   position: relative;
   color: var(--bubble-text-other);
-  transition: transform 0.2s ease, background var(--theme-transition), color var(--theme-transition);
-  animation: popIn 0.2s ease-out forwards;
+  transition: transform 0.42s ease, background var(--theme-transition), color var(--theme-transition);
+  animation: popIn 0.38s ease-out forwards;
 }
 
 .message.own {
@@ -255,7 +245,6 @@ body.dark-theme .chat-item:hover {
   color: rgba(255, 255, 255, 0.8);
 }
 
-/* Время */
 .message .time {
   font-size: 0.65em;
   color: #999;
@@ -268,7 +257,6 @@ body.dark-theme .chat-item:hover {
   color: rgba(255, 255, 255, 0.8);
 }
 
-/* Системные */
 .message.system {
   align-self: center;
   background: var(--system-bg);
@@ -283,7 +271,6 @@ body.dark-theme .chat-item:hover {
   margin: 5px 0;
 }
 
-/* Блок ответа */
 #reply-box {
   display: flex;
   justify-content: space-between;
@@ -315,7 +302,6 @@ body.dark-theme .chat-item:hover {
   cursor: pointer;
 }
 
-/* Поле ввода */
 #input-area {
   display: flex;
   padding: 10px;
@@ -353,7 +339,6 @@ body.dark-theme .chat-item:hover {
   transition: background var(--theme-transition);
 }
 
-/* Профиль */
 .profile-content {
   padding: 30px 20px 120px;
   text-align: center;
@@ -364,7 +349,6 @@ body.dark-theme .chat-item:hover {
   height: 100%;
 }
 
-/* ИСПРАВЛЕННЫЙ АВАТАР */
 .profile-avatar {
   width: 80px;
   height: 80px;
@@ -431,7 +415,6 @@ body.dark-theme .chat-item:hover {
   transition: background var(--theme-transition);
 }
 
-/* Блок оформления */
 .theme-section {
   margin-top: 30px;
   width: 100%;
@@ -462,7 +445,7 @@ body.dark-theme .chat-item:hover {
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: all 0.2s;
+  transition: all var(--theme-transition);
   position: relative;
 }
 
@@ -481,7 +464,6 @@ body.dark-theme .chat-item:hover {
   transform: rotate(45deg) translate(-1px, -1px);
 }
 
-/* Разделитель */
 .divider {
   width: 100%;
   max-width: 300px;
@@ -490,15 +472,18 @@ body.dark-theme .chat-item:hover {
   margin: 20px 0;
 }
 
-/* Нижняя навигация */
 #bottom-nav {
   position: absolute;
   bottom: 0;
   left: 0;
   width: 100%;
-  height: 60px;
+  height: calc(64px + env(safe-area-inset-bottom));
+  padding: 0 12px env(safe-area-inset-bottom);
   background: var(--nav-bg);
   display: flex;
+  align-items: center;
+  justify-content: space-around;
+  gap: 0;
   border-top: 1px solid var(--border);
   z-index: 100;
   transition: background var(--theme-transition);
@@ -506,29 +491,40 @@ body.dark-theme .chat-item:hover {
 
 .nav-btn {
   flex: 1;
-  background: none;
-  border: none;
+  max-width: none;
+  height: 100%;
+  margin: 0;
+  padding: 5px 0 2px;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  color: #888;
-  font-size: 0.75em;
+  gap: 1px;
+  color: #888888;
+  font-size: 13px;
+  font-weight: 500;
   cursor: pointer;
   transition: color var(--theme-transition);
 }
 
 .nav-btn .icon {
-  font-size: 1.5em;
-  margin-bottom: 2px;
+  display: block !important;
+  font-size: 23px;
+  margin: 0 0 1px;
 }
 
 .nav-btn.active {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
   color: var(--accent);
-  font-weight: bold;
+  font-weight: 700;
 }
 
-/* Модальное окно */
 .modal-overlay {
   display: none;
   position: fixed;
@@ -605,7 +601,6 @@ body.dark-theme .chat-item:hover {
   transition: background var(--theme-transition);
 }
 
-/* Палитра цветов */
 #color-picker-modal .modal-content {
   max-width: 300px;
 }
@@ -619,78 +614,43 @@ body.dark-theme .chat-item:hover {
   margin-bottom: 15px;
 }
 
-/* Анимации */
 @keyframes popIn {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 @keyframes fadeIn {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 @keyframes scaleIn {
-  from {
-    transform: scale(0.85);
-    opacity: 0;
-  }
-  to {
-    transform: scale(1);
-    opacity: 1;
-  }
+  from { transform: scale(0.85); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
 }
 
 .modal-overlay {
-  animation: fadeIn 0.2s ease-out;
+  animation: fadeIn 0.32s ease-out;
 }
 
 .modal-content {
-  animation: scaleIn 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  animation: scaleIn 0.38s cubic-bezier(0.22, 0.61, 0.36, 1);
 }
 
 @keyframes chatAppear {
-  from {
-    opacity: 0;
-    transform: translateY(-10px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+  from { opacity: 0; transform: translateY(-10px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
 .chat-item.removing {
-  animation: chatRemove 0.3s ease-in forwards;
+  animation: chatRemove 0.42s ease-in forwards;
   pointer-events: none;
 }
 
 @keyframes chatRemove {
-  0% {
-    opacity: 1;
-    transform: scale(1);
-    max-height: 100px;
-    padding: 15px;
-  }
-  50% {
-    opacity: 0.5;
-    transform: scale(0.9);
-  }
-  100% {
-    opacity: 0;
-    transform: scale(0.8);
-    max-height: 0;
-    padding: 0;
-    border: none;
-  }
+  0% { opacity: 1; transform: scale(1); max-height: 100px; padding: 15px; }
+  50% { opacity: 0.5; transform: scale(0.9); }
+  100% { opacity: 0; transform: scale(0.8); max-height: 0; padding: 0; border: none; }
 }
 
 .chat-item.swipeable {
@@ -698,7 +658,7 @@ body.dark-theme .chat-item:hover {
   position: relative;
   overflow: hidden;
   display: block;
-  animation: chatAppear 0.25s ease-out forwards;
+  animation: chatAppear 0.38s ease-out forwards;
 }
 
 .chat-content {
@@ -707,7 +667,7 @@ body.dark-theme .chat-item:hover {
   background: var(--chat-content-bg);
   position: relative;
   z-index: 2;
-  transition: transform 0.2s ease, background var(--theme-transition);
+  transition: transform 0.42s cubic-bezier(0.22, 0.61, 0.36, 1), background var(--theme-transition);
   align-items: center;
   width: 100%;
 }
@@ -728,7 +688,6 @@ body.dark-theme .chat-item:hover {
   z-index: 1;
 }
 
-/* Цитаты */
 .message .reply-quote {
   font-size: 0.85em;
   border-left: 3px solid var(--accent);
@@ -748,467 +707,13 @@ body.dark-theme .chat-item:hover {
   color: #ffffff;
 }
 
-/* Снежинки */
+/* Снег: равномерное распределение по экрану */
 .snowflake {
   position: fixed;
-  top: -10px;
+  top: -24px;
   color: #a0d8ef;
-  font-size: 1.2em;
-  opacity: 0.8;
-  animation: fall linear infinite;
   pointer-events: none;
   z-index: 9999;
-}
-
-@keyframes fall {
-  to {
-    transform: translateY(105vh) rotate(360deg);
-  }
-}
-
-/* Тёмная тема — базовые параметры */
-body.dark-theme {
-  --bg: #121212;
-  --app-bg: #121212;
-  --screen-bg: #121212;
-  --text: #e0e0e0;
-  --text-light: #888;
-  --accent: #555;
-  --accent-light: #333;
-  --bubble-own: #333;
-  --bubble-other: #2a2a2a;
-  --bubble-text-own: #eee;
-  --bubble-text-other: #ccc;
-  --system-bg: #222;
-  --system-text: #999;
-  --header-bg: #1a1a1a;
-  --header-text: #e0e0e0;
-  --input-bg: #1a1a1a;
-  --border: #333;
-  --nav-bg: #1a1a1a;
-  --chat-content-bg: #121212;
-  --modal-bg: #222;
-  --profile-stats-bg: #222;
-  --input-field-bg: #222;
-}
-
-body.dark-theme #reply-box {
-  background: #222;
-  border-left-color: #555;
-}
-
-body.dark-theme .reply-quote {
-  border-left-color: #888;
-}
-
-/* Уведомления */
-#notify-item {
-  margin-top: 20px;
-  border-top: 1px solid var(--border);
-  padding-top: 15px;
-}
-
-#notify-item {
-  margin-top: 15px;
-  border-top: 1px solid var(--border);
-  padding-top: 15px;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  cursor: pointer;
-}
-
-#notify-item span {
-  color: var(--text);
-  font-size: 1em;
-}
-
-#notify-item .theme-checkbox {
-  margin: 0;
-}
-
-/* Экран авторизации */
-.auth-screen {
-  position: fixed;
-  inset: 0;
-  z-index: 10000;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 22px;
-  background: #fff;
-  color: #171717;
-  overflow: auto;
-}
-
-.auth-card {
-  width: 100%;
-  max-width: 420px;
-  margin: auto;
-}
-
-.auth-brand {
-  text-align: center;
-  font-size: 36px;
-  font-weight: 800;
-  letter-spacing: -1.5px;
-  margin-bottom: 26px;
-  color: #171717;
-}
-
-.auth-card h1 {
-  text-align: center;
-  font-size: 23px;
-  margin-bottom: 7px;
-  color: #171717;
-}
-
-.auth-subtitle {
-  text-align: center;
-  color: #858585;
-  font-size: 14px;
-  margin-bottom: 28px;
-}
-
-.auth-tabs {
-  display: flex;
-  width: 100%;
-  padding: 4px;
-  background: #f1f1f1;
-  border-radius: 12px;
-  margin-bottom: 25px;
-  gap: 4px;
-}
-
-.auth-tab {
-  flex: 1;
-  border: 0;
-  border-radius: 9px;
-  padding: 12px;
-  background: transparent;
-  color: #666;
-  font-size: 15px;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.auth-tab.active {
-  background: #fff;
-  color: #171717;
-  box-shadow: 0 1px 5px #00000012;
-}
-
-#auth-form {
-  display: flex;
-  flex-direction: column;
-  gap: 9px;
-}
-
-#auth-form label {
-  font-size: 14px;
-  font-weight: 650;
-  margin-top: 5px;
-  color: #262626;
-}
-
-#auth-form input {
-  width: 100%;
-  height: 49px;
-  border: 1px solid #dedede;
-  border-radius: 10px;
-  padding: 0 14px;
-  font-size: 16px;
-  background: #fff;
-  color: #171717;
-  outline: none;
-}
-
-#auth-form input:focus {
-  border-color: #777;
-  box-shadow: 0 0 0 3px #0000000a;
-}
-
-.suggest-id {
-  height: 43px;
-  border: 1px solid #e1e1e1;
-  background: #fff;
-  border-radius: 10px;
-  color: #333;
-  font-size: 14px;
-  font-weight: 600;
-  cursor: pointer;
-  margin-bottom: 7px;
-}
-
-.password-meter-wrap {
-  margin-top: 1px;
-  margin-bottom: 10px;
-}
-
-.password-meter {
-  height: 5px;
-  border-radius: 9px;
-  background: #ededed;
-  overflow: hidden;
-}
-
-#password-meter-fill {
-  display: block;
-  width: 0;
-  height: 100%;
-  background: #df5555;
-  transition: width 0.2s, background 0.2s;
-}
-
-.password-meter-caption {
-  display: flex;
-  justify-content: space-between;
-  margin-top: 7px;
-  font-size: 12px;
-  color: #888;
-}
-
-.password-meter-caption strong {
-  font-weight: 650;
-  color: #d9534f;
-}
-
-.auth-submit {
-  height: 52px;
-  border: 0;
-  border-radius: 11px;
-  background: #171717;
-  color: #fff;
-  font-size: 16px;
-  font-weight: 700;
-  cursor: pointer;
-  margin-top: 5px;
-}
-
-.auth-submit:disabled {
-  opacity: 0.55;
-  cursor: wait;
-}
-
-.auth-error {
-  min-height: 17px;
-  color: #d33;
-  font-size: 13px;
-  margin: 0;
-}
-
-.auth-footnote {
-  text-align: center;
-  color: #999;
-  font-size: 12px;
-  line-height: 1.5;
-  margin-top: 22px;
-}
-
-body {
-  background: #fff;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .auth-card {
-    animation: authIn 0.25s ease-out;
-  }
-
-  @keyframes authIn {
-    from {
-      opacity: 0;
-      transform: translateY(7px);
-    }
-    to {
-      opacity: 1;
-      transform: none;
-    }
-  }
-}
-
-/* Плавное оформление */
-:root {
-  --theme-transition: 0.5s ease;
-}
-
-html,
-body,
-#app,
-.screen,
-.header,
-.chat-item,
-.chat-content,
-.profile-stats,
-.theme-item,
-.modal-content,
-#bottom-nav,
-#input-area,
-#message-input,
-#send-btn,
-#new-chat-btn,
-.nav-btn,
-.theme-checkbox {
-  transition: background-color 0.5s ease, color 0.5s ease, border-color 0.5s ease, box-shadow 0.5s ease;
-}
-
-/* Плавные переходы между разделами */
-.screen {
-  transition: transform 0.34s cubic-bezier(0.22, 0.75, 0.25, 1), opacity 0.28s ease, background-color 0.5s ease;
-}
-
-.screen.active {
-  opacity: 1;
-}
-
-.screen:not(.active) {
-  opacity: 0.98;
-}
-
-.screen.enter-from-right {
-  animation: pageFromRight 0.34s cubic-bezier(0.22, 0.75, 0.25, 1);
-}
-
-.screen.enter-from-left {
-  animation: pageFromLeft 0.34s cubic-bezier(0.22, 0.75, 0.25, 1);
-}
-
-@keyframes pageFromRight {
-  from {
-    transform: translateX(34px);
-    opacity: 0.55;
-  }
-  to {
-    transform: translateX(0);
-    opacity: 1;
-  }
-}
-
-@keyframes pageFromLeft {
-  from {
-    transform: translateX(-34px);
-    opacity: 0.55;
-  }
-  to {
-    transform: translateX(0);
-    opacity: 1;
-  }
-}
-
-/* Нижняя навигация — сохраняем две существующие кнопки */
-#bottom-nav {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  width: 100%;
-  height: calc(72px + env(safe-area-inset-bottom));
-  padding: 5px 16px calc(7px + env(safe-area-inset-bottom));
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  background: var(--nav-bg);
-  border-top: 1px solid var(--border);
-  box-shadow: 0 -5px 18px rgba(0, 0, 0, 0.045);
-}
-
-.nav-btn {
-  flex: 1;
-  max-width: 220px;
-  height: 46px;
-  margin-top: 5px;
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  justify-content: center;
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  background: var(--screen-bg);
-  color: var(--text-light);
-  font-size: 15px;
-  font-weight: 650;
-  letter-spacing: 0.1px;
-  box-shadow: 0 2px 7px rgba(0, 0, 0, 0.045);
-}
-
-.nav-btn .icon {
-  display: none !important;
-}
-
-.nav-btn.active {
-  color: #fff;
-  background: var(--accent);
-  border-color: var(--accent);
-  box-shadow: 0 4px 12px color-mix(in srgb, var(--accent) 25%, transparent);
-}
-
-#new-chat-btn {
-  bottom: calc(82px + env(safe-area-inset-bottom));
-  padding: 11px 14px;
-  font-size: 1em;
-  border-radius: 11px;
-}
-
-#input-area {
-  margin-bottom: calc(72px + env(safe-area-inset-bottom));
-}
-
-/* Палитра цветов */
-#color-picker-modal .modal-content {
-  width: min(88vw, 340px);
-  max-width: 340px;
-  padding: 20px;
-}
-
-#color-picker-modal .modal-content p {
-  margin: 5px 0 15px;
-}
-
-.palette-grid {
-  display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 10px;
-  max-height: 270px;
-  overflow-y: auto;
-  padding: 3px 2px 12px;
-}
-
-.palette-swatch {
-  width: 100%;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  border: 2px solid rgba(0, 0, 0, 0.08);
-  background: var(--swatch);
-  cursor: pointer;
-  position: relative;
-  min-width: 0;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.2);
-}
-
-.palette-swatch.selected {
-  outline: 3px solid var(--swatch);
-  outline-offset: 3px;
-}
-
-.palette-swatch.selected::after {
-  content: '✓';
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  color: white;
-  font-size: 17px;
-  font-weight: 800;
-  text-shadow: 0 1px 3px #0008;
-}
-
-/* Зима: падающие снежинки */
-.snowflake {
-  position: fixed;
-  top: -22px;
-  pointer-events: none;
-  z-index: 9999;
-  color: #9bcfe8;
   line-height: 1;
   will-change: transform;
   animation-name: onetSnowFall;
@@ -1217,309 +722,302 @@ body,
 }
 
 @keyframes onetSnowFall {
-  0% {
-    transform: translate3d(0, -24px, 0) rotate(0deg);
-  }
-  100% {
-    transform: translate3d(12px, 110vh, 0) rotate(300deg);
-  }
+  from { transform: translate3d(0, -28px, 0) rotate(0deg); }
+  to { transform: translate3d(var(--drift, 0px), 108vh, 0) rotate(300deg); }
 }
 
-/* Профиль */
+/* Тёмная тема — цвета по скриншотам */
+body.dark-theme {
+  --bg: #111111;
+  --app-bg: #111111;
+  --screen-bg: #111111;
+  --text: #e5e5e5;
+  --text-light: #888888;
+  --accent: #555555;
+  --accent-light: #303030;
+  --bubble-own: #555555;
+  --bubble-other: #252525;
+  --bubble-text-own: #ffffff;
+  --bubble-text-other: #e5e5e5;
+  --system-bg: #292929;
+  --system-text: #bdbdbd;
+  --header-bg: #1b1b1b;
+  --header-text: #eeeeee;
+  --input-bg: #1b1b1b;
+  --border: #303030;
+  --nav-bg: #1b1b1b;
+  --chat-content-bg: #111111;
+  --modal-bg: #222222;
+  --profile-stats-bg: #222222;
+  --input-field-bg: #222222;
+}
+
+body.dark-theme .chat-item:hover {
+  background: #191919;
+}
+
+body.dark-theme .chat-avatar,
+body.dark-theme .profile-avatar {
+  background: #303030;
+}
+
+body.dark-theme .profile-stats {
+  background: #222222;
+}
+
+body.dark-theme .profile-stats strong {
+  background: #303030;
+  color: #e5e5e5;
+}
+
+body.dark-theme .input-group input {
+  background: #222222;
+  border-color: #383838;
+  color: #e5e5e5;
+}
+
+body.dark-theme .input-group button,
+body.dark-theme #new-chat-btn,
+body.dark-theme .nav-btn.active {
+  background: #555555;
+  color: #ffffff;
+}
+
+body.dark-theme .nav-btn {
+  color: #858585;
+}
+
+body.dark-theme #bottom-nav {
+  background: #1b1b1b;
+  border-top-color: #303030;
+}
+
+body.dark-theme .nav-btn.active {
+  background: transparent;
+  color: #d0d0d0;
+}
+
+body.dark-theme #reply-box {
+  background: #222222;
+  border-left-color: #555555;
+}
+
+body.dark-theme .reply-quote {
+  border-left-color: #888888;
+}
+
+/* Профиль — размеры и пропорции референса */
 #screen-profile {
   overflow: hidden;
 }
 
-#screen-profile .profile-content {
-  flex: 1 1 auto;
-  min-height: 0;
-  height: auto;
-  overflow: hidden;
-  padding: 30px 20px 8px;
+#screen-profile .header {
+  height: 72px;
+  min-height: 72px;
+  padding: 0 20px;
+  font-size: 1.12em;
   justify-content: flex-start;
+}
+
+#screen-profile .profile-content {
+  height: calc(100% - 72px - 72px - env(safe-area-inset-bottom));
+  min-height: 0;
+  overflow: hidden;
+  padding: clamp(24px, 6.2vh, 58px) clamp(24px, 7.5vw, 36px) 8px;
   gap: 0;
 }
 
 #screen-profile .profile-avatar {
-  width: 80px;
-  height: 80px;
+  width: clamp(78px, 18vw, 80px);
+  height: clamp(78px, 18vw, 80px);
+  margin: 0 0 clamp(20px, 4.7vh, 42px);
   font-size: 40px;
-  margin: 0 0 15px;
 }
 
 #screen-profile #profile-display-name {
-  font-size: 1.5em;
-  line-height: 1.15;
-  margin: 0 0 0.83em;
+  font-size: clamp(22px, 4.4vw, 28px);
+  line-height: 1.2;
+  margin: 0 0 clamp(18px, 3vh, 28px);
 }
 
 #screen-profile .profile-stats {
-  min-width: 136px;
-  padding: 15px 30px;
-  margin: 10px 0 20px;
-  gap: 8px;
+  padding: 13px 28px;
+  margin: 0 0 clamp(28px, 6vh, 56px);
+  border-radius: 14px;
+  gap: 7px;
 }
 
 #screen-profile .profile-stats p {
-  font-size: 1.1em;
+  font-size: clamp(17px, 3.8vw, 21px);
+}
+
+#screen-profile .profile-stats strong {
+  font-size: 1.05em;
 }
 
 #screen-profile .input-group {
+  max-width: none;
   width: 100%;
-  max-width: 300px;
-  margin: 10px 0 0;
+  margin: 0;
   gap: 10px;
 }
 
 #screen-profile .input-group label {
-  font-size: 1em;
+  font-size: clamp(16px, 3.8vw, 20px);
+  margin-bottom: 0;
 }
 
-#screen-profile .input-group input,
+#screen-profile .input-group input {
+  height: clamp(48px, 8.5vh, 58px);
+  padding: 0 14px;
+  font-size: 16px;
+  border-radius: 10px;
+}
+
 #screen-profile .input-group button {
-  min-height: 39px;
-  font-size: 1em;
+  height: clamp(48px, 8vh, 54px);
+  padding: 0 12px;
+  font-size: 16px;
+  border-radius: 10px;
 }
 
 #screen-profile .theme-section {
   width: 100%;
-  max-width: 300px;
-  margin: 30px 0 0;
+  max-width: none;
+  margin: clamp(24px, 5.5vh, 48px) 0 0;
 }
 
 #screen-profile .theme-section h3 {
-  font-size: 1.1em;
+  font-size: clamp(20px, 4.2vw, 24px);
   margin-bottom: 10px;
 }
 
 #screen-profile .theme-item {
-  min-height: 47px;
-  padding: 12px 0;
-  font-size: 1em;
+  min-height: clamp(46px, 8.6vh, 54px);
+  padding: 10px 0;
+  font-size: clamp(16px, 3.8vw, 20px);
 }
 
 #screen-profile .theme-checkbox {
   width: 24px;
   height: 24px;
+  border-radius: 6px;
+  border-width: 2px;
 }
 
-/* Персональная палитра */
-#personal-theme-modal .personal-theme-content {
-  width: min(88vw, 380px);
-  padding: 24px;
+#screen-profile .notification-heading {
+  margin: 14px 0 0;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+  font-size: clamp(20px, 4.2vw, 24px);
+  line-height: 1.25;
 }
 
-.personal-color-preview {
-  display: block;
-  width: 100%;
-  height: 58px;
-  border: 0;
-  border-radius: 12px;
-  color: #fff;
-  font-weight: 650;
-  text-shadow: 0 1px 3px #0008;
-  cursor: pointer;
-  margin: 18px 0 4px;
-}
-
-#color-picker-modal {
-  background: rgba(0, 0, 0, 0.62);
-  backdrop-filter: blur(18px);
-}
-
-#color-picker-modal .color-picker-content {
-  width: min(96vw, 780px);
-  max-width: 780px;
-  padding: 18px 14px 22px;
-  border-radius: 34px;
-  background: rgba(82, 82, 84, 0.94);
-  color: #fff;
-  border: 1px solid rgba(255, 255, 255, 0.25);
-  box-shadow: 0 18px 60px #0005;
-}
-
-.color-picker-heading {
-  display: grid;
-  grid-template-columns: 52px 1fr 52px;
+#screen-profile #notify-item {
+  display: flex;
+  justify-content: space-between;
   align-items: center;
-  margin-bottom: 18px;
-}
-
-.color-picker-heading h3 {
-  font-size: 19px;
-  font-weight: 600;
+  min-height: 50px;
+  padding: 10px 0 0;
   margin: 0;
+  border: 0;
+  cursor: pointer;
+  font-size: clamp(16px, 3.8vw, 20px);
 }
 
-.picker-round-btn {
-  width: 42px;
-  height: 42px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  color: #fff;
-  background: #ffffff22;
-  border: 1px solid #ffffff44;
-  font-size: 32px;
-  line-height: 1;
+#screen-profile #notify-item span {
+  color: var(--text);
 }
 
-.picker-dropper {
-  font-size: 28px;
-  justify-self: end;
+#screen-profile #notify-item .theme-checkbox {
+  flex: 0 0 24px;
 }
 
-.picker-tabs {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  background: #ffffff20;
-  border-radius: 30px;
-  padding: 3px;
-  margin-bottom: 16px;
+#screen-profile .theme-section #notify-item {
+  border-bottom: 0;
 }
 
-.picker-tabs span {
-  text-align: center;
-  padding: 8px 2px;
-  border-radius: 25px;
-  font-size: 14px;
-  color: #fff;
-}
-
-.picker-tabs .active {
-  background: #ffffff55;
-}
-
-.palette-grid {
-  display: grid;
-  grid-template-columns: repeat(12, minmax(0, 1fr));
+/* Нижняя панель как на референсе */
+#bottom-nav {
+  height: calc(64px + env(safe-area-inset-bottom));
+  padding: 0 12px env(safe-area-inset-bottom);
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
   gap: 0;
-  max-height: min(66vh, 620px);
-  overflow: auto;
-  padding: 0;
-  border-radius: 20px;
-  background: #fff;
-  overscroll-behavior: contain;
+  background: var(--nav-bg);
+  border-top: 1px solid var(--border);
 }
 
-.palette-swatch {
-  width: 100%;
-  aspect-ratio: 1.04;
-  min-width: 0;
+.nav-btn {
+  flex: 1;
+  max-width: none;
+  height: 100%;
+  margin: 0;
+  padding: 5px 0 2px;
   border: 0;
   border-radius: 0;
-  padding: 0;
-  background: var(--swatch);
   box-shadow: none;
-  position: relative;
-}
-
-.palette-swatch.selected {
-  outline: 3px solid #171717;
-  outline-offset: -4px;
-  z-index: 2;
-}
-
-.palette-swatch.selected::after {
-  content: '';
-  display: none;
-}
-
-.picker-bottom {
+  background: transparent;
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 22px;
-  border-top: 1px solid #ffffff30;
-  margin-top: 16px;
-  padding-top: 16px;
+  justify-content: center;
+  gap: 1px;
+  color: #888888;
+  font-size: 13px;
+  font-weight: 500;
 }
 
-.picker-current-color {
-  width: 72px;
-  height: 72px;
-  flex: 0 0 72px;
-  border-radius: 18px;
-  background: #9bcf78;
+.nav-btn .icon {
+  display: block !important;
+  font-size: 23px;
+  margin: 0 0 1px;
 }
 
-.picker-favorites {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: clamp(8px, 2.4vw, 24px);
-  flex: 1;
-}
-
-.picker-favorites span {
-  width: clamp(24px, 6vw, 42px);
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: var(--favorite);
-}
-
-#color-picker-modal .modal-buttons {
-  margin-top: 16px;
-}
-
-#color-picker-modal .btn-create {
-  background: #ffffff28;
-  color: #fff;
-}
-
-/* Возвращены исходные нейтрально-серые цвета тёмной темы */
-body.dark-theme {
-  --bg: #858585;
-  --app-bg: #858585;
-  --screen-bg: #858585;
-  --text: #f4f4f4;
-  --text-light: #dedede;
-  --accent: #555555;
-  --accent-light: #707070;
-  --bubble-own: #555555;
-  --bubble-other: #747474;
-  --bubble-text-own: #fff;
-  --bubble-text-other: #f5f5f5;
-  --system-bg: #696969;
-  --system-text: #f0f0f0;
-  --header-bg: #666666;
-  --header-text: #fff;
-  --input-bg: #777777;
-  --border: #686868;
-  --nav-bg: #777777;
-  --chat-content-bg: #858585;
-  --modal-bg: #707070;
-  --profile-stats-bg: #707070;
-  --input-field-bg: #686868;
-}
-
-body.dark-theme #reply-box {
-  background: #707070;
-  border-left-color: #555;
-}
-
-body.dark-theme .reply-content,
-body.dark-theme .modal-content p {
-  color: #eee;
-}
-
-body.dark-theme .chat-item:hover {
-  background: #777;
+.nav-btn.active {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  color: var(--accent);
+  font-weight: 700;
 }
 
 body.dark-theme .nav-btn {
-  background: #777;
-  color: #eee;
-  border-color: #666;
+  background: transparent;
+  color: #858585;
 }
 
 body.dark-theme .nav-btn.active {
-  background: #555;
-  border-color: #555;
-  color: #fff;
+  background: transparent;
+  color: #d0d0d0;
 }
 
-/* Кнопка «Новый чат» немного шире прежней */
-#new-chat-btn {
-  left: 12px;
-  width: calc(100% - 24px);
+/* Плавность анимаций */
+*, *::before, *::after {
+  transition-duration: 0.72s;
+}
+
+.screen {
+  transition:
+    transform 0.48s cubic-bezier(0.22, 0.61, 0.36, 1),
+    background-color 0.72s ease,
+    opacity 0.48s ease;
+}
+
+.chat-item,
+.chat-content {
+  transition:
+    transform 0.42s cubic-bezier(0.22, 0.61, 0.36, 1),
+    background-color 0.72s ease,
+    color 0.72s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }
