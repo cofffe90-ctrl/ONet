@@ -1,4 +1,5 @@
-const CACHE_NAME = 'onet-shell-v3';
+
+const CACHE_NAME = 'onet-shell-v4';
 const APP_SHELL = ['/', '/index.html', '/style.css', '/app.js', '/auth.js', '/manifest.json'];
 
 self.addEventListener('install', event => {
@@ -42,15 +43,23 @@ self.addEventListener('push', event => {
     : { title: 'Новое сообщение', body: 'Открой ONet' };
 
   event.waitUntil(
-    self.registration.showNotification(data.title, {
-      body: data.body,
-      icon: '/icon-192.png',
-      badge: '/icon-192.png'
+    self.registration.showNotification(data.title || 'ONet', {
+      body: data.body || 'У вас новое сообщение',
+      data: { url: data.url || '/' }
     })
   );
 });
 
 self.addEventListener('notificationclick', event => {
   event.notification.close();
-  event.waitUntil(clients.openWindow('/'));
+  const targetUrl = event.notification.data?.url || '/';
+  event.waitUntil(clients.matchAll({ type: 'window', includeUncontrolled: true }).then(windowClients => {
+    for (const client of windowClients) {
+      if ('focus' in client) {
+        client.navigate(targetUrl);
+        return client.focus();
+      }
+    }
+    return clients.openWindow(targetUrl);
+  }));
 });
