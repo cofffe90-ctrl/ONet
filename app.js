@@ -11,7 +11,7 @@ let currentChatId = 'global';
 let lastMessageId = 0;
 let statusInterval = null;
 
-// ================= УВЕДОМЛЕНИЯ (ВРЕМЕННО ОТКЛЮЧЕНЫ) =================
+// ================= УВЕДОМЛЕНИЯ =================
 window.enableNotifications = async function() {
   alert('Уведомления временно отключены для настройки.');
 };
@@ -164,6 +164,7 @@ async function initProfile() {
   if (nameInput) nameInput.value = myProfile.name;
 
   const themeSection = document.querySelector('.theme-section');
+
   if (themeSection && !document.getElementById('notify-item')) {
     const notifyItem = document.createElement('div');
     notifyItem.id = 'notify-item';
@@ -206,6 +207,7 @@ async function updateLastSeen() {
 }
 
 const saveNameBtn = document.getElementById('save-name-btn');
+
 if (saveNameBtn) {
   saveNameBtn.addEventListener('click', async () => {
     const input = document.getElementById('profile-name-input');
@@ -222,10 +224,12 @@ if (saveNameBtn) {
 
     try {
       const { data: authData } = await db.auth.getUser();
+
       if (authData?.user?.id) {
         const { error } = await db.from('profiles')
           .update({ username: newName })
           .eq('user_id', authData.user.id);
+
         if (error) throw error;
       }
     } catch (e) {
@@ -242,9 +246,10 @@ window.switchTab = function(tab) {
   const chats = document.getElementById('screen-chats');
   const profile = document.getElementById('screen-profile');
   const room = document.getElementById('screen-chat-room');
-
   const target = tab === 'chats' ? chats : profile;
   const other = tab === 'chats' ? profile : chats;
+
+  if (tab === 'chats') loadChatList();
 
   room.classList.remove('active');
   target.classList.remove('enter-from-left','enter-from-right');
@@ -324,66 +329,77 @@ async function updateChatStatus(partnerId) {
 // ================= СПИСОК ЧАТОВ =================
 async function loadChatList() {
   const container = document.getElementById('chat-list-container');
-  if (!container) return;
+  if (!container || !myProfile) return;
 
   if (!document.getElementById('global-chat-item')) {
-    container.innerHTML = `
+    container.insertAdjacentHTML('afterbegin', `
       <div class="chat-item" id="global-chat-item" onclick="openGlobalChat()">
         <div class="chat-avatar">💬</div>
         <div class="chat-info">
           <div class="chat-name">Общий чат</div>
           <div class="chat-preview">Кликни, чтобы открыть</div>
         </div>
-        <div class="unread-badge" id="badge-global" style="display: none;">!</div>
-      </div>
-    `;
+        <div class="unread-badge" id="badge-global" style="display:none">!</div>
+      </div>`);
   }
 
   try {
-    const { data } = await db.from('chats')
-      .select('*')
+    const { data, error } = await db.from('chats').select('*')
       .or(`user1_id.eq.${myProfile.id},user2_id.eq.${myProfile.id}`);
 
-    if (data) {
-      for (let chat of data) {
-        const partnerId = chat.user1_id === myProfile.id ? chat.user2_id : chat.user1_id;
+    if (error) throw error;
 
-        const { data: partnerProfile } = await db.from('profiles')
-          .select('username')
-          .eq('short_id', partnerId)
-          .single();
+    const chats = data || [];
+    const activeIds = new Set(chats.map(chat => String(chat.id)));
 
-        const partnerName = partnerProfile ? partnerProfile.username : partnerId;
-        let existingChatEl = document.querySelector(`[data-chat-id="${chat.id}"]`);
+    container.querySelectorAll('[data-chat-id]').forEach(el => {
+      if (!activeIds.has(String(el.dataset.chatId))) el.remove();
+    });
 
-        if (!existingChatEl) {
-          const chatEl = document.createElement('div');
-          chatEl.className = 'chat-item swipeable';
-          chatEl.dataset.chatId = chat.id;
+    for (const chat of chats) {
+      const partnerId = chat.user1_id === myProfile.id ? chat.user2_id : chat.user1_id;
 
-          chatEl.innerHTML = `
-            <div class="swipe-delete-bg">Удалить</div>
-            <div class="chat-content" onclick="openPersonalChat(${chat.id}, '${partnerName}', '${partnerId}')">
-              <div class="chat-avatar">👤</div>
-              <div class="chat-info">
-                <div class="chat-name">${partnerName}</div>
-                <div class="chat-preview">ID: ${partnerId}</div>
-              </div>
-              <div class="unread-badge" id="badge-${chat.id}" style="display: none;">!</div>
+      const { data: partnerProfile } = await db.from('profiles')
+        .select('username')
+        .eq('short_id', partnerId)
+        .maybeSingle();
+
+      const partnerName = partnerProfile?.username || partnerId;
+      let chatEl = container.querySelector(`[data-chat-id="${chat.id}"]`);
+
+      if (!chatEl) {
+        chatEl = document.createElement('div');
+        chatEl.className = 'chat-item swipeable';
+        chatEl.dataset.chatId = chat.id;
+
+        chatEl.innerHTML = `
+          <div class="swipe-delete-bg">Удалить</div>
+          <div class="chat-content">
+            <div class="chat-avatar">👤</div>
+            <div class="chat-info">
+              <div class="chat-name"></div>
+              <div class="chat-preview">ID: ${partnerId}</div>
             </div>
-          `;
+            <div class="unread-badge" id="badge-${chat.id}" style="display:none">!</div>
+          </div>`;
 
-          setupSwipeToDelete(chatEl, chat.id, container);
-          container.appendChild(chatEl);
-          checkUnread(chat.id);
-        } else {
-          const nameEl = existingChatEl.querySelector('.chat-name');
-          if (nameEl && nameEl.innerText !== partnerName) nameEl.innerText = partnerName;
-        }
+        chatEl.querySelector('.chat-content').addEventListener('click', () =>
+          openPersonalChat(chat.id, partnerName, partnerId));
+
+        setupSwipeToDelete(chatEl, chat.id, container);
+        container.appendChild(chatEl);
       }
+
+      const nameEl = chatEl.querySelector('.chat-name');
+      if (nameEl) nameEl.textContent = partnerName;
+
+      const previewEl = chatEl.querySelector('.chat-preview');
+      if (previewEl) previewEl.textContent = `ID: ${partnerId}`;
+
+      await checkUnread(chat.id);
     }
 
-    checkUnread('global');
+    await checkUnread('global');
   } catch (e) {
     console.error('loadChatList:', e);
   }
@@ -392,6 +408,7 @@ async function loadChatList() {
 async function checkUnread(chatId) {
   try {
     let query = db.from('messages').select('id').order('id', { ascending: false }).limit(1);
+
     if (chatId === 'global') query = query.is('chat_id', null);
     else query = query.eq('chat_id', chatId);
 
@@ -400,11 +417,12 @@ async function checkUnread(chatId) {
     if (data && data.length > 0) {
       const lastMsgId = data[0].id;
       const lastReadId = parseInt(localStorage.getItem(`last_read_id_${chatId}`) || 0);
+      const badge = document.getElementById(`badge-${chatId}`);
 
-      if (lastMsgId > lastReadId) {
-        const badge = document.getElementById(`badge-${chatId}`);
-        if (badge) badge.style.display = 'flex';
-      }
+      if (badge) badge.style.display = lastMsgId > lastReadId ? 'flex' : 'none';
+    } else {
+      const badge = document.getElementById(`badge-${chatId}`);
+      if (badge) badge.style.display = 'none';
     }
   } catch (e) {
     console.error('checkUnread:', e);
@@ -419,6 +437,7 @@ function showUnreadBadge(chatId) {
 async function markChatAsRead(chatId) {
   try {
     let query = db.from('messages').select('id').order('id', { ascending: false }).limit(1);
+
     if (chatId === 'global') query = query.is('chat_id', null);
     else query = query.eq('chat_id', chatId);
 
@@ -464,6 +483,7 @@ function setupSwipeToDelete(el, chatId, container) {
     content.style.transition = 'transform 0.2s ease';
 
     const deltaX = currentX - startX;
+
     if (!hasMoved) {
       content.style.transform = 'translateX(0)';
       return;
@@ -474,13 +494,17 @@ function setupSwipeToDelete(el, chatId, container) {
 
       setTimeout(async () => {
         el.classList.add('removing');
+
         setTimeout(async () => {
           try {
-            await db.from('chats').delete().eq('id', chatId);
+            const { error } = await db.from('chats').delete().eq('id', chatId);
+            if (error) throw error;
+            el.remove();
           } catch (e) {
-            console.error(e);
+            console.error('delete chat:', e);
+            content.style.transform = 'translateX(0)';
+            alert('Не удалось удалить чат: ' + e.message);
           }
-          el.remove();
         }, 300);
       }, 200);
     } else {
@@ -542,8 +566,7 @@ window.createNewChat = async function() {
       return;
     }
 
-    const { data: existing, error: existingError } = await db.from('chats')
-      .select('*')
+    const { data: existing, error: existingError } = await db.from('chats').select('*')
       .or(`and(user1_id.eq.${myProfile.id},user2_id.eq.${targetId}),and(user1_id.eq.${targetId},user2_id.eq.${myProfile.id})`)
       .maybeSingle();
 
@@ -570,11 +593,14 @@ window.createNewChat = async function() {
       sender_id: 'system'
     }]);
 
-    if (systemMessageError) console.warn('Системное сообщение не добавлено:', systemMessageError.message);
+    if (systemMessageError) {
+      console.warn('Системное сообщение не добавлено:', systemMessageError.message);
+    }
 
     closeModal();
     await loadChatList();
     await openPersonalChat(newChat.id, profile.username || targetId, targetId);
+
   } catch (e) {
     console.error('createNewChat:', e);
     alert('Ошибка создания чата: ' + (e.message || e));
@@ -593,9 +619,11 @@ let messageCount = 0;
 function getPlural(num, forms) {
   let n = Math.abs(num) % 100;
   let n1 = n % 10;
+
   if (n > 10 && n < 20) return forms[2];
   if (n1 > 1 && n1 < 5) return forms[1];
   if (n1 === 1) return forms[0];
+
   return forms[2];
 }
 
@@ -634,6 +662,7 @@ async function loadMessages() {
         }
 
         addMessageToScreen(msg);
+
         if (msg.id > lastMessageId) lastMessageId = msg.id;
       });
     }
@@ -665,6 +694,7 @@ function addMessageToScreen(msg, isNew = false) {
     msgElement.addEventListener('dblclick', () => setReply(msg));
 
     let timeHtml = '';
+
     if (msg.created_at) {
       const date = new Date(msg.created_at);
       const hours = String(date.getHours()).padStart(2, '0');
@@ -673,6 +703,7 @@ function addMessageToScreen(msg, isNew = false) {
     }
 
     let replyHtml = msg.reply_text ? `<div class="reply-quote">${msg.reply_text}</div>` : '';
+
     msgElement.innerHTML = `<div class="sender">${msg.username}</div>${replyHtml}<div>${msg.content}</div>${timeHtml}`;
 
     if (isNew && msg.username !== myProfile.name) {
@@ -717,9 +748,7 @@ async function sendMessage() {
       if (data.id > lastMessageId) lastMessageId = data.id;
     } else {
       alert('Ошибка отправки: ' + (error ? error.message : 'Неизвестно') +
-        (error && error.message.includes("public.messages")
-          ? '\nВ Supabase ещё не создана таблица messages. Выполните SQL из инструкции.'
-          : ''));
+        (error && error.message.includes("public.messages") ? '\nВ Supabase ещё не создана таблица messages. Выполните SQL из инструкции.' : ''));
       console.error('sendMessage error:', error);
     }
   } catch (e) {
@@ -730,34 +759,61 @@ async function sendMessage() {
   if (sendBtn) sendBtn.disabled = false;
 }
 
-// ================= ПОДПИСКА =================
+// ================= ПОДПИСКА REALTIME =================
+let realtimeChannels = [];
+let chatListRefreshTimer = null;
+
+function scheduleChatListRefresh() {
+  clearTimeout(chatListRefreshTimer);
+
+  chatListRefreshTimer = setTimeout(() => {
+    if (myProfile) {
+      loadChatList();
+    }
+  }, 180);
+}
+
 function subscribeToNewMessages() {
   try {
-    db.channel('public:messages')
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, payload => {
+    realtimeChannels.forEach(channel => db.removeChannel(channel));
+    realtimeChannels = [];
+
+    const messageChannel = db.channel('onet-live-messages')
+      .on('postgres_changes', {
+        event: 'INSERT',
+        schema: 'public',
+        table: 'messages'
+      }, payload => {
         const newMsg = payload.new;
         const msgChatId = newMsg.chat_id || 'global';
+        const room = document.getElementById('screen-chat-room');
 
-        if (msgChatId == currentChatId && document.getElementById('screen-chat-room').classList.contains('active')) {
+        if (String(msgChatId) === String(currentChatId) && room?.classList.contains('active')) {
           addMessageToScreen(newMsg);
+
           if (newMsg.id > lastMessageId) lastMessageId = newMsg.id;
+
           markChatAsRead(msgChatId);
-        } else {
-          if (newMsg.sender_id !== myProfile.id && newMsg.username !== myProfile.name) {
-            showUnreadBadge(msgChatId);
-          }
+        } else if (newMsg.sender_id !== myProfile.id && newMsg.username !== myProfile.name) {
+          showUnreadBadge(msgChatId);
         }
 
-        if (newMsg.chat_id) loadChatList();
-      }).subscribe();
+        scheduleChatListRefresh();
+      })
+      .subscribe(status => console.log('ONet messages realtime:', status));
 
-    db.channel('public:chats')
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'chats' }, payload => {
-        const newChat = payload.new;
-        if (newChat.user1_id === myProfile.id || newChat.user2_id === myProfile.id) {
-          loadChatList();
-        }
-      }).subscribe();
+    const chatChannel = db.channel('onet-live-chats')
+      .on('postgres_changes', {
+        event: '*',
+        schema: 'public',
+        table: 'chats'
+      }, () => {
+        scheduleChatListRefresh();
+      })
+      .subscribe(status => console.log('ONet chats realtime:', status));
+
+    realtimeChannels.push(messageChannel, chatChannel);
+
   } catch (e) {
     console.error('subscribeToNewMessages:', e);
   }
@@ -766,8 +822,13 @@ function subscribeToNewMessages() {
 function startPolling() {
   setInterval(async () => {
     try {
-      if (document.getElementById('screen-chat-room').classList.contains('active')) {
-        let query = db.from('messages').select('*')
+      if (document.getElementById('screen-chats')?.classList.contains('active')) {
+        await loadChatList();
+      }
+
+      if (document.getElementById('screen-chat-room')?.classList.contains('active')) {
+        let query = db.from('messages')
+          .select('*')
           .gt('id', lastMessageId)
           .order('created_at', { ascending: true });
 
@@ -796,12 +857,15 @@ let currentSwipeElement = null;
 function handleTouchStart(e) {
   touchStartX = e.changedTouches[0].screenX;
   currentSwipeElement = e.target.closest('.message');
+
   if (currentSwipeElement) currentSwipeElement.style.transition = 'none';
 }
 
 function handleTouchMove(e) {
   if (!currentSwipeElement) return;
+
   const deltaX = e.changedTouches[0].screenX - touchStartX;
+
   if (deltaX < 0 && deltaX > -80) {
     currentSwipeElement.style.transform = `translateX(${deltaX}px)`;
   }
@@ -859,14 +923,14 @@ window.onload = () => {
 
   for (let i = 0; i < localStorage.length; i++) {
     const key = localStorage.key(i);
+
     if (key && key.startsWith('last_read_') && !key.startsWith('last_read_id_')) {
       localStorage.removeItem(key);
     }
   }
 
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('/sw.js')
-      .catch(err => console.log('SW reg failed:', err));
+    navigator.serviceWorker.register('/sw.js').catch(err => console.log('SW reg failed:', err));
   }
 
   if (sendBtn) sendBtn.addEventListener('click', sendMessage);
