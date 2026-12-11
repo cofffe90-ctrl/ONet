@@ -1345,3 +1345,715 @@ window.onload = () => {
     startPolling();
   });
 };
+
+/* ===== ONet: исправления статуса, уведомлений, снега и палитры ===== */
+
+let onetLastSeenBusy = false;
+
+// Последняя активность
+async function updateLastSeen() {
+  if (!myProfile || onetLastSeenBusy) return;
+
+  onetLastSeenBusy = true;
+
+  try {
+    const { data, error } = await db.auth.getUser();
+    const user = data?.user;
+
+    if (error || !user?.id) return;
+
+    myProfile.user_id = user.id;
+
+    const { error: updateError } = await db
+      .from('profiles')
+      .update({ last_seen: new Date().toISOString() })
+      .eq('user_id', user.id);
+
+    if (updateError) {
+      console.warn('ONet last_seen:', updateError.message);
+    }
+  } catch (error) {
+    console.warn('ONet last_seen:', error);
+  } finally {
+    onetLastSeenBusy = false;
+  }
+}
+
+// Статус собеседника
+async function updateChatStatus(partnerId) {
+  if (!partnerId) return;
+
+  const statusEl = document.getElementById('chat-status');
+  if (!statusEl) return;
+
+  statusEl.dataset.partnerId = String(partnerId);
+
+  try {
+    const { data, error } = await db
+      .from('profiles')
+      .select('last_seen')
+      .eq('short_id', String(partnerId))
+      .maybeSingle();
+
+    if (error) throw error;
+
+    if (!data?.last_seen) {
+      statusEl.textContent = 'не в сети';
+      return;
+    }
+
+    const lastSeen = new Date(data.last_seen);
+    const diffMs = Date.now() - lastSeen.getTime();
+
+    if (!Number.isFinite(diffMs)) {
+      statusEl.textContent = 'не в сети';
+    } else if (diffMs < 60000) {
+      statusEl.textContent = 'в сети';
+    } else if (diffMs < 3600000) {
+      statusEl.textContent =
+        `был(а) ${Math.floor(diffMs / 60000)} мин. назад`;
+    } else if (diffMs < 86400000) {
+      statusEl.textContent =
+        `был(а) ${Math.floor(diffMs / 3600000)} ч. назад`;
+    } else {
+      const options = {
+        day: 'numeric',
+        month: 'long'
+      };
+
+      if (lastSeen.getFullYear() !== new Date().getFullYear()) {
+        options.year = 'numeric';
+      }
+
+      statusEl.textContent =
+        `был(а) ${lastSeen.toLocaleDateString('ru-RU', options)}`;
+    }
+  } catch (error) {
+    console.warn('ONet chat status:', error);
+    statusEl.textContent = 'не в сети';
+  }
+}
+
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) {
+    updateLastSeen();
+
+    const status = document.getElementById('chat-status');
+
+    if (status?.dataset.partnerId) {
+      updateChatStatus(status.dataset.partnerId);
+    }
+  }
+});
+
+window.addEventListener('focus', updateLastSeen);
+window.addEventListener('pageshow', updateLastSeen);
+
+
+// ===== PUSH-УВЕДОМЛЕНИЯ =====
+
+async function updateNotificationCheckbox() {
+  const checkbox = document.getElementById('check-notify');
+
+  if (
+    !checkbox ||
+    !('serviceWorker' in navigator) ||
+    !('PushManager' in window)
+  ) return;
+
+  try {
+    const { data: userData, error: userError } =
+      await db.auth.getUser();
+
+    if (userError || !userData?.user?.id) return;
+
+    const registration = await navigator.serviceWorker.ready;
+    const subscription =
+      await registration.pushManager.getSubscription();
+
+    let registered = false;
+
+    if (subscription && Notification.permission === 'granted') {
+      const { data, error } = await db
+        .from('push_subscriptions')
+        .select('id')
+        .eq('user_id', userData.user.id)
+        .eq('endpoint', subscription.endpoint)
+        .maybeSingle();
+
+      if (!error) registered = !!data;
+    }
+
+    checkbox.classList.toggle('active', registered);
+    checkbox.setAttribute(
+      'aria-checked',
+      registered ? 'true' : 'false'
+    );
+  } catch (error) {
+    console.warn('Проверка Push:', error);
+  }
+}
+
+window.enableNotifications = async function() {
+  if (
+    !('serviceWorker' in navigator) ||
+    !('PushManager' in window) ||
+    !('Notification' in window)
+  ) {
+    alert('Открой ONet с иконки на экране «Домой» на iPhone.');
+    return;
+  }
+
+  try {
+    const permission = await Notification.requestPermission();
+
+    if (permission !== 'granted') {
+      alert('Разреши уведомления для ONet в настройках iPhone.');
+      await updateNotificationCheckbox();
+      return;
+    }
+
+    const { data: userData, error: userError } =
+      await db.auth.getUser();
+
+    if (userError || !userData?.user?.id) {
+      throw new Error('Не удалось определить аккаунт. Войди снова.');
+    }
+
+    const registration = await navigator.serviceWorker.ready;
+
+    let subscription =
+      await registration.pushManager.getSubscription();
+
+    if (!subscription) {
+      subscription = await registration.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey:
+          urlBase64ToUint8Array(ONET_VAPID_PUBLIC_KEY)
+      });
+    }
+
+    // Теперь проверяем одновременно аккаунт и адрес устройства.
+    const { data: existing, error: lookupError } = await db
+      .from('push_subscriptions')
+      .select('id')
+      .eq('user_id', userData.user.id)
+      .eq('endpoint', subscription.endpoint)
+      .maybeSingle();
+
+    if (lookupError) throw lookupError;
+
+    if (!existing) {
+      const { error: insertError } = await db
+        .from('push_subscriptions')
+        .insert([{
+          user_id: userData.user.id,
+          endpoint: subscription.endpoint,
+          subscription: subscription.toJSON()
+        }]);
+
+      if (insertError) throw insertError;
+    }
+
+    await updateNotificationCheckbox();
+
+    alert('Уведомления включены для этого аккаунта!');
+  } catch (error) {
+    console.error('Push:', error);
+    alert('Не удалось включить уведомления: ' + error.message);
+  }
+};
+
+// Отправка уведомления получателю личного чата
+async function sendPushNotification(message) {
+  if (
+    !message?.chat_id ||
+    String(message.sender_id) !== String(myProfile?.id)
+  ) return;
+
+  try {
+    const { data, error } = await db.functions.invoke('send-push', {
+      body: { message_id: message.id }
+    });
+
+    if (error) {
+      console.warn('ONet Push Function:', error);
+      return;
+    }
+
+    console.log('ONet Push result:', data);
+  } catch (error) {
+    console.warn('ONet Push request:', error);
+  }
+}
+
+
+// ===== РАВНОМЕРНЫЙ СНЕГ =====
+
+window.startSnow = function(count = 34) {
+  document.querySelectorAll('.snowflake').forEach(flake => {
+    flake.remove();
+  });
+
+  const total = Math.max(24, Math.min(42, Number(count) || 34));
+  const cellWidth = 100 / total;
+
+  for (let i = 0; i < total; i++) {
+    const flake = document.createElement('span');
+
+    flake.className = 'snowflake';
+    flake.textContent = '❄';
+
+    flake.style.left =
+      `${(i + 0.5) * cellWidth +
+        (Math.random() - 0.5) * cellWidth * 0.22}%`;
+
+    flake.style.fontSize = `${10 + Math.random() * 8}px`;
+
+    flake.style.setProperty(
+      '--flake-opacity',
+      `${0.42 + Math.random() * 0.42}`
+    );
+
+    flake.style.setProperty(
+      '--drift',
+      `${Math.random() * 46 - 23}px`
+    );
+
+    flake.style.animationDuration =
+      `${14 + Math.random() * 7}s`;
+
+    // Все снежинки начинаются сверху, но появляются по очереди.
+    flake.style.animationDelay =
+      `${(i % 9) * 0.42}s`;
+
+    document.body.appendChild(flake);
+  }
+};
+
+
+// ===== ПАЛИТРА ПО СКРИНШОТУ IPHONE =====
+
+const ONET_PALETTE_HUES = [
+  190, 220, 250, 280, 330, 5,
+  20, 38, 52, 65, 75, 95
+];
+
+function onetHslToHex(h, s, l) {
+  s /= 100;
+  l /= 100;
+
+  const c = (1 - Math.abs(2 * l - 1)) * s;
+  const x = c * (1 - Math.abs((h / 60) % 2 - 1));
+  const m = l - c / 2;
+
+  let rgb;
+
+  if (h < 60) rgb = [c, x, 0];
+  else if (h < 120) rgb = [x, c, 0];
+  else if (h < 180) rgb = [0, c, x];
+  else if (h < 240) rgb = [0, x, c];
+  else if (h < 300) rgb = [x, 0, c];
+  else rgb = [c, 0, x];
+
+  return '#' + rgb.map(value =>
+    Math.round((value + m) * 255)
+      .toString(16)
+      .padStart(2, '0')
+  ).join('');
+}
+
+function onetHexToRgb(hex) {
+  const value = hex.replace('#', '');
+
+  return [0, 2, 4].map(i =>
+    parseInt(value.slice(i, i + 2), 16)
+  );
+}
+
+function onetRgbToHex(r, g, b) {
+  return '#' + [r, g, b].map(value =>
+    Math.max(0, Math.min(255, Number(value) || 0))
+      .toString(16)
+      .padStart(2, '0')
+  ).join('');
+}
+
+function onetPaletteSelect(color) {
+  pendingCustomColor = color;
+
+  const preview =
+    document.getElementById('personal-color-preview');
+
+  const current =
+    document.getElementById('palette-current-color');
+
+  const done =
+    document.querySelector('.personal-theme-done');
+
+  const colorInput =
+    document.getElementById('palette-spectrum-input');
+
+  if (preview) preview.style.backgroundColor = color;
+  if (current) current.style.backgroundColor = color;
+  if (done) done.style.backgroundColor = color;
+  if (colorInput) colorInput.value = color;
+
+  const [r, g, b] = onetHexToRgb(color);
+
+  ['r', 'g', 'b'].forEach((channel, index) => {
+    const input = document.getElementById(`palette-${channel}`);
+
+    if (input) input.value = [r, g, b][index];
+  });
+
+  document.querySelectorAll('.ios-palette-cell').forEach(cell => {
+    cell.classList.toggle(
+      'selected',
+      cell.dataset.color.toLowerCase() === color.toLowerCase()
+    );
+  });
+}
+
+function onetPaletteSetMode(mode) {
+  document.querySelectorAll('[data-palette-mode]').forEach(button => {
+    button.classList.toggle(
+      'active',
+      button.dataset.paletteMode === mode
+    );
+  });
+
+  const grid = document.getElementById('palette-grid');
+  const spectrum =
+    document.getElementById('palette-spectrum-panel');
+
+  const sliders =
+    document.getElementById('palette-slider-panel');
+
+  if (grid) grid.hidden = mode !== 'grid';
+  if (spectrum) spectrum.hidden = mode !== 'spectrum';
+  if (sliders) sliders.hidden = mode !== 'sliders';
+}
+
+function onetPaletteFavorites() {
+  try {
+    const saved = JSON.parse(
+      localStorage.getItem('onet_palette_favorites') || 'null'
+    );
+
+    if (Array.isArray(saved)) return saved;
+  } catch (_) {}
+
+  return [
+    '#000000',
+    '#2860F5',
+    '#61C65F',
+    '#FFD13F',
+    '#EF4C3D'
+  ];
+}
+
+function onetRenderFavorites() {
+  const holder = document.getElementById('palette-favorites');
+  if (!holder) return;
+
+  holder.innerHTML = '';
+
+  onetPaletteFavorites().forEach(color => {
+    const button = document.createElement('button');
+
+    button.type = 'button';
+    button.className = 'ios-palette-favorite';
+    button.style.backgroundColor = color;
+    button.setAttribute('aria-label', `Выбрать ${color}`);
+
+    button.onclick = () => onetPaletteSelect(color);
+
+    holder.appendChild(button);
+  });
+}
+
+window.openColorPicker = function() {
+  const personalModal =
+    document.getElementById('personal-theme-modal');
+
+  const picker =
+    document.getElementById('color-picker-modal');
+
+  const grid =
+    document.getElementById('palette-grid');
+
+  if (!picker || !grid) return;
+
+  grid.innerHTML = '';
+
+  // Первая строка — оттенки серого, остальные — цветовая сетка.
+  for (let row = 0; row < 10; row++) {
+    for (let col = 0; col < 12; col++) {
+      let color;
+
+      if (row === 0) {
+        const value = Math.round(255 * (1 - col / 11));
+        color = onetRgbToHex(value, value, value);
+      } else {
+        const lightness = 19 + (row - 1) * 8.35;
+        const saturation = Math.max(58, 84 - (row - 1) * 3.2);
+
+        color = onetHslToHex(
+          ONET_PALETTE_HUES[col],
+          saturation,
+          lightness
+        );
+      }
+
+      const cell = document.createElement('button');
+
+      cell.type = 'button';
+      cell.className = 'ios-palette-cell';
+      cell.style.backgroundColor = color;
+      cell.dataset.color = color;
+      cell.setAttribute('aria-label', `Выбрать цвет ${color}`);
+
+      cell.onclick = () => onetPaletteSelect(color);
+
+      grid.appendChild(cell);
+    }
+  }
+
+  document.querySelectorAll('[data-palette-mode]').forEach(button => {
+    button.onclick = () =>
+      onetPaletteSetMode(button.dataset.paletteMode);
+  });
+
+  const spectrumInput =
+    document.getElementById('palette-spectrum-input');
+
+  if (spectrumInput) {
+    spectrumInput.oninput = () =>
+      onetPaletteSelect(spectrumInput.value);
+  }
+
+  ['r', 'g', 'b'].forEach(channel => {
+    const input = document.getElementById(`palette-${channel}`);
+
+    if (input) {
+      input.oninput = () => {
+        const values = ['r', 'g', 'b'].map(key =>
+          document.getElementById(`palette-${key}`).value
+        );
+
+        onetPaletteSelect(onetRgbToHex(...values));
+      };
+    }
+  });
+
+  const addFavorite =
+    document.getElementById('palette-add-favorite');
+
+  if (addFavorite) {
+    addFavorite.onclick = () => {
+      const favorites = onetPaletteFavorites();
+
+      const next = [
+        ...favorites.filter(color =>
+          color.toLowerCase() !== pendingCustomColor.toLowerCase()
+        ),
+        pendingCustomColor
+      ].slice(-6);
+
+      localStorage.setItem(
+        'onet_palette_favorites',
+        JSON.stringify(next)
+      );
+
+      onetRenderFavorites();
+    };
+  }
+
+  const eyedropper =
+    document.getElementById('palette-eyedropper');
+
+  if (eyedropper) {
+    eyedropper.onclick = async () => {
+      if ('EyeDropper' in window) {
+        try {
+          const result = await new EyeDropper().open();
+          onetPaletteSelect(result.sRGBHex);
+        } catch (_) {}
+      } else if (spectrumInput) {
+        spectrumInput.click();
+      }
+    };
+  }
+
+  const closeButton = document.getElementById('palette-close');
+
+  if (closeButton) {
+    closeButton.onclick = window.closeColorPicker;
+  }
+
+  onetRenderFavorites();
+
+  onetPaletteSelect(
+    pendingCustomColor ||
+    localStorage.getItem('airnet_custom_color') ||
+    '#B1DD8D'
+  );
+
+  onetPaletteSetMode('grid');
+
+  if (personalModal) personalModal.classList.remove('show');
+
+  picker.classList.add('show');
+};
+
+window.closeColorPicker = function() {
+  const picker = document.getElementById('color-picker-modal');
+  const personalModal =
+    document.getElementById('personal-theme-modal');
+
+  if (picker) picker.classList.remove('show');
+  if (personalModal) personalModal.classList.add('show');
+};
+
+window.closePersonalTheme = function() {
+  const modal = document.getElementById('personal-theme-modal');
+
+  if (modal) modal.classList.remove('show');
+
+  localStorage.setItem('airnet_custom_color', pendingCustomColor);
+
+  applyTheme('personal', pendingCustomColor);
+};
+
+
+// Если отправляется фотография, уведомляем получателя так же,
+// как и при отправке обычного текстового сообщения.
+async function sendPhoto(file) {
+  if (!file || !myProfile) return;
+
+  if (!file.type?.startsWith('image/')) {
+    alert('Выбери файл изображения.');
+    return;
+  }
+
+  if (file.size > 10 * 1024 * 1024) {
+    alert('Фото должно быть не больше 10 МБ.');
+    return;
+  }
+
+  const originalAttachText = attachBtn?.textContent;
+
+  if (attachBtn) {
+    attachBtn.disabled = true;
+    attachBtn.textContent = '…';
+  }
+
+  if (sendBtn) sendBtn.disabled = true;
+
+  let uploadedPath = null;
+
+  try {
+    const { data: userData, error: userError } =
+      await db.auth.getUser();
+
+    if (userError || !userData?.user?.id) {
+      throw new Error('Нужно заново войти в аккаунт.');
+    }
+
+    const extension = (file.name.split('.').pop() || 'jpg')
+      .toLowerCase()
+      .replace(/[^a-z0-9]/g, '')
+      .slice(0, 8) || 'jpg';
+
+    const randomPart = window.crypto?.randomUUID
+      ? window.crypto.randomUUID()
+      : Math.random().toString(36).slice(2);
+
+    const chatFolder =
+      currentChatId === 'global' ? 'global' : String(currentChatId);
+
+    uploadedPath =
+      `${chatFolder}/${userData.user.id}/${Date.now()}-${randomPart}.${extension}`;
+
+    const storage = db.storage.from('chat-photos');
+
+    const { error: uploadError } = await storage.upload(
+      uploadedPath,
+      file,
+      {
+        cacheControl: '3600',
+        upsert: false,
+        contentType: file.type
+      }
+    );
+
+    if (uploadError) throw uploadError;
+
+    const messageData = {
+      username: myProfile.name,
+      content: ONET_IMAGE_PREFIX + uploadedPath,
+      chat_id: currentChatId === 'global' ? null : currentChatId,
+      sender_id: myProfile.id
+    };
+
+    if (replyTo) {
+      messageData.reply_text =
+        `${replyTo.username}: ${
+          isPhotoMessage(replyTo.content)
+            ? 'Фото'
+            : replyTo.content.substring(0, 20)
+        }`;
+
+      cancelReply();
+    }
+
+    const { data, error: messageError } = await db
+      .from('messages')
+      .insert([messageData])
+      .select()
+      .single();
+
+    if (messageError) throw messageError;
+    if (!data) throw new Error('Фото загрузилось, но сообщение не сохранилось.');
+
+    messageCount++;
+    updateTitle();
+    addMessageToScreen(data);
+
+    if (data.id > lastMessageId) lastMessageId = data.id;
+
+    sendPushNotification(data);
+
+  } catch (error) {
+    console.error('Отправка фото:', error);
+
+    if (uploadedPath) {
+      await db.storage.from('chat-photos')
+        .remove([uploadedPath])
+        .catch(() => {});
+    }
+
+    alert('Не удалось отправить фото: ' + (error.message || error));
+
+  } finally {
+    if (attachBtn) {
+      attachBtn.disabled = false;
+      attachBtn.textContent = originalAttachText || '+';
+    }
+
+    if (sendBtn) sendBtn.disabled = false;
+    if (photoInput) photoInput.value = '';
+    if (attachmentMenu) attachmentMenu.classList.remove('show');
+  }
+}
+
+// Убираем линию под темой «Тёмное».
+document.getElementById('check-dark')
+  ?.closest('.theme-item')
+  ?.classList.add('no-bottom-line');
+
+// Обновляем снег сразу, если зимняя тема уже выбрана.
+if (localStorage.getItem('airnet_theme') === 'winter') {
+  window.startSnow(34);
+}
