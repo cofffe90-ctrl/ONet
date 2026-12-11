@@ -13,7 +13,7 @@ let lastMessageId = 0;
 let statusInterval = null;
 
 // ================= PUSH-УВЕДОМЛЕНИЯ =================
-const ONET_VAPID_PUBLIC_KEY = 'b87c432029db4ccfe5fb01f4727fcdd62c68baaec384b031d850520249932000';
+const ONET_VAPID_PUBLIC_KEY = 'BJOo1zg0zyOAsVjZuai-oNbZSOvkr49m4Dp0PEOcyOi--Uw0Vso8ZylF6z7DF5gJ7eCb8IJRGWbUYDeO_XiToJE';
 
 function urlBase64ToUint8Array(base64String) {
   const padding = '='.repeat((4 - base64String.length % 4) % 4);
