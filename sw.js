@@ -1,5 +1,13 @@
 const CACHE_NAME = 'onet-shell-v5';
-const APP_SHELL = ['/', '/index.html', '/style.css', '/app.js', '/auth.js', '/manifest.json'];
+
+const APP_SHELL = [
+  '/',
+  '/index.html',
+  '/style.css',
+  '/app.js',
+  '/auth.js',
+  '/manifest.json'
+];
 
 self.addEventListener('install', event => {
   event.waitUntil(
@@ -13,7 +21,9 @@ self.addEventListener('activate', event => {
   event.waitUntil(
     caches.keys()
       .then(keys => Promise.all(
-        keys.filter(key => key !== CACHE_NAME).map(key => caches.delete(key))
+        keys
+          .filter(key => key !== CACHE_NAME)
+          .map(key => caches.delete(key))
       ))
       .then(() => self.clients.claim())
   );
@@ -23,13 +33,19 @@ self.addEventListener('fetch', event => {
   if (
     event.request.method !== 'GET' ||
     new URL(event.request.url).origin !== self.location.origin
-  ) return;
+  ) {
+    return;
+  }
 
   event.respondWith(
     fetch(event.request)
       .then(response => {
-        const copy = response.clone();
-        caches.open(CACHE_NAME).then(cache => cache.put(event.request, copy));
+        if (response && response.ok) {
+          const copy = response.clone();
+          caches.open(CACHE_NAME)
+            .then(cache => cache.put(event.request, copy));
+        }
+
         return response;
       })
       .catch(() => caches.match(event.request))
@@ -37,7 +53,11 @@ self.addEventListener('fetch', event => {
 });
 
 self.addEventListener('push', event => {
-  let data = { title: 'Новое сообщение', body: 'Открой ONet', url: '/' };
+  let data = {
+    title: 'Новое сообщение',
+    body: 'Открой ONet',
+    url: '/'
+  };
 
   if (event.data) {
     try {
@@ -50,17 +70,23 @@ self.addEventListener('push', event => {
   event.waitUntil(
     self.registration.showNotification(data.title || 'ONet', {
       body: data.body || 'У вас новое сообщение',
-      data: { url: data.url || '/' }
+      data: { url: data.url || '/' },
+      tag: data.tag || undefined,
+      renotify: true
     })
   );
 });
 
 self.addEventListener('notificationclick', event => {
   event.notification.close();
+
   const targetUrl = event.notification.data?.url || '/';
 
   event.waitUntil(
-    clients.matchAll({ type: 'window', includeUncontrolled: true }).then(windowClients => {
+    clients.matchAll({
+      type: 'window',
+      includeUncontrolled: true
+    }).then(windowClients => {
       for (const client of windowClients) {
         if ('focus' in client) {
           client.navigate(targetUrl);
