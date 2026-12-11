@@ -1,4 +1,3 @@
-
 const CACHE_NAME = 'onet-shell-v5';
 const APP_SHELL = ['/', '/index.html', '/style.css', '/app.js', '/auth.js', '/manifest.json'];
 
@@ -40,10 +39,12 @@ self.addEventListener('fetch', event => {
 self.addEventListener('push', event => {
   let data = { title: 'Новое сообщение', body: 'Открой ONet', url: '/' };
 
-  try {
-    if (event.data) data = { ...data, ...event.data.json() };
-  } catch (error) {
-    console.warn('ONet push payload:', error);
+  if (event.data) {
+    try {
+      data = { ...data, ...event.data.json() };
+    } catch (_) {
+      data.body = event.data.text() || data.body;
+    }
   }
 
   event.waitUntil(
