@@ -996,6 +996,8 @@ async function sendPhoto(file) {
     addMessageToScreen(data);
 
     if (data.id > lastMessageId) lastMessageId = data.id;
+
+    sendPushNotification(data);
   } catch (error) {
     console.error('Отправка фото:', error);
     alert('Не удалось отправить фото: ' + (error.message || error) +
@@ -1439,7 +1441,7 @@ window.enableNotifications = async function() {
 };
 
 async function sendPushNotification(message) {
-  if (!message?.chat_id || String(message.sender_id) !== String(myProfile?.id)) return;
+  if (!message?.id || String(message.sender_id) !== String(myProfile?.id)) return;
   try {
     const { data, error } = await db.functions.invoke('send-push', {
       body: { message_id: message.id }
@@ -1458,12 +1460,13 @@ window.startSnow = function(count = 34) {
 
   const total = Math.max(24, Math.min(42, Number(count) || 34));
   const columnWidth = 100 / total;
-  const verticalSlots = Array.from({ length: total }, (_, index) => index);
+  const duration = 16;
+  const spawnOrder = Array.from({ length: total }, (_, index) => index);
 
-  // Перемешиваем равномерные вертикальные позиции, чтобы снег не шёл волнами.
-  for (let i = verticalSlots.length - 1; i > 0; i--) {
+  // Случайный порядок появления не создаёт диагональных рядов.
+  for (let i = spawnOrder.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
-    [verticalSlots[i], verticalSlots[j]] = [verticalSlots[j], verticalSlots[i]];
+    [spawnOrder[i], spawnOrder[j]] = [spawnOrder[j], spawnOrder[i]];
   }
 
   for (let i = 0; i < total; i++) {
@@ -1471,17 +1474,19 @@ window.startSnow = function(count = 34) {
     flake.className = 'snowflake';
     flake.textContent = '❄';
 
-    const horizontalJitter = (Math.random() - 0.5) * columnWidth * 0.28;
+    const horizontalJitter = (Math.random() - 0.5) * columnWidth * 0.24;
     flake.style.left = `${(i + 0.5) * columnWidth + horizontalJitter}%`;
     flake.style.fontSize = `${9 + Math.random() * 8}px`;
-    flake.style.setProperty('--flake-opacity', (0.38 + Math.random() * 0.42).toFixed(2));
-    flake.style.setProperty('--drift', `${Math.random() * 34 - 17}px`);
+    flake.style.setProperty('--flake-opacity', (0.4 + Math.random() * 0.35).toFixed(2));
+    flake.style.setProperty('--drift', `${Math.random() * 26 - 13}px`);
 
-    const duration = 19 + Math.random() * 7;
-    const phase = (verticalSlots[i] + Math.random() * 0.8) / total;
+    // Только положительная задержка: каждая снежинка начинает путь сверху.
+    // Интервалы одинаковые, а порядок по горизонтали перемешан.
+    const interval = duration / total;
+    const delay = spawnOrder[i] * interval + (Math.random() - 0.5) * interval * 0.16;
 
     flake.style.animationDuration = `${duration}s`;
-    flake.style.animationDelay = `${-(phase * duration)}s`;
+    flake.style.animationDelay = `${Math.max(0, delay).toFixed(3)}s`;
     document.body.appendChild(flake);
   }
 };
