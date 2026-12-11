@@ -1729,9 +1729,17 @@ html, body, #app, .screen, .header, .chat-item, .chat-content,
 }
 
 
-/* Финальные точечные правки ONet */
+/* ONet: точечные исправления нижней панели, кнопки отправки и снежинок. */
 #bottom-nav {
   border-top: 0.5px solid var(--border) !important;
+}
+
+#bottom-nav .nav-btn .icon {
+  display: block !important;
+}
+
+#bottom-nav .nav-btn .nav-label {
+  display: block !important;
 }
 
 #input-area #send-btn {
@@ -1744,14 +1752,13 @@ html, body, #app, .screen, .header, .chat-item, .chat-content,
   display: block;
   width: 21px;
   height: 21px;
+  color: #fff;
 }
 
 .snowflake {
-  position: fixed;
   top: -24px !important;
+  opacity: 0;
   pointer-events: none;
-  z-index: 9999;
-  line-height: 1;
   will-change: transform, opacity;
   animation-name: onetSnowFall !important;
   animation-timing-function: linear !important;
@@ -1760,8 +1767,21 @@ html, body, #app, .screen, .header, .chat-item, .chat-content,
 }
 
 @keyframes onetSnowFall {
-  0% { transform: translate3d(0,-24px,0) rotate(0deg); opacity: 0; }
-  8% { opacity: var(--flake-opacity,.75); }
-  88% { opacity: var(--flake-opacity,.75); }
-  100% { transform: translate3d(var(--drift,0px),112dvh,0) rotate(360deg); opacity: 0; }
+  0% {
+    transform: translate3d(0, -24px, 0) rotate(0deg);
+    opacity: 0;
+  }
+  8% {
+    opacity: var(--flake-opacity, .75);
+  }
+  88% {
+    opacity: var(--flake-opacity, .75);
+  }
+  100% {
+    transform: translate3d(var(--drift, 0px), 112dvh, 0) rotate(360deg);
+    opacity: 0;
+  }
 }
+
+/* У уведомлений не должно быть дополнительной полоски снизу. */
+#notify-item { border-bottom: none !important; }
