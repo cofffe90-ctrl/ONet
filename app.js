@@ -50,7 +50,8 @@ let pendingCustomColor = localStorage.getItem('airnet_custom_color') || '#B1DD8D
 
 window.applyTheme = function(theme, customColor) {
   document.body.classList.remove('dark-theme');
-  document.querySelectorAll('.snowflake').forEach(el => el.remove());
+  if (typeof window.stopSnow === 'function') window.stopSnow();
+  else document.querySelectorAll('.snowflake').forEach(el => el.remove());
 
   if (theme === 'winter') {
     applyAccent('#9bcfe8');
@@ -209,7 +210,7 @@ async function initProfile() {
 
     const notifyItem = document.createElement('div');
     notifyItem.id = 'notify-item';
-    notifyItem.className = 'theme-item';
+    notifyItem.className = 'theme-item no-bottom-line';
     notifyItem.setAttribute('role', 'button');
     notifyItem.setAttribute('tabindex', '0');
     notifyItem.onclick = window.enableNotifications;
@@ -996,8 +997,6 @@ async function sendPhoto(file) {
     addMessageToScreen(data);
 
     if (data.id > lastMessageId) lastMessageId = data.id;
-
-    sendPushNotification(data);
   } catch (error) {
     console.error('Отправка фото:', error);
     alert('Не удалось отправить фото: ' + (error.message || error) +
@@ -1441,7 +1440,7 @@ window.enableNotifications = async function() {
 };
 
 async function sendPushNotification(message) {
-  if (!message?.id || String(message.sender_id) !== String(myProfile?.id)) return;
+  if (!message?.chat_id || String(message.sender_id) !== String(myProfile?.id)) return;
   try {
     const { data, error } = await db.functions.invoke('send-push', {
       body: { message_id: message.id }
@@ -1455,39 +1454,50 @@ async function sendPushNotification(message) {
 
 // ===== РАВНОМЕРНЫЙ СНЕГ =====
 
-window.startSnow = function(count = 34) {
-  document.querySelectorAll('.snowflake').forEach(flake => flake.remove());
+let onetSnowGeneration = 0;
+let onetSnowTimers = [];
 
+window.stopSnow = function() {
+  onetSnowGeneration++;
+  onetSnowTimers.forEach(timer => clearTimeout(timer));
+  onetSnowTimers = [];
+  document.querySelectorAll('.snowflake').forEach(flake => flake.remove());
+};
+
+window.startSnow = function(count = 34) {
+  window.stopSnow();
+  const generation = onetSnowGeneration;
   const total = Math.max(24, Math.min(42, Number(count) || 34));
   const columnWidth = 100 / total;
-  const duration = 16;
   const spawnOrder = Array.from({ length: total }, (_, index) => index);
 
-  // Случайный порядок появления не создаёт диагональных рядов.
+  // Перемешиваем горизонтальный порядок появления, сохраняя равномерные интервалы.
   for (let i = spawnOrder.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
     [spawnOrder[i], spawnOrder[j]] = [spawnOrder[j], spawnOrder[i]];
   }
+
+  const spawnInterval = 280;
 
   for (let i = 0; i < total; i++) {
     const flake = document.createElement('span');
     flake.className = 'snowflake';
     flake.textContent = '❄';
 
-    const horizontalJitter = (Math.random() - 0.5) * columnWidth * 0.24;
+    const horizontalJitter = (Math.random() - 0.5) * columnWidth * 0.22;
     flake.style.left = `${(i + 0.5) * columnWidth + horizontalJitter}%`;
     flake.style.fontSize = `${9 + Math.random() * 8}px`;
-    flake.style.setProperty('--flake-opacity', (0.4 + Math.random() * 0.35).toFixed(2));
-    flake.style.setProperty('--drift', `${Math.random() * 26 - 13}px`);
+    flake.style.opacity = (0.42 + Math.random() * 0.34).toFixed(2);
+    flake.style.setProperty('--drift', `${Math.random() * 28 - 14}px`);
+    flake.style.animationDuration = `${15 + Math.random() * 7}s`;
 
-    // Только положительная задержка: каждая снежинка начинает путь сверху.
-    // Интервалы одинаковые, а порядок по горизонтали перемешан.
-    const interval = duration / total;
-    const delay = spawnOrder[i] * interval + (Math.random() - 0.5) * interval * 0.16;
+    // Добавляем каждую снежинку позже, поэтому до её очереди её вообще нет на экране.
+    const timer = setTimeout(() => {
+      if (generation !== onetSnowGeneration || localStorage.getItem('airnet_theme') !== 'winter') return;
+      document.body.appendChild(flake);
+    }, spawnOrder[i] * spawnInterval);
 
-    flake.style.animationDuration = `${duration}s`;
-    flake.style.animationDelay = `${Math.max(0, delay).toFixed(3)}s`;
-    document.body.appendChild(flake);
+    onetSnowTimers.push(timer);
   }
 };
 
