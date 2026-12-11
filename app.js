@@ -12,7 +12,6 @@ let lastMessageId = 0;
 let statusInterval = null;
 
 // ================= PUSH-УВЕДОМЛЕНИЯ =================
-// Публичный ключ должен совпадать с VAPID_PUBLIC_KEY в секретах Supabase.
 const ONET_VAPID_PUBLIC_KEY = 'BKYKhgABWU2d21poVotXhyg5c8-CHj0ZDxZgLVdGQtCaaljo5fpmnN1lrwwlJLeefuv3-A5HK2UF_ysJGz_hSFw';
 
 function urlBase64ToUint8Array(base64String) {
@@ -23,14 +22,123 @@ function urlBase64ToUint8Array(base64String) {
 }
 
 function isCurrentVapidSubscription(subscription) {
-  const currentKey = subscription?.options?.applicationServerKey;
-  if (!currentKey) return false;
+  const appKey = subscription?.options?.applicationServerKey;
+  if (!appKey) return false;
 
-  const actual = new Uint8Array(currentKey);
+  const actual = new Uint8Array(appKey);
   const expected = urlBase64ToUint8Array(ONET_VAPID_PUBLIC_KEY);
   if (actual.length !== expected.length) return false;
 
   return actual.every((value, index) => value === expected[index]);
+}
+
+async function updateNotificationCheckbox() {
+  const checkbox = document.getElementById('check-notify');
+  if (!checkbox || !('serviceWorker' in navigator) || !('PushManager' in window)) return;
+
+  try {
+    const registration = await navigator.serviceWorker.ready;
+    const subscription = await registration.pushManager.getSubscription();
+
+    checkbox.classList.toggle('active', !!subscription);
+    checkbox.setAttribute('aria-checked', subscription ? 'true' : 'false');
+  } catch (error) {
+    console.warn('Проверка Push-подписки:', error);
+  }
+}
+
+window.enableNotifications = async function() {
+  if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
+    alert('Этот браузер не поддерживает Push-уведомления. На iPhone открой ONet с иконки на экране «Домой».');
+    return;
+  }
+
+  try {
+    const permission = await Notification.requestPermission();
+
+    if (permission !== 'granted') {
+      alert('Разрешение на уведомления не выдано. Разреши уведомления для ONet в настройках iPhone.');
+      await updateNotificationCheckbox();
+      return;
+    }
+
+    const { data: sessionData, error: sessionError } = await db.auth.getSession();
+    const session = sessionData?.session;
+
+    if (sessionError || !session?.access_token) {
+      alert('Не удалось получить сессию ONet. Выйди из аккаунта и войди снова.');
+      return;
+    }
+
+    const registration = await navigator.serviceWorker.ready;
+    let subscription = await registration.pushManager.getSubscription();
+
+    if (!subscription) {
+      subscription = await registration.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: urlBase64ToUint8Array(ONET_VAPID_PUBLIC_KEY)
+      });
+    }
+
+    const { data: userData, error: userError } = await db.auth.getUser();
+
+    if (userError || !userData?.user?.id) {
+      throw new Error('Не удалось определить пользователя Supabase.');
+    }
+
+    const subscriptionJson = subscription.toJSON();
+
+    const { data: existing, error: lookupError } = await db
+      .from('push_subscriptions')
+      .select('id')
+      .eq('endpoint', subscription.endpoint)
+      .maybeSingle();
+
+    if (lookupError) throw lookupError;
+
+    if (!existing) {
+      const { error: insertError } = await db.from('push_subscriptions').insert([{
+        user_id: userData.user.id,
+        endpoint: subscription.endpoint,
+        subscription: subscriptionJson
+      }]);
+
+      if (insertError) throw insertError;
+    }
+
+    await updateNotificationCheckbox();
+    alert('Уведомления включены!');
+  } catch (error) {
+    console.error('Включение уведомлений:', error);
+    alert('Не удалось включить уведомления: ' + (error.message || error));
+  }
+};
+
+async function sendPushNotification(message) {
+  if (!message?.chat_id || String(message.sender_id) !== String(myProfile?.id)) return;
+
+  try {
+    const { data, error } = await db.auth.getSession();
+    const token = data?.session?.access_token;
+
+    if (error || !token) return;
+
+    const response = await fetch(`${SUPABASE_URL}/functions/v1/send-push`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${token}`,
+        'apikey': SUPABASE_ANON_KEY
+      },
+      body: JSON.stringify({ message_id: message.id })
+    });
+
+    if (!response.ok) {
+      console.warn('Push отправка не удалась:', response.status, await response.text());
+    }
+  } catch (error) {
+    console.warn('Push отправка:', error);
+  }
 }
 
 // ================= ОФОРМЛЕНИЕ ONet =================
@@ -81,23 +189,30 @@ window.applyTheme = function(theme, customColor) {
   localStorage.setItem('airnet_theme', theme);
 };
 
-window.startSnow = function(count = 34) {
-  document.querySelectorAll('.snowflake').forEach(flake => flake.remove());
-
+window.startSnow = function(count) {
   const total = Math.max(24, Math.min(42, Number(count) || 34));
-  const cellWidth = 100 / total;
+  const columnWidth = 100 / total;
 
   for (let i = 0; i < total; i++) {
     const flake = document.createElement('span');
     flake.className = 'snowflake';
     flake.textContent = '❄';
-    flake.style.left = `${(i + 0.5) * cellWidth + (Math.random() - 0.5) * cellWidth * 0.24}%`;
-    flake.style.fontSize = `${10 + Math.random() * 8}px`;
-    flake.style.setProperty('--flake-opacity', `${0.42 + Math.random() * 0.42}`);
-    flake.style.setProperty('--drift', `${Math.random() * 46 - 23}px`);
-    flake.style.animationDuration = `${11 + Math.random() * 5}s`;
-    // Положительная задержка: каждая снежинка начинает путь у верхнего края.
-    flake.style.animationDelay = `${(i % 12) * 0.28 + Math.random() * 0.18}s`;
+
+    const horizontalJitter = (Math.random() - 0.5) * columnWidth * 0.28;
+    flake.style.left = `${(i + 0.5) * columnWidth + horizontalJitter}%`;
+    flake.style.fontSize = `${9 + Math.random() * 8}px`;
+    flake.style.opacity = (0.38 + Math.random() * 0.42).toFixed(2);
+    flake.style.setProperty('--drift', `${Math.random() * 34 - 17}px`);
+
+    const duration = 19 + Math.random() * 7;
+
+    // Переставляем вертикальные позиции, чтобы снег не собирался диагональю.
+    const verticalSlot = (i * 13) % total;
+    const phase = (verticalSlot + Math.random() * 0.55) / total;
+
+    flake.style.animationDuration = `${duration}s`;
+    flake.style.animationDelay = `${-(phase * duration)}s`;
+
     document.body.appendChild(flake);
   }
 };
@@ -1351,54 +1466,62 @@ async function updateNotificationCheckbox() {
   const checkbox = document.getElementById('check-notify');
   if (!checkbox) return;
 
+  let enabled = false;
+
   try {
-    const { data: userData, error: userError } = await db.auth.getUser();
-    const userId = userData?.user?.id;
-    if (userError || !userId) return;
+    if (
+      'serviceWorker' in navigator &&
+      'PushManager' in window &&
+      'Notification' in window &&
+      Notification.permission === 'granted'
+    ) {
+      const { data: userData, error: userError } = await db.auth.getUser();
+      const userId = userData?.user?.id;
 
-    if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
-      checkbox.classList.remove('active');
-      checkbox.setAttribute('aria-checked', 'false');
-      return;
+      if (!userError && userId) {
+        const registration = await navigator.serviceWorker.ready;
+        const subscription = await registration.pushManager.getSubscription();
+
+        if (subscription && isCurrentVapidSubscription(subscription)) {
+          const { data, error } = await db
+            .from('push_subscriptions')
+            .select('id')
+            .eq('user_id', userId)
+            .eq('endpoint', subscription.endpoint)
+            .limit(1);
+
+          enabled = !error && Array.isArray(data) && data.length > 0;
+        }
+      }
     }
-
-    const registration = await navigator.serviceWorker.ready;
-    const subscription = await registration.pushManager.getSubscription();
-    let enabled = false;
-
-    if (subscription && isCurrentVapidSubscription(subscription) && window.Notification?.permission === 'granted') {
-      const { data, error } = await db
-        .from('push_subscriptions')
-        .select('id')
-        .eq('user_id', userId)
-        .eq('endpoint', subscription.endpoint)
-        .limit(1);
-      if (!error) enabled = Array.isArray(data) && data.length > 0;
-    }
-
-    checkbox.classList.toggle('active', enabled);
-    checkbox.setAttribute('aria-checked', enabled ? 'true' : 'false');
   } catch (error) {
-    console.warn('Проверка Push-подписки:', error);
+    console.warn('Проверка Push:', error);
   }
+
+  checkbox.classList.toggle('active', enabled);
+  checkbox.setAttribute('aria-checked', enabled ? 'true' : 'false');
 }
 
-// Нажатие переключает состояние: включить или полностью отключить подписку этого устройства.
+// Один и тот же элемент профиля работает как настоящий переключатель.
 window.enableNotifications = async function() {
-  if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
+  if (
+    !('serviceWorker' in navigator) ||
+    !('PushManager' in window) ||
+    !('Notification' in window)
+  ) {
     alert('На iPhone открой ONet с иконки на экране «Домой».');
     return;
   }
 
   try {
-    // Запрашиваем разрешение сразу в обработчике нажатия — так iOS не теряет жест пользователя.
+    // Разрешение запрашивается прямо по нажатию пользователя, до остальных ожиданий.
     if (Notification.permission === 'denied') {
       alert('Уведомления запрещены в настройках iPhone. Разреши их для ONet и попробуй снова.');
       await updateNotificationCheckbox();
       return;
     }
 
-    if (Notification.permission !== 'granted') {
+    if (Notification.permission === 'default') {
       const permission = await Notification.requestPermission();
       if (permission !== 'granted') {
         await updateNotificationCheckbox();
@@ -1414,43 +1537,46 @@ window.enableNotifications = async function() {
     const registration = await navigator.serviceWorker.ready;
     let subscription = await registration.pushManager.getSubscription();
 
-    // После смены VAPID-ключей старую подписку нужно пересоздать.
+    // После смены ключа старая подписка больше не подходит — удаляем её и создаём новую.
     if (subscription && !isCurrentVapidSubscription(subscription)) {
-      const { error: oldSubscriptionDeleteError } = await db.from('push_subscriptions')
+      const { error: deleteOldError } = await db
+        .from('push_subscriptions')
         .delete()
-        .eq('user_id', userId)
         .eq('endpoint', subscription.endpoint);
-      if (oldSubscriptionDeleteError) throw oldSubscriptionDeleteError;
+      if (deleteOldError) throw deleteOldError;
+
       await subscription.unsubscribe();
       subscription = null;
     }
 
-    // Если актуальная подписка уже сохранена в аккаунте — выключаем её.
+    // Есть активная запись для этого устройства и аккаунта — отключаем её.
     if (subscription) {
-      const { data: rows, error: lookupError } = await db
+      const { data: currentRows, error: lookupError } = await db
         .from('push_subscriptions')
         .select('id')
         .eq('user_id', userId)
         .eq('endpoint', subscription.endpoint)
         .limit(1);
+
       if (lookupError) throw lookupError;
 
-      if (Array.isArray(rows) && rows.length) {
+      if (Array.isArray(currentRows) && currentRows.length > 0) {
         const { error: deleteError } = await db
           .from('push_subscriptions')
           .delete()
           .eq('user_id', userId)
           .eq('endpoint', subscription.endpoint);
+
         if (deleteError) throw deleteError;
 
-        const unsubscribed = await subscription.unsubscribe();
-        if (!unsubscribed) console.warn('Браузер не подтвердил отмену Push-подписки.');
+        await subscription.unsubscribe();
         await updateNotificationCheckbox();
         alert('Уведомления выключены на этом устройстве.');
         return;
       }
     }
 
+    // Включение: создаём подписку, если её ещё нет.
     if (!subscription) {
       subscription = await registration.pushManager.subscribe({
         userVisibleOnly: true,
@@ -1458,14 +1584,32 @@ window.enableNotifications = async function() {
       });
     }
 
-    const { error: insertError } = await db.from('push_subscriptions').insert([{
+    const row = {
       user_id: userId,
       endpoint: subscription.endpoint,
       subscription: subscription.toJSON()
-    }]);
-    if (insertError) {
-      await subscription.unsubscribe().catch(() => {});
-      throw insertError;
+    };
+
+    // Не плодим записи при повторном нажатии/повторной установке.
+    const { data: endpointRows, error: endpointLookupError } = await db
+      .from('push_subscriptions')
+      .select('id')
+      .eq('endpoint', subscription.endpoint)
+      .limit(1);
+
+    if (endpointLookupError) throw endpointLookupError;
+
+    if (Array.isArray(endpointRows) && endpointRows.length > 0) {
+      const { error: updateError } = await db
+        .from('push_subscriptions')
+        .update(row)
+        .eq('endpoint', subscription.endpoint);
+      if (updateError) throw updateError;
+    } else {
+      const { error: insertError } = await db
+        .from('push_subscriptions')
+        .insert([row]);
+      if (insertError) throw insertError;
     }
 
     await updateNotificationCheckbox();
@@ -1477,6 +1621,7 @@ window.enableNotifications = async function() {
   }
 };
 
+// Edge Function получает ID уже сохранённого сообщения и сама определяет получателя.
 async function sendPushNotification(message) {
   if (!message?.chat_id || String(message.sender_id) !== String(myProfile?.id)) return;
 
@@ -1484,15 +1629,51 @@ async function sendPushNotification(message) {
     const { data, error } = await db.functions.invoke('send-push', {
       body: { message_id: message.id }
     });
+
     if (error) {
-      console.error('ONet send-push:', error);
+      console.error('Ошибка функции send-push:', error);
       return;
     }
+
+    if (data?.error) {
+      console.error('send-push вернула ошибку:', data.error);
+      return;
+    }
+
     console.log('ONet Push result:', data);
   } catch (error) {
-    console.error('ONet Push request:', error);
+    console.error('Ошибка вызова send-push:', error);
   }
 }
+
+
+// ===== РАВНОМЕРНЫЙ СНЕГ =====
+
+window.startSnow = function(count = 34) {
+  // При каждом включении зимней темы старые снежинки удаляются.
+  document.querySelectorAll('.snowflake').forEach(flake => flake.remove());
+
+  const total = Math.max(24, Math.min(42, Number(count) || 34));
+  const cellWidth = 100 / total;
+
+  for (let i = 0; i < total; i++) {
+    const flake = document.createElement('span');
+    flake.className = 'snowflake';
+    flake.textContent = '❄️';
+    flake.setAttribute('aria-hidden', 'true');
+
+    flake.style.left = `${(i + 0.5) * cellWidth + (Math.random() - 0.5) * cellWidth * 0.22}%`;
+    flake.style.fontSize = `${11 + Math.random() * 7}px`;
+    flake.style.setProperty('--flake-opacity', `${0.48 + Math.random() * 0.4}`);
+    flake.style.setProperty('--drift', `${Math.random() * 52 - 26}px`);
+    flake.style.animationDuration = `${10.5 + Math.random() * 4.5}s`;
+    // До своей очереди снежинка невидима вверху, затем проходит экран сверху вниз.
+    flake.style.animationDelay = `${(i % 12) * 0.28 + Math.random() * 0.12}s`;
+
+    document.body.appendChild(flake);
+  }
+};
+
 
 // ===== ПАЛИТРА ПО СКРИНШОТУ IPHONE =====
 
