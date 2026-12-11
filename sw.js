@@ -1,4 +1,4 @@
-const CACHE_NAME = 'onet-shell-v5';
+const CACHE_NAME = 'onet-shell-v6';
 const APP_SHELL = ['/', '/index.html', '/style.css', '/app.js', '/auth.js', '/manifest.json'];
 
 self.addEventListener('install', event => {
@@ -28,8 +28,10 @@ self.addEventListener('fetch', event => {
   event.respondWith(
     fetch(event.request)
       .then(response => {
-        const copy = response.clone();
-        caches.open(CACHE_NAME).then(cache => cache.put(event.request, copy));
+        if (response && response.ok) {
+          const copy = response.clone();
+          caches.open(CACHE_NAME).then(cache => cache.put(event.request, copy));
+        }
         return response;
       })
       .catch(() => caches.match(event.request))
@@ -37,35 +39,55 @@ self.addEventListener('fetch', event => {
 });
 
 self.addEventListener('push', event => {
-  let data = { title: 'Новое сообщение', body: 'Открой ONet' };
+  let data = {
+    title: 'ONet',
+    body: 'У вас новое сообщение',
+    url: '/'
+  };
+
   try {
-    if (event.data) data = event.data.json();
-  } catch (error) {
-    data = { title: 'Новое сообщение', body: event.data?.text?.() || 'Открой ONet' };
+    if (event.data) {
+      const parsed = event.data.json();
+      if (parsed && typeof parsed === 'object') data = { ...data, ...parsed };
+    }
+  } catch (_) {
+    try {
+      if (event.data) data.body = event.data.text() || data.body;
+    } catch (_) {}
   }
 
+  const options = {
+    body: String(data.body || 'У вас новое сообщение'),
+    tag: String(data.tag || `onet-${Date.now()}`),
+    renotify: true,
+    data: { url: data.url || '/' }
+  };
+
+  if (data.icon) options.icon = data.icon;
+  if (data.badge) options.badge = data.badge;
+
   event.waitUntil(
-    self.registration.showNotification(data.title || 'ONet', {
-      body: data.body || 'У вас новое сообщение',
-      icon: data.icon || '/icons/icon-192.png',
-      badge: data.badge || '/icons/icon-192.png',
-      tag: data.tag || 'onet-message',
-      renotify: true,
-      data: { url: data.url || '/' }
-    })
+    self.registration.showNotification(String(data.title || 'ONet'), options)
   );
 });
 
 self.addEventListener('notificationclick', event => {
   event.notification.close();
-  const targetUrl = event.notification.data?.url || '/';
-  event.waitUntil(clients.matchAll({ type: 'window', includeUncontrolled: true }).then(windowClients => {
+  const targetUrl = new URL(event.notification.data?.url || '/', self.location.origin).href;
+
+  event.waitUntil((async () => {
+    const windowClients = await self.clients.matchAll({
+      type: 'window',
+      includeUncontrolled: true
+    });
+
     for (const client of windowClients) {
-      if ('focus' in client) {
-        client.navigate(targetUrl);
+      if (client.url.startsWith(self.location.origin) && 'focus' in client) {
+        if ('navigate' in client) await client.navigate(targetUrl);
         return client.focus();
       }
     }
-    return clients.openWindow(targetUrl);
-  }));
+
+    return self.clients.openWindow(targetUrl);
+  })());
 });
