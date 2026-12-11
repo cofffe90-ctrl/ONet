@@ -58,7 +58,7 @@
         <button onclick="cancelReply()" class="cancel-reply">✖</button>
       </div>
       <div id="input-area">
-        <button id="attach-btn" type="button" aria-label="Добавить вложение">+</button>
+        <button id="attach-btn" type="button" aria-label="Добавить вложение"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
         <div id="attachment-menu" class="attachment-menu">
           <button id="attach-photo-btn" type="button">Фото</button>
         </div>
@@ -155,9 +155,8 @@
   <div id="personal-theme-modal" class="modal-overlay">
     <div class="modal-content personal-theme-content">
       <h3>Персональная тема</h3>
-      <div id="personal-color-preview"></div>
-      <button type="button" onclick="openColorPicker()" class="btn-create">Выбрать цвет</button>
-      <button type="button" onclick="closePersonalTheme()" class="btn-cancel">Готово</button>
+      <button type="button" id="personal-color-preview" aria-label="Открыть палитру цветов" onclick="openColorPicker()"></button>
+      <button type="button" onclick="closePersonalTheme()" class="personal-theme-done">Готово</button>
     </div>
   </div>
 
