@@ -1648,7 +1648,6 @@ function onetHslToHex(h, s, l) {
   const m = l - c / 2;
 
   let rgb;
-
   if (h < 60) rgb = [c, x, 0];
   else if (h < 120) rgb = [x, c, 0];
   else if (h < 180) rgb = [0, c, x];
