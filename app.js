@@ -1455,20 +1455,33 @@ async function sendPushNotification(message) {
 
 window.startSnow = function(count = 34) {
   document.querySelectorAll('.snowflake').forEach(flake => flake.remove());
+
   const total = Math.max(24, Math.min(42, Number(count) || 34));
-  const cellWidth = 100 / total;
+  const columnWidth = 100 / total;
+  const verticalSlots = Array.from({ length: total }, (_, index) => index);
+
+  // Перемешиваем равномерные вертикальные позиции, чтобы снег не шёл волнами.
+  for (let i = verticalSlots.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [verticalSlots[i], verticalSlots[j]] = [verticalSlots[j], verticalSlots[i]];
+  }
 
   for (let i = 0; i < total; i++) {
     const flake = document.createElement('span');
     flake.className = 'snowflake';
     flake.textContent = '❄';
-    flake.style.left = `${(i + 0.5) * cellWidth + (Math.random() - 0.5) * cellWidth * 0.7}%`;
-    flake.style.fontSize = `${10 + Math.random() * 9}px`;
-    flake.style.setProperty('--flake-opacity', `${0.45 + Math.random() * 0.4}`);
-    flake.style.setProperty('--drift', `${Math.random() * 54 - 27}px`);
-    flake.style.animationDuration = `${12 + Math.random() * 8}s`;
-    // Независимый случайный старт исключает повторяющиеся группы/волны.
-    flake.style.animationDelay = `${Math.random() * 9}s`;
+
+    const horizontalJitter = (Math.random() - 0.5) * columnWidth * 0.28;
+    flake.style.left = `${(i + 0.5) * columnWidth + horizontalJitter}%`;
+    flake.style.fontSize = `${9 + Math.random() * 8}px`;
+    flake.style.setProperty('--flake-opacity', (0.38 + Math.random() * 0.42).toFixed(2));
+    flake.style.setProperty('--drift', `${Math.random() * 34 - 17}px`);
+
+    const duration = 19 + Math.random() * 7;
+    const phase = (verticalSlots[i] + Math.random() * 0.8) / total;
+
+    flake.style.animationDuration = `${duration}s`;
+    flake.style.animationDelay = `${-(phase * duration)}s`;
     document.body.appendChild(flake);
   }
 };
