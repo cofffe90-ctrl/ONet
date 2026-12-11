@@ -1,5 +1,5 @@
 
-const CACHE_NAME = 'onet-shell-v4';
+const CACHE_NAME = 'onet-shell-v5';
 const APP_SHELL = ['/', '/index.html', '/style.css', '/app.js', '/auth.js', '/manifest.json'];
 
 self.addEventListener('install', event => {
@@ -38,9 +38,13 @@ self.addEventListener('fetch', event => {
 });
 
 self.addEventListener('push', event => {
-  const data = event.data
-    ? event.data.json()
-    : { title: 'Новое сообщение', body: 'Открой ONet' };
+  let data = { title: 'Новое сообщение', body: 'Открой ONet', url: '/' };
+
+  try {
+    if (event.data) data = { ...data, ...event.data.json() };
+  } catch (error) {
+    console.warn('ONet push payload:', error);
+  }
 
   event.waitUntil(
     self.registration.showNotification(data.title || 'ONet', {
@@ -53,13 +57,17 @@ self.addEventListener('push', event => {
 self.addEventListener('notificationclick', event => {
   event.notification.close();
   const targetUrl = event.notification.data?.url || '/';
-  event.waitUntil(clients.matchAll({ type: 'window', includeUncontrolled: true }).then(windowClients => {
-    for (const client of windowClients) {
-      if ('focus' in client) {
-        client.navigate(targetUrl);
-        return client.focus();
+
+  event.waitUntil(
+    clients.matchAll({ type: 'window', includeUncontrolled: true }).then(windowClients => {
+      for (const client of windowClients) {
+        if ('focus' in client) {
+          client.navigate(targetUrl);
+          return client.focus();
+        }
       }
-    }
-    return clients.openWindow(targetUrl);
-  }));
+
+      return clients.openWindow(targetUrl);
+    })
+  );
 });
