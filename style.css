@@ -1796,8 +1796,9 @@ html, body, #app, .screen, .header, .chat-item, .chat-content,
   box-shadow: none !important;
 }
 
-/* Снежинки ждут своей очереди наверху, а не появляются сразу по всему экрану */
-#screen-profile ~ .snowflake,
-.snowflake {
-  animation-fill-mode: backwards !important;
+
+
+/* Нижняя строка настроек профиля: без разделителя под уведомлениями */
+#screen-profile .theme-item.no-bottom-line {
+  border-bottom: 0 !important;
 }
