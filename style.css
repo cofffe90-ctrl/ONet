@@ -1,3 +1,4 @@
+
 :root {
   --accent: #007bff;
   --accent-light: #e4e6eb;
@@ -492,7 +493,7 @@ body.dark-theme .chat-item:hover {
   height: 60px;
   background: var(--nav-bg);
   display: flex;
-  border-top: 0.5px solid var(--border);
+  border-top: 0.3px solid var(--border);
   z-index: 100;
   transition: background var(--theme-transition);
 }
@@ -1007,7 +1008,7 @@ html, body, #app, .screen, .header, .chat-item, .chat-content,
   justify-content: center;
   gap: 0;
   background: var(--nav-bg);
-  border-top: 0.5px solid var(--border);
+  border-top: 0.3px solid var(--border);
   box-shadow: none;
 }
 
@@ -1457,6 +1458,7 @@ html, body, #app, .screen, .header, .chat-item, .chat-content,
   }
 }
 
+
 /* Кнопка «+»: тот же размер и цвет, что у отправки */
 #input-area #attach-btn {
   width: 45px !important;
@@ -1723,6 +1725,86 @@ html, body, #app, .screen, .header, .chat-item, .chat-content,
 
   100% {
     transform: translate3d(var(--drift,0px),112dvh,0) rotate(360deg);
+    opacity: 0;
+  }
+}
+
+/* Уведомления — без нижней разделительной полоски. */
+#screen-profile #notify-item {
+  border-bottom: none !important;
+}
+
+
+/* Кнопки вложения и отправки: одинаковые круги и точно центрированные SVG. */
+#input-area #attach-btn,
+#input-area #send-btn {
+  width: 45px !important;
+  height: 45px !important;
+  min-width: 45px;
+  min-height: 45px;
+  flex: 0 0 45px;
+  display: grid !important;
+  place-items: center !important;
+  padding: 0 !important;
+  margin: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--accent);
+  color: #fff;
+  line-height: 0;
+  text-align: center;
+  -webkit-tap-highlight-color: transparent;
+}
+
+#input-area #attach-btn svg,
+#input-area #send-btn svg {
+  display: block;
+  width: 21px;
+  height: 21px;
+  flex: 0 0 21px;
+  margin: 0;
+  overflow: visible;
+}
+
+#input-area #attach-btn svg {
+  width: 20px;
+  height: 20px;
+}
+
+#input-area #attach-btn:active,
+#input-area #send-btn:active {
+  transform: scale(.94);
+}
+
+#input-area #attach-btn.is-loading svg {
+  opacity: .35;
+}
+
+/* Снег: медленное непрерывное падение, без построения в волны. */
+.snowflake {
+  position: fixed !important;
+  top: -24px !important;
+  left: auto;
+  pointer-events: none;
+  z-index: 9999;
+  color: #a9d8ec;
+  line-height: 1;
+  will-change: transform, opacity;
+  animation-name: onetSnowFall !important;
+  animation-timing-function: linear !important;
+  animation-iteration-count: infinite !important;
+  animation-fill-mode: both !important;
+}
+
+@keyframes onetSnowFall {
+  0% {
+    transform: translate3d(0, -24px, 0) rotate(0deg);
+    opacity: 0;
+  }
+  7% { opacity: var(--flake-opacity, .65); }
+  92% { opacity: var(--flake-opacity, .65); }
+  100% {
+    transform: translate3d(var(--drift, 0px), 112dvh, 0) rotate(320deg);
     opacity: 0;
   }
 }
