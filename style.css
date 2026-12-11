@@ -1769,3 +1769,22 @@ html, body, #app, .screen, .header, .chat-item, .chat-content,
   92% { opacity: var(--flake-opacity,.75); }
   100% { transform: translate3d(var(--drift,0px),112dvh,0) rotate(360deg); opacity: 0; }
 }
+
+
+/* Аккуратная иконка добавления вложения */
+#input-area #attach-btn {
+  font-size: 0;
+}
+#input-area #attach-btn svg {
+  display: block;
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+}
+#input-area #attach-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
