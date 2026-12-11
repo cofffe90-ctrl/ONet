@@ -6,6 +6,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>ONet</title>
   <meta name="theme-color" content="#ffffff">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="ONet">
   <link rel="stylesheet" href="style.css">
   <link rel="manifest" href="manifest.json">
 </head>
@@ -63,22 +66,31 @@
       </div>
 
       <div id="input-area">
-        <button type="button" id="attach-btn" aria-label="Вложения">+</button>
+        <button id="attach-btn" type="button" aria-label="Добавить вложение" title="Добавить вложение">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"/>
+          </svg>
+        </button>
 
         <div id="attachment-menu" class="attachment-menu">
-          <button type="button" id="attach-photo-btn">Фото</button>
+          <button id="attach-photo-btn" type="button">Фото</button>
         </div>
 
-        <input type="file" id="photo-input" accept="image/*" hidden>
+        <input id="photo-input" type="file" accept="image/*" hidden>
 
-        <input type="text" id="message-input" placeholder="Сообщение...">
-        <button id="send-btn" type="button">➤</button>
+        <input type="text" id="message-input" placeholder="Сообщение..." autocomplete="off">
+
+        <button id="send-btn" type="button" aria-label="Отправить" title="Отправить">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path d="M21.5 2.8 14.2 21.1a.65.65 0 0 1-1.22-.03l-3.1-7.15-7.15-3.1a.65.65 0 0 1-.03-1.22L21 2.3a.65.65 0 0 1 .5.5Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="m21 3-11.1 10.9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+        </button>
       </div>
     </div>
 
     <div id="screen-profile" class="screen">
       <div class="header">Профиль</div>
-
       <div class="profile-content">
         <div class="profile-avatar">👤</div>
         <h2 id="profile-display-name">Загрузка...</h2>
@@ -121,15 +133,8 @@
     </div>
 
     <div id="bottom-nav" style="display: none;">
-      <button class="nav-btn active" id="nav-chats" type="button" onclick="switchTab('chats')">
-        <span class="icon">💬</span>
-        <span class="nav-label">Чаты</span>
-      </button>
-
-      <button class="nav-btn" id="nav-profile" type="button" onclick="switchTab('profile')">
-        <span class="icon">👤</span>
-        <span class="nav-label">Профиль</span>
-      </button>
+      <button class="nav-btn active" id="nav-chats" type="button" onclick="switchTab('chats')">Чаты</button>
+      <button class="nav-btn" id="nav-profile" type="button" onclick="switchTab('profile')">Профиль</button>
     </div>
   </div>
 
@@ -146,16 +151,15 @@
   </div>
 
   <div id="personal-theme-modal" class="modal-overlay">
-    <div class="personal-theme-content">
+    <div class="modal-content personal-theme-content">
       <h3>Персональная тема</h3>
-      <button type="button" id="personal-color-preview" onclick="openColorPicker()" aria-label="Выбрать цвет"></button>
+      <button id="personal-color-preview" type="button" aria-label="Выбрать цвет" onclick="openColorPicker()"></button>
       <button type="button" class="personal-theme-done" onclick="closePersonalTheme()">Готово</button>
     </div>
   </div>
 
   <div id="color-picker-modal" class="modal-overlay">
     <div class="modal-content onet-ios-picker">
-
       <div class="ios-picker-header">
         <button type="button" id="palette-close" aria-label="Закрыть">×</button>
         <span>Цвета</span>
@@ -185,7 +189,6 @@
         <div id="palette-favorites"></div>
         <button type="button" id="palette-add-favorite" aria-label="Сохранить цвет">+</button>
       </div>
-
     </div>
   </div>
 
