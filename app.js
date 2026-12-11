@@ -21,16 +21,7 @@ function urlBase64ToUint8Array(base64String) {
   return Uint8Array.from([...raw].map(char => char.charCodeAt(0)));
 }
 
-function isCurrentVapidSubscription(subscription) {
-  const appKey = subscription?.options?.applicationServerKey;
-  if (!appKey) return false;
-
-  const actual = new Uint8Array(appKey);
-  const expected = urlBase64ToUint8Array(ONET_VAPID_PUBLIC_KEY);
-  if (actual.length !== expected.length) return false;
-
-  return actual.every((value, index) => value === expected[index]);
-}
+// Push-обработчики объявлены ниже единым актуальным блоком.
 
 // ================= ОФОРМЛЕНИЕ ONet =================
 const PERSONAL_PALETTE = [
@@ -63,7 +54,7 @@ window.applyTheme = function(theme, customColor) {
 
   if (theme === 'winter') {
     applyAccent('#9bcfe8');
-    startSnow(28);
+    startSnow(34);
   } else if (theme === 'day') {
     const colors = ['#e9a23b','#df7185','#72a6df','#65b98b','#b18bd2','#d49b6a'];
     const dayIndex = Math.floor(Date.now() / 86400000) % colors.length;
@@ -80,33 +71,32 @@ window.applyTheme = function(theme, customColor) {
   localStorage.setItem('airnet_theme', theme);
 };
 
-// Схема снежинок восстановлена из старого сохранённого проекта.
-// Каждая снежинка получает собственную задержку: 0, 0.42, 0.84 секунды и т.д.
-function createSnowfall(count = 28) {
-  document.querySelectorAll('.snowflake').forEach(flake => flake.remove());
-
-  const total = Math.max(12, Math.min(42, Number(count) || 34));
-  const spacing = 100 / total;
+window.startSnow = function(count) {
+  const total = Math.max(24, Math.min(42, Number(count) || 34));
+  const columnWidth = 100 / total;
 
   for (let i = 0; i < total; i++) {
     const flake = document.createElement('span');
     flake.className = 'snowflake';
     flake.textContent = '❄';
-    flake.setAttribute('aria-hidden', 'true');
-    flake.style.left = `${i * spacing + spacing * 0.35}vw`;
-    flake.style.fontSize = `${9 + (i % 4) * 2}px`;
 
-    const duration = 10 + (i % 5) * 1.7;
+    const horizontalJitter = (Math.random() - 0.5) * columnWidth * 0.28;
+    flake.style.left = `${(i + 0.5) * columnWidth + horizontalJitter}%`;
+    flake.style.fontSize = `${9 + Math.random() * 8}px`;
+    flake.style.opacity = (0.38 + Math.random() * 0.42).toFixed(2);
+    flake.style.setProperty('--drift', `${Math.random() * 34 - 17}px`);
+
+    const duration = 19 + Math.random() * 7;
+
+    // Переставляем вертикальные позиции, чтобы снег не собирался диагональю.
+    const verticalSlot = (i * 13) % total;
+    const phase = (verticalSlot + Math.random() * 0.55) / total;
+
     flake.style.animationDuration = `${duration}s`;
-    flake.style.animationDelay = `${i * 0.42}s`;
-    flake.style.opacity = (0.35 + (i % 5) * 0.1).toFixed(2);
+    flake.style.animationDelay = `${-(phase * duration)}s`;
 
     document.body.appendChild(flake);
   }
-}
-
-window.startSnow = function(count = 28) {
-  createSnowfall(count);
 };
 
 window.setTheme = function(theme) {
@@ -940,9 +930,11 @@ async function sendPhoto(file) {
     return;
   }
 
+  const originalAttachText = attachBtn?.textContent;
+
   if (attachBtn) {
     attachBtn.disabled = true;
-    attachBtn.setAttribute('aria-busy', 'true');
+    attachBtn.textContent = '…';
   }
 
   if (sendBtn) sendBtn.disabled = true;
@@ -1011,7 +1003,7 @@ async function sendPhoto(file) {
   } finally {
     if (attachBtn) {
       attachBtn.disabled = false;
-      attachBtn.removeAttribute('aria-busy');
+      attachBtn.textContent = originalAttachText || '+';
     }
 
     if (sendBtn) sendBtn.disabled = false;
@@ -1350,73 +1342,52 @@ window.addEventListener('focus', updateLastSeen);
 window.addEventListener('pageshow', updateLastSeen);
 
 
-// ===== PUSH-УВЕДОМЛЕНИЯ =====
-
+// ===== PUSH-УВЕДОМЛЕНИЯ: ПЕРЕКЛЮЧАТЕЛЬ =====
 async function updateNotificationCheckbox() {
   const checkbox = document.getElementById('check-notify');
-  if (!checkbox) return;
-
-  let enabled = false;
+  if (!checkbox || !('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) return;
 
   try {
-    if (
-      'serviceWorker' in navigator &&
-      'PushManager' in window &&
-      'Notification' in window &&
-      Notification.permission === 'granted'
-    ) {
-      const { data: userData, error: userError } = await db.auth.getUser();
-      const userId = userData?.user?.id;
-
-      if (!userError && userId) {
-        const registration = await navigator.serviceWorker.ready;
-        const subscription = await registration.pushManager.getSubscription();
-
-        if (subscription && isCurrentVapidSubscription(subscription)) {
-          const { data, error } = await db
-            .from('push_subscriptions')
-            .select('id')
-            .eq('user_id', userId)
-            .eq('endpoint', subscription.endpoint)
-            .limit(1);
-
-          enabled = !error && Array.isArray(data) && data.length > 0;
-        }
-      }
+    const { data: userData, error: userError } = await db.auth.getUser();
+    const userId = userData?.user?.id;
+    if (userError || !userId) {
+      checkbox.classList.remove('active');
+      checkbox.setAttribute('aria-checked', 'false');
+      return;
     }
+
+    const registration = await navigator.serviceWorker.ready;
+    const subscription = await registration.pushManager.getSubscription();
+    let enabled = false;
+
+    if (subscription && Notification.permission === 'granted') {
+      const { data, error } = await db.from('push_subscriptions')
+        .select('endpoint')
+        .eq('user_id', userId)
+        .eq('endpoint', subscription.endpoint)
+        .maybeSingle();
+      enabled = !error && !!data;
+    }
+
+    checkbox.classList.toggle('active', enabled);
+    checkbox.setAttribute('aria-checked', enabled ? 'true' : 'false');
   } catch (error) {
     console.warn('Проверка Push:', error);
+    checkbox.classList.remove('active');
+    checkbox.setAttribute('aria-checked', 'false');
   }
-
-  checkbox.classList.toggle('active', enabled);
-  checkbox.setAttribute('aria-checked', enabled ? 'true' : 'false');
 }
 
-let notificationToggleBusy = false;
-
-// У одного телефона могут быть привязки к нескольким аккаунтам.
-// При выключении убирается только привязка текущего аккаунта.
 window.enableNotifications = async function() {
-  if (notificationToggleBusy) return;
-  notificationToggleBusy = true;
+  if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) return;
+
+  const checkbox = document.getElementById('check-notify');
+  const wasEnabled = checkbox?.getAttribute('aria-checked') === 'true';
 
   try {
-    if (
-      !('serviceWorker' in navigator) ||
-      !('PushManager' in window) ||
-      !('Notification' in window)
-    ) {
-      console.warn('Push недоступен. На iPhone открой ONet с иконки на экране «Домой».');
-      return;
-    }
-
-    if (Notification.permission === 'denied') {
-      console.warn('Разрешение Push отключено в системных настройках устройства.');
-      await updateNotificationCheckbox();
-      return;
-    }
-
-    if (Notification.permission === 'default') {
+    // На iOS системное окно разрешения нужно вызвать прямо из нажатия,
+    // до любых сетевых запросов и других await.
+    if (!wasEnabled && Notification.permission !== 'granted') {
       const permission = await Notification.requestPermission();
       if (permission !== 'granted') {
         await updateNotificationCheckbox();
@@ -1426,22 +1397,24 @@ window.enableNotifications = async function() {
 
     const { data: userData, error: userError } = await db.auth.getUser();
     const userId = userData?.user?.id;
-    if (userError || !userId) throw new Error('Не удалось определить аккаунт ONet.');
+    if (userError || !userId) throw new Error('Не удалось определить текущий аккаунт.');
 
     const registration = await navigator.serviceWorker.ready;
     let subscription = await registration.pushManager.getSubscription();
 
-    // Старый VAPID-ключ несовместим с текущим.
-    if (subscription && !isCurrentVapidSubscription(subscription)) {
-      const { error: deleteOldError } = await db
-        .from('push_subscriptions')
-        .delete()
-        .eq('user_id', userId)
-        .eq('endpoint', subscription.endpoint);
-      if (deleteOldError) throw deleteOldError;
+    if (wasEnabled) {
+      if (subscription) {
+        const { error: deleteError } = await db.from('push_subscriptions')
+          .delete()
+          .eq('user_id', userId)
+          .eq('endpoint', subscription.endpoint);
+        if (deleteError) throw deleteError;
+      }
 
-      await subscription.unsubscribe();
-      subscription = null;
+      // Не вызываем unsubscribe(): тот же телефон может быть подписан
+      // и на другой аккаунт. Удаляем только связь текущего аккаунта.
+      await updateNotificationCheckbox();
+      return;
     }
 
     if (!subscription) {
@@ -1451,75 +1424,54 @@ window.enableNotifications = async function() {
       });
     }
 
-    const { data: currentRows, error: lookupError } = await db
-      .from('push_subscriptions')
-      .select('id')
-      .eq('user_id', userId)
-      .eq('endpoint', subscription.endpoint)
-      .limit(1);
-
-    if (lookupError) throw lookupError;
-
-    // Если привязка уже есть — выключаем только этот аккаунт.
-    if (Array.isArray(currentRows) && currentRows.length > 0) {
-      const { error: deleteError } = await db
-        .from('push_subscriptions')
-        .delete()
-        .eq('user_id', userId)
-        .eq('endpoint', subscription.endpoint);
-      if (deleteError) throw deleteError;
-
-      // Не вызываем subscription.unsubscribe(): другие аккаунты
-      // на этом же устройстве должны продолжить получать уведомления.
-      await updateNotificationCheckbox();
-      return;
-    }
-
-    const row = {
+    const { error: saveError } = await db.from('push_subscriptions').upsert({
       user_id: userId,
       endpoint: subscription.endpoint,
       subscription: subscription.toJSON()
-    };
-
-    const { error: saveError } = await db
-      .from('push_subscriptions')
-      .upsert([row], { onConflict: 'user_id,endpoint' });
+    }, { onConflict: 'user_id,endpoint' });
     if (saveError) throw saveError;
 
     await updateNotificationCheckbox();
   } catch (error) {
     console.error('Переключение Push:', error);
     await updateNotificationCheckbox();
-  } finally {
-    notificationToggleBusy = false;
   }
 };
 
-// Сервер сам определяет получателя по ID сообщения.
 async function sendPushNotification(message) {
   if (!message?.chat_id || String(message.sender_id) !== String(myProfile?.id)) return;
-
   try {
     const { data, error } = await db.functions.invoke('send-push', {
       body: { message_id: message.id }
     });
-
-    if (error) {
-      console.error('Ошибка функции send-push:', error);
-      return;
-    }
-
-    if (data?.error) {
-      console.error('send-push вернула ошибку:', data.error);
-      return;
-    }
-
-    console.log('ONet Push result:', data);
+    if (error) console.warn('ONet Push Function:', error);
+    else console.log('ONet Push result:', data);
   } catch (error) {
-    console.error('Ошибка вызова send-push:', error);
+    console.warn('ONet Push request:', error);
   }
 }
 
+// ===== РАВНОМЕРНЫЙ СНЕГ =====
+
+window.startSnow = function(count = 34) {
+  document.querySelectorAll('.snowflake').forEach(flake => flake.remove());
+  const total = Math.max(24, Math.min(42, Number(count) || 34));
+  const cellWidth = 100 / total;
+
+  for (let i = 0; i < total; i++) {
+    const flake = document.createElement('span');
+    flake.className = 'snowflake';
+    flake.textContent = '❄';
+    flake.style.left = `${(i + 0.5) * cellWidth + (Math.random() - 0.5) * cellWidth * 0.7}%`;
+    flake.style.fontSize = `${10 + Math.random() * 9}px`;
+    flake.style.setProperty('--flake-opacity', `${0.45 + Math.random() * 0.4}`);
+    flake.style.setProperty('--drift', `${Math.random() * 54 - 27}px`);
+    flake.style.animationDuration = `${12 + Math.random() * 8}s`;
+    // Независимый случайный старт исключает повторяющиеся группы/волны.
+    flake.style.animationDelay = `${Math.random() * 9}s`;
+    document.body.appendChild(flake);
+  }
+};
 
 // ===== ПАЛИТРА ПО СКРИНШОТУ IPHONE =====
 
@@ -1831,9 +1783,11 @@ async function sendPhoto(file) {
     return;
   }
 
+  const originalAttachText = attachBtn?.textContent;
+
   if (attachBtn) {
     attachBtn.disabled = true;
-    attachBtn.setAttribute('aria-busy', 'true');
+    attachBtn.textContent = '…';
   }
 
   if (sendBtn) sendBtn.disabled = true;
@@ -1926,7 +1880,7 @@ async function sendPhoto(file) {
   } finally {
     if (attachBtn) {
       attachBtn.disabled = false;
-      attachBtn.removeAttribute('aria-busy');
+      attachBtn.textContent = originalAttachText || '+';
     }
 
     if (sendBtn) sendBtn.disabled = false;
@@ -1942,5 +1896,5 @@ document.getElementById('check-dark')
 
 // Обновляем снег сразу, если зимняя тема уже выбрана.
 if (localStorage.getItem('airnet_theme') === 'winter') {
-  window.startSnow(28);
+  window.startSnow(34);
 }
