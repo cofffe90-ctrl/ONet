@@ -73,7 +73,7 @@
 
         <button type="button" id="send-btn" aria-label="Отправить сообщение">
           <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-            <path d="M22 2 15 22l-4-9L2 9 22 2Z" fill="currentColor"/>
+            <path d="M22 2 15 22 11 13 2 9 22 2Z" fill="currentColor"/>
             <path d="m11 13 5-5" fill="none" stroke="var(--accent)" stroke-width="1.7" stroke-linecap="round"/>
           </svg>
         </button>
@@ -125,8 +125,14 @@
     </div>
 
     <div id="bottom-nav" style="display: none;">
-      <button class="nav-btn active" id="nav-chats" type="button" onclick="switchTab('chats')">Чаты</button>
-      <button class="nav-btn" id="nav-profile" type="button" onclick="switchTab('profile')">Профиль</button>
+      <button class="nav-btn active" id="nav-chats" type="button" onclick="switchTab('chats')">
+        <span class="icon" aria-hidden="true">💬</span>
+        <span class="nav-label">Чаты</span>
+      </button>
+      <button class="nav-btn" id="nav-profile" type="button" onclick="switchTab('profile')">
+        <span class="icon" aria-hidden="true">👤</span>
+        <span class="nav-label">Профиль</span>
+      </button>
     </div>
   </div>
 
