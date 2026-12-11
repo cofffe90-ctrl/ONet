@@ -1248,6 +1248,8 @@ html, body, #app, .screen, .header, .chat-item, .chat-content,
 /* Сетка использует сохранённые 36 цветов ONet */
 #color-picker-modal {
   z-index: 220;
+  align-items: center;
+  justify-content: center;
   background: rgba(0,0,0,.55);
 }
 
@@ -1274,7 +1276,6 @@ html, body, #app, .screen, .header, .chat-item, .chat-content,
   max-height: min(52dvh, 430px);
   overflow-y: auto;
   padding: 4px 3px 8px;
-  overscroll-behavior: contain;
 }
 
 #color-picker-modal .palette-swatch {
