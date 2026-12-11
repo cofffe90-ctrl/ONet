@@ -1788,3 +1788,16 @@ html, body, #app, .screen, .header, .chat-item, .chat-content,
   outline: 2px solid var(--accent);
   outline-offset: 3px;
 }
+
+
+/* В профиле не показываем нижнюю линию под настройкой уведомлений */
+#screen-profile #notify-item {
+  border-bottom: 0 !important;
+  box-shadow: none !important;
+}
+
+/* Снежинки ждут своей очереди наверху, а не появляются сразу по всему экрану */
+#screen-profile ~ .snowflake,
+.snowflake {
+  animation-fill-mode: backwards !important;
+}
