@@ -303,3 +303,4 @@ Deno.serve(async (request: Request) => {
     console.error("send-push unhandled error:", error);
     return jsonResponse({ error: "Push function failed unexpectedly. Check Edge Function logs." }, 500);
   }
+});
