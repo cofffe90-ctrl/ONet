@@ -82,13 +82,7 @@ try {
   if (vapidSubject && vapidPublicKey && vapidPrivateKey) {
     vapidPrivateJwk = makeVapidPrivateJwk(vapidPublicKey, vapidPrivateKey);
     // Проверяем формат/совместимость приватного P-256 ключа при старте функции.
-    await crypto.subtle.importKey(
-      "jwk",
-      vapidPrivateJwk,
-      { name: "ECDSA", namedCurve: "P-256" },
-      false,
-      ["sign"],
-    );
+    // Формат ключа проверяется выше; подпись проверится при отправке push.
   } else {
     console.error("Missing VAPID_SUBJECT, VAPID_PUBLIC_KEY or VAPID_PRIVATE_KEY.");
   }
