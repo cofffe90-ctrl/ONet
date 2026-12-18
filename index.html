@@ -36,7 +36,7 @@
   </section>
   <div id="app">
     <div id="screen-chats" class="screen active">
-      <div class="header">Чаты</div>
+      <div class="header chats-main-header"><span>Чаты</span><button id="open-live-btn" class="live-open-button" type="button" aria-label="Открыть эфиры"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div>
       <div class="chat-list" id="chat-list-container"></div>
       <button id="new-chat-btn">Новый чат</button>
     </div>
@@ -109,6 +109,56 @@
       </div>
     </div>
 
+    
+    <div id="screen-live-hub" class="screen live-screen">
+      <div class="live-preview">
+        <video id="live-camera-preview" autoplay muted playsinline></video>
+        <div id="live-camera-placeholder" class="live-camera-placeholder">
+          <div class="live-camera-placeholder-icon">◉</div>
+          <strong>Твой эфир начинается здесь</strong>
+          <span>Камера включится при открытии этого раздела</span>
+        </div>
+        <div class="live-preview-top">
+          <button id="live-hub-back" class="live-round-control" type="button" aria-label="Назад">‹</button>
+          <span>Эфиры</span>
+          <span class="live-preview-spacer"></span>
+        </div>
+        <div class="live-preview-bottom">
+          <button id="live-start-btn" class="live-primary-btn" type="button">Начать эфир</button>
+          <button id="live-show-rooms-btn" class="live-secondary-btn" type="button">Зайти на эфир</button>
+        </div>
+      </div>
+      <div id="live-list-panel" class="live-list-panel" hidden>
+        <div class="live-list-header">
+          <button id="live-list-back" type="button" aria-label="Назад">‹</button>
+          <strong>Активные эфиры</strong>
+          <button id="live-refresh-btn" type="button" aria-label="Обновить">↻</button>
+        </div>
+        <div id="live-rooms-list" class="live-rooms-list">
+          <div class="live-empty-state">Загружаем эфиры…</div>
+        </div>
+      </div>
+    </div>
+
+    <div id="screen-live-room" class="screen live-screen live-call-screen">
+      <div class="live-call-top">
+        <button id="live-call-back" class="live-round-control" type="button" aria-label="Назад">‹</button>
+        <div class="live-call-heading">
+          <strong id="live-call-title">Прямой эфир</strong>
+          <span id="live-participant-count">Подключаемся…</span>
+        </div>
+        <span class="live-live-pill"><i></i> В ЭФИРЕ</span>
+      </div>
+      <div id="live-video-grid" class="live-video-grid" data-count="1">
+        <div class="live-empty-state">Подключаем камеру…</div>
+      </div>
+      <div class="live-call-controls">
+        <button id="live-mic-btn" class="live-call-control" type="button" aria-label="Выключить микрофон"><span>🎙</span><small>Микрофон</small></button>
+        <button id="live-camera-btn" class="live-call-control" type="button" aria-label="Выключить камеру"><span>▣</span><small>Камера</small></button>
+        <button id="live-leave-btn" class="live-call-control live-leave-control" type="button"><span>×</span><small>Выйти</small></button>
+      </div>
+    </div>
+
     <div id="bottom-nav" style="display: none;">
       <button class="nav-btn active" id="nav-chats" type="button" onclick="switchTab('chats')"><span class="icon">💬</span><span class="nav-label">Чаты</span></button>
       <button class="nav-btn" id="nav-profile" type="button" onclick="switchTab('profile')"><span class="icon">👤</span><span class="nav-label">Профиль</span></button>
@@ -176,6 +226,7 @@
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/livekit-client@2.25.0/dist/livekit-client.umd.min.js"></script>
   <script src="auth.js"></script>
   <script src="app.js"></script>
 </body>
