@@ -355,8 +355,10 @@ window.openGlobalChat = async function() {
 };
 
 window.openPersonalChat = async function(chatId, partnerName, partnerId) {
-  currentChatId = String(chatId);
-  currentPartnerId = String(partnerId || '');
+  const openingChatId = String(chatId);
+  const openingPartnerId = String(partnerId || '');
+  currentChatId = openingChatId;
+  currentPartnerId = openingPartnerId;
   currentPartnerName = String(partnerName || partnerId || '');
 
   clearInterval(statusInterval);
@@ -366,17 +368,21 @@ window.openPersonalChat = async function(chatId, partnerName, partnerId) {
   const status = document.getElementById('chat-status');
   if (status) {
     status.innerText = 'Загрузка…';
-    status.dataset.partnerId = currentPartnerId;
+    status.dataset.partnerId = openingPartnerId;
   }
 
   document.getElementById('screen-chats').classList.remove('active');
   document.getElementById('screen-chat-room').classList.add('active');
 
-  void markChatAsRead(currentChatId);
+  void markChatAsRead(openingChatId);
   await loadMessages();
 
-  updateChatStatus(currentPartnerId);
-  statusInterval = setInterval(() => updateChatStatus(currentPartnerId), 30000);
+  // Не запускаем запросы для чата, из которого пользователь уже ушёл.
+  if (String(currentChatId) !== openingChatId) return;
+  updateChatStatus(openingPartnerId);
+  statusInterval = setInterval(() => {
+    if (String(currentChatId) === openingChatId) updateChatStatus(openingPartnerId);
+  }, 30000);
 };
 
 async function updateChatStatus(partnerId) {
@@ -877,7 +883,7 @@ function renderPhotoExchangeSlot(slot, label, filePath, isOwn, exchangeId, ready
     loadPrivateChatPhoto(image, filePath);
     if (ready) {
       image.addEventListener('click', () => {
-        if (image.src) openPhotoViewer(image.src);
+        if (image.getAttribute('src')) openPhotoViewer(image.src);
       });
     }
   } else if (isOwn) {
