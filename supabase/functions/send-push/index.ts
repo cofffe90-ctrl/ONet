@@ -121,103 +121,121 @@ Deno.serve(async (request: Request) => {
     return jsonResponse({ error: "Invalid or expired session." }, 401);
   }
 
-  let body: { message_id?: number | string };
+  let body: { action?: string; message_id?: number | string };
   try {
     body = await request.json();
   } catch {
     return jsonResponse({ error: "Request body must be valid JSON." }, 400);
   }
 
-  const messageId = body?.message_id;
-  if (messageId === undefined || messageId === null || String(messageId).trim() === "") {
-    return jsonResponse({ error: "message_id is required." }, 400);
-  }
+  const isSelfTest = body?.action === "self-test";
+  let recipientUserId = caller.id;
+  let notificationTitle = "ONet";
+  let preview = "Вы вошли в ONet";
+  let notificationTag = `onet-login-${Date.now()}`;
 
-  const { data: senderProfile, error: senderProfileError } = await admin
-    .from("profiles")
-    .select("user_id, short_id, username")
-    .eq("user_id", caller.id)
-    .maybeSingle();
+  if (!isSelfTest) {
+    const messageId = body?.message_id;
+    if (messageId === undefined || messageId === null || String(messageId).trim() === "") {
+      return jsonResponse({ error: "message_id is required." }, 400);
+    }
 
-  if (senderProfileError) {
-    console.error("Sender profile lookup failed:", senderProfileError);
-    return jsonResponse({ error: "Could not verify sender profile." }, 500);
-  }
+    const { data: senderProfile, error: senderProfileError } = await admin
+      .from("profiles")
+      .select("user_id, short_id, username")
+      .eq("user_id", caller.id)
+      .maybeSingle();
 
-  if (!senderProfile) {
-    return jsonResponse({ error: "Sender profile not found." }, 403);
-  }
+    if (senderProfileError) {
+      console.error("Sender profile lookup failed:", senderProfileError);
+      return jsonResponse({ error: "Could not verify sender profile." }, 500);
+    }
 
-  const { data: message, error: messageError } = await admin
-    .from("messages")
-    .select("id, chat_id, sender_id, content")
-    .eq("id", messageId)
-    .maybeSingle();
+    if (!senderProfile) {
+      return jsonResponse({ error: "Sender profile not found." }, 403);
+    }
 
-  if (messageError) {
-    console.error("Message lookup failed:", messageError);
-    return jsonResponse({ error: "Could not load message." }, 500);
-  }
+    const { data: message, error: messageError } = await admin
+      .from("messages")
+      .select("id, chat_id, sender_id, content")
+      .eq("id", messageId)
+      .maybeSingle();
 
-  if (!message) {
-    return jsonResponse({ error: "Message not found." }, 404);
-  }
+    if (messageError) {
+      console.error("Message lookup failed:", messageError);
+      return jsonResponse({ error: "Could not load message." }, 500);
+    }
 
-  if (message.chat_id === null || message.chat_id === undefined) {
-    return jsonResponse({ sent: 0, reason: "Global chat notifications are disabled." });
-  }
+    if (!message) {
+      return jsonResponse({ error: "Message not found." }, 404);
+    }
 
-  if (String(message.sender_id) !== String(senderProfile.short_id)) {
-    return jsonResponse({ error: "You cannot send a notification for another user's message." }, 403);
-  }
+    if (message.chat_id === null || message.chat_id === undefined) {
+      return jsonResponse({ sent: 0, reason: "Global chat notifications are disabled." });
+    }
 
-  const { data: chat, error: chatError } = await admin
-    .from("chats")
-    .select("id, user1_id, user2_id")
-    .eq("id", message.chat_id)
-    .maybeSingle();
+    if (String(message.sender_id) !== String(senderProfile.short_id)) {
+      return jsonResponse({ error: "You cannot send a notification for another user's message." }, 403);
+    }
 
-  if (chatError) {
-    console.error("Chat lookup failed:", chatError);
-    return jsonResponse({ error: "Could not load chat." }, 500);
-  }
+    const { data: chat, error: chatError } = await admin
+      .from("chats")
+      .select("id, user1_id, user2_id")
+      .eq("id", message.chat_id)
+      .maybeSingle();
 
-  if (!chat) {
-    return jsonResponse({ error: "Chat not found." }, 404);
-  }
+    if (chatError) {
+      console.error("Chat lookup failed:", chatError);
+      return jsonResponse({ error: "Could not load chat." }, 500);
+    }
 
-  const senderShortId = String(senderProfile.short_id);
-  const user1 = String(chat.user1_id);
-  const user2 = String(chat.user2_id);
+    if (!chat) {
+      return jsonResponse({ error: "Chat not found." }, 404);
+    }
 
-  let recipientShortId: string;
-  if (senderShortId === user1) {
-    recipientShortId = user2;
-  } else if (senderShortId === user2) {
-    recipientShortId = user1;
-  } else {
-    return jsonResponse({ error: "Sender is not a member of this chat." }, 403);
-  }
+    const senderShortId = String(senderProfile.short_id);
+    const user1 = String(chat.user1_id);
+    const user2 = String(chat.user2_id);
 
-  const { data: recipientProfile, error: recipientProfileError } = await admin
-    .from("profiles")
-    .select("user_id, short_id")
-    .eq("short_id", recipientShortId)
-    .maybeSingle();
+    let recipientShortId: string;
+    if (senderShortId === user1) {
+      recipientShortId = user2;
+    } else if (senderShortId === user2) {
+      recipientShortId = user1;
+    } else {
+      return jsonResponse({ error: "Sender is not a member of this chat." }, 403);
+    }
 
-  if (recipientProfileError) {
-    console.error("Recipient profile lookup failed:", recipientProfileError);
-    return jsonResponse({ error: "Could not load recipient profile." }, 500);
-  }
+    const { data: recipientProfile, error: recipientProfileError } = await admin
+      .from("profiles")
+      .select("user_id, short_id")
+      .eq("short_id", recipientShortId)
+      .maybeSingle();
 
-  if (!recipientProfile?.user_id) {
-    return jsonResponse({ sent: 0, reason: "Recipient profile is not linked to an account." });
+    if (recipientProfileError) {
+      console.error("Recipient profile lookup failed:", recipientProfileError);
+      return jsonResponse({ error: "Could not load recipient profile." }, 500);
+    }
+
+    if (!recipientProfile?.user_id) {
+      return jsonResponse({ sent: 0, reason: "Recipient profile is not linked to an account." });
+    }
+
+    recipientUserId = recipientProfile.user_id;
+    notificationTitle = String(senderProfile.username || "Новое сообщение");
+
+    const rawContent = String(message.content ?? "").trim();
+    const isPhoto = rawContent.startsWith("ONET_IMAGE:");
+    preview = isPhoto
+      ? "Отправил(а) фото"
+      : (rawContent.length > 110 ? `${rawContent.slice(0, 107)}…` : rawContent) || "Новое сообщение";
+    notificationTag = `onet-chat-${String(chat.id)}`;
   }
 
   const { data: subscriptions, error: subscriptionsError } = await admin
     .from("push_subscriptions")
     .select("user_id, endpoint, subscription")
-    .eq("user_id", recipientProfile.user_id);
+    .eq("user_id", recipientUserId);
 
   if (subscriptionsError) {
     console.error("Push subscriptions lookup failed:", subscriptionsError);
@@ -228,16 +246,10 @@ Deno.serve(async (request: Request) => {
     return jsonResponse({ sent: 0, reason: "Recipient has no enabled devices." });
   }
 
-  const rawContent = String(message.content ?? "").trim();
-  const isPhoto = rawContent.startsWith("ONET_IMAGE:");
-  const preview = isPhoto
-    ? "Отправил(а) фото"
-    : (rawContent.length > 110 ? `${rawContent.slice(0, 107)}…` : rawContent) || "Новое сообщение";
-
   const payload = JSON.stringify({
-    title: String(senderProfile.username || "Новое сообщение"),
+    title: notificationTitle,
     body: preview,
-    tag: `onet-chat-${String(chat.id)}`,
+    tag: notificationTag,
     url: "/",
   });
 
