@@ -283,7 +283,7 @@ Deno.serve(async (request: Request) => {
         const { error: deleteError } = await admin
           .from("push_subscriptions")
           .delete()
-          .eq("user_id", recipientProfile.user_id)
+          .eq("user_id", recipientUserId)
           .eq("endpoint", row.endpoint);
 
         if (!deleteError) removed++;
