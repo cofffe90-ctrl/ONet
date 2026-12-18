@@ -1,5 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { AccessToken } from "npm:livekit-server-sdk@2.20.1";
+import { AccessToken, RoomServiceClient } from "npm:livekit-server-sdk@2.20.1";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -33,6 +33,7 @@ Deno.serve(async (req: Request) => {
       return response({ error: "Сервер эфиров ещё не настроен. Добавьте ключи LiveKit в Supabase Secrets." }, 503);
     }
     if (!serviceKey) return response({ error: "На сервере не настроен Supabase service role key." }, 500);
+    const roomService = new RoomServiceClient(livekitUrl, livekitApiKey, livekitApiSecret);
 
     const userClient = createClient(supabaseUrl, anonKey, {
       global: { headers: { Authorization: authHeader } },
@@ -114,7 +115,14 @@ Deno.serve(async (req: Request) => {
           .eq("id", roomId)
           .eq("host_user_id", user.id);
         if (endError) throw endError;
+        try { await roomService.deleteRoom(roomRow.room_name); } catch (cleanupError) {
+          console.warn("LiveKit room cleanup:", cleanupError);
+        }
         return response({ ended: true });
+      }
+      const participants = await roomService.listParticipants(roomRow.room_name);
+      if (participants.length >= 6 && !participants.some((participant) => participant.identity === user.id)) {
+        return response({ error: "В этом эфире уже максимальное количество участников (6)." }, 409);
       }
     } else {
       return response({ error: "Неизвестное действие." }, 400);
