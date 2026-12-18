@@ -940,17 +940,33 @@ function renderPhotoExchangeState(state) {
     ready
   );
 
-  if (ready && !state.readyNotice) {
-    const notice = document.createElement('div');
-    notice.className = 'message system photo-exchange-ready';
-    notice.dataset.exchangeReady = state.exchangeId;
-    notice.textContent = 'Оба пользователя добавили фото. Фотографии можно посмотреть.';
-    state.card.insertAdjacentElement('afterend', notice);
-    state.readyNotice = notice;
-  }
 }
 
-function handlePhotoExchangeMessage(message, event) {
+function showPhotoExchangeReadyNotice(state, eventAnchor) {
+  if (!state || state.readyNotice) return;
+  const meId = String(myProfile?.id || '');
+  const otherId = String(state.creatorId) === meId
+    ? String(state.partnerId)
+    : String(state.creatorId);
+
+  if (!state.photos[meId] || !state.photos[otherId]) return;
+
+  const notice = document.createElement('div');
+  notice.className = 'message system photo-exchange-ready';
+  notice.dataset.exchangeReady = state.exchangeId;
+  notice.textContent = 'Оба пользователя добавили фото. Фотографии можно посмотреть.';
+
+  // Ставим уведомление после сообщения, которым добавили второе фото,
+  // а не возле старой карточки обмена.
+  if (eventAnchor?.parentNode) {
+    eventAnchor.insertAdjacentElement('afterend', notice);
+  } else {
+    messagesDiv.appendChild(notice);
+  }
+  state.readyNotice = notice;
+}
+
+function handlePhotoExchangeMessage(message, event, eventAnchor) {
   if (!event || !event.exchangeId) return;
   const exchangeId = String(event.exchangeId);
   let state = photoExchangeStates.get(exchangeId);
@@ -1000,6 +1016,7 @@ function handlePhotoExchangeMessage(message, event) {
     if (uploaderId && photoPath) {
       state.photos[uploaderId] = photoPath;
       renderPhotoExchangeState(state);
+      showPhotoExchangeReadyNotice(state, eventAnchor);
     }
   }
 }
@@ -1132,7 +1149,7 @@ function addMessageToScreen(msg, isNew = false) {
     marker.hidden = true;
     marker.dataset.msgId = msg.id;
     messagesDiv.appendChild(marker);
-    handlePhotoExchangeMessage(msg, exchangeEvent);
+    handlePhotoExchangeMessage(msg, exchangeEvent, marker);
     messagesDiv.scrollTop = messagesDiv.scrollHeight;
     return;
   }
@@ -1157,7 +1174,14 @@ function addMessageToScreen(msg, isNew = false) {
     msgElement.addEventListener('touchstart', handleTouchStart, { passive: true });
     msgElement.addEventListener('touchmove', handleTouchMove, { passive: true });
     msgElement.addEventListener('touchend', handleTouchEnd, { passive: true });
+    msgElement.addEventListener('touchcancel', handleTouchEnd, { passive: true });
     msgElement.addEventListener('dblclick', () => setReply(msg));
+
+    const swipeIndicator = document.createElement('span');
+    swipeIndicator.className = 'reply-swipe-indicator';
+    swipeIndicator.setAttribute('aria-hidden', 'true');
+    swipeIndicator.innerHTML = '<svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5M4 9h10a6 6 0 0 1 6 6v1"/></svg>';
+    msgElement.appendChild(swipeIndicator);
 
     const sender = document.createElement('div');
     sender.className = 'sender';
@@ -1189,14 +1213,6 @@ function addMessageToScreen(msg, isNew = false) {
       textContent.className = 'message-text';
       textContent.textContent = msg.content || '';
       msgElement.appendChild(textContent);
-    }
-
-    if (msg.created_at) {
-      const date = new Date(msg.created_at);
-      const time = document.createElement('span');
-      time.className = 'time';
-      time.textContent = `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
-      msgElement.appendChild(time);
     }
 
     if (isNew && msg.username !== myProfile?.name) {
@@ -1448,43 +1464,90 @@ function startPolling() {
 // ================= СВАЙП ДЛЯ ОТВЕТА =================
 let touchStartX = 0;
 let currentSwipeElement = null;
+let swipeMoved = false;
 
 function handleTouchStart(e) {
-  touchStartX = e.changedTouches[0].screenX;
-  currentSwipeElement = e.target.closest('.message');
+  const touch = e.changedTouches?.[0];
+  if (!touch) return;
 
-  if (currentSwipeElement) currentSwipeElement.style.transition = 'none';
+  const message = e.target.closest('.message:not(.system)');
+  if (!message) return;
+
+  touchStartX = touch.screenX;
+  currentSwipeElement = message;
+  swipeMoved = false;
+
+  message.classList.remove('reply-returning');
+  message.classList.add('reply-swiping');
+  message.style.transition = 'none';
+  message.style.setProperty('--reply-progress', '0');
 }
 
 function handleTouchMove(e) {
   if (!currentSwipeElement) return;
+  const touch = e.changedTouches?.[0];
+  if (!touch) return;
 
-  const deltaX = e.changedTouches[0].screenX - touchStartX;
+  const deltaX = touch.screenX - touchStartX;
+  if (deltaX < -5) {
+    swipeMoved = true;
+    const distance = Math.max(-76, deltaX);
+    const progress = Math.min(1, Math.abs(distance) / 58);
+    currentSwipeElement.style.transform = `translate3d(${distance}px,0,0)`;
+    currentSwipeElement.style.setProperty('--reply-progress', progress.toFixed(2));
+  }
+}
 
-  if (deltaX < 0 && deltaX > -80) {
-    currentSwipeElement.style.transform = `translateX(${deltaX}px)`;
+function finishReplySwipe(element, shouldReply) {
+  if (!element) return;
+
+  element.classList.remove('reply-swiping');
+  element.classList.add('reply-returning');
+  element.style.transition = 'transform .34s cubic-bezier(.2,.8,.2,1)';
+  element.style.transform = 'translate3d(0,0,0)';
+  element.style.setProperty('--reply-progress', '0');
+
+  window.setTimeout(() => {
+    element.classList.remove('reply-returning');
+    element.style.transition = '';
+    element.style.transform = '';
+    element.style.removeProperty('--reply-progress');
+  }, 360);
+
+  if (shouldReply) {
+    element.classList.add('reply-triggered');
+    window.setTimeout(() => element.classList.remove('reply-triggered'), 520);
   }
 }
 
 function handleTouchEnd(e) {
   if (!currentSwipeElement) return;
 
-  const deltaX = e.changedTouches[0].screenX - touchStartX;
-  currentSwipeElement.style.transition = 'transform 0.2s ease';
-  currentSwipeElement.style.transform = 'translateX(0)';
+  const touch = e.changedTouches?.[0];
+  const endX = touch ? touch.screenX : touchStartX;
+  const deltaX = endX - touchStartX;
+  const messageElement = currentSwipeElement;
+  const shouldReply = swipeMoved && deltaX < -46;
 
-  if (deltaX < -50) {
-    const senderEl = currentSwipeElement.querySelector('.sender');
-    const sender = senderEl ? senderEl.innerText : 'Кто-то';
+  if (shouldReply) {
+    const senderEl = messageElement.querySelector('.sender');
+    const sender = senderEl ? senderEl.textContent : 'Пользователь';
+    const photo = messageElement.querySelector('.message-photo');
+    const text = messageElement.querySelector('.message-text');
 
-    const content = currentSwipeElement.querySelector('.message-photo')
+    const content = photo
       ? ONET_IMAGE_PREFIX
-      : currentSwipeElement.innerText.replace(sender, '').trim();
+      : (text?.textContent || '');
 
-    setReply({ username: sender, content: content });
+    finishReplySwipe(messageElement, true);
+    setReply({ username: sender, content });
+  } else {
+    finishReplySwipe(messageElement, false);
   }
 
   currentSwipeElement = null;
+  touchStartX = 0;
+  swipeMoved = false;
 }
 
 function setReply(msg) {
@@ -1494,7 +1557,12 @@ function setReply(msg) {
   const nameEl = document.getElementById('reply-name');
   const textEl = document.getElementById('reply-text');
 
-  if (box) box.style.display = 'flex';
+  if (box) {
+    box.style.display = 'flex';
+    box.classList.remove('reply-box-enter');
+    void box.offsetWidth;
+    box.classList.add('reply-box-enter');
+  }
   if (nameEl) nameEl.innerText = msg.username;
   if (textEl) textEl.innerText = isPhotoMessage(msg.content) ? 'Фото' : msg.content;
 
@@ -1505,7 +1573,10 @@ window.cancelReply = function() {
   replyTo = null;
 
   const box = document.getElementById('reply-box');
-  if (box) box.style.display = 'none';
+  if (box) {
+    box.classList.remove('reply-box-enter');
+    box.style.display = 'none';
+  }
 };
 
 document.addEventListener('visibilitychange', () => {
