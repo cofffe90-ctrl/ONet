@@ -120,7 +120,10 @@ Deno.serve(async (req: Request) => {
         }
         return response({ ended: true });
       }
-      const participants = await roomService.listParticipants(roomRow.room_name);
+      let participants: any[] = [];
+      try { participants = await roomService.listParticipants(roomRow.room_name); } catch (_) {
+        // LiveKit creates the room when its first participant connects.
+      }
       if (participants.length >= 6 && !participants.some((participant) => participant.identity === user.id)) {
         return response({ error: "В этом эфире уже максимальное количество участников (6)." }, 409);
       }
