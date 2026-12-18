@@ -2525,6 +2525,7 @@ async function onetLiveStartRoom() {
     await onetLiveConnect(access);
   } catch (error) {
     console.error('ONet live create:', error);
+    if (onetLiveRoom || onetLiveRoomInfo) await onetLiveLeaveRoom();
     showOnetToast('Не удалось начать эфир', error.message || 'Попробуй ещё раз.');
   } finally {
     if (button) { button.disabled = false; button.textContent = 'Начать эфир'; }
@@ -2540,6 +2541,7 @@ async function onetLiveJoinRoom(roomId) {
     await onetLiveConnect(access);
   } catch (error) {
     console.error('ONet live join:', error);
+    if (onetLiveRoom) await onetLiveLeaveRoom();
     showOnetToast('Не удалось войти', error.message || 'Эфир уже завершён.');
     onetLiveLoadRooms();
   }
@@ -2566,6 +2568,7 @@ function onetLiveParticipantTile(participant) {
 function onetLiveAttachTrack(track, participant, isLocal) {
   if (!track) return;
   if (track.kind === 'audio') {
+    if (isLocal) return;
     const audio = track.attach();
     audio.className = 'live-audio-element';
     audio.autoplay = true;
