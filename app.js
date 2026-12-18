@@ -1236,6 +1236,8 @@ window.onload = () => {
     document.getElementById('bottom-nav').style.display = 'flex';
     subscribeToNewMessages();
     startPolling();
+  }).finally(() => {
+    sendLoginPushTest();
   });
 };
 
@@ -1433,11 +1435,75 @@ window.enableNotifications = async function() {
     if (saveError) throw saveError;
 
     await updateNotificationCheckbox();
+    await sendLoginPushTest();
   } catch (error) {
     console.error('Переключение Push:', error);
     await updateNotificationCheckbox();
   }
 };
+
+let onetLoginPushTestInFlight = false;
+
+// Самопроверка Push: отправляем уведомление на устройства текущего аккаунта
+// при открытии ONet или сразу после включения уведомлений.
+async function sendLoginPushTest() {
+  if (onetLoginPushTestInFlight) return;
+
+  if (
+    !('serviceWorker' in navigator) ||
+    !('PushManager' in window) ||
+    !('Notification' in window)
+  ) {
+    console.warn('ONet login push test: Push API недоступен в этом браузере.');
+    return;
+  }
+
+  if (Notification.permission !== 'granted') {
+    console.info('ONet login push test: сначала разрешите уведомления в профиле ONet.');
+    return;
+  }
+
+  onetLoginPushTestInFlight = true;
+
+  try {
+    const { data: userData, error: userError } = await db.auth.getUser();
+    const userId = userData?.user?.id;
+    if (userError || !userId) throw new Error('Не удалось определить текущий аккаунт.');
+
+    const registration = await navigator.serviceWorker.ready;
+    let subscription = await registration.pushManager.getSubscription();
+
+    if (!subscription) {
+      subscription = await registration.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: urlBase64ToUint8Array(ONET_VAPID_PUBLIC_KEY)
+      });
+    }
+
+    const { error: saveError } = await db.from('push_subscriptions').upsert({
+      user_id: userId,
+      endpoint: subscription.endpoint,
+      subscription: subscription.toJSON()
+    }, { onConflict: 'user_id,endpoint' });
+
+    if (saveError) throw saveError;
+
+    const { data, error } = await db.functions.invoke('send-push', {
+      body: { action: 'self-test' }
+    });
+
+    if (error) throw error;
+
+    console.info('ONet login push test result:', data);
+    if (!Number(data?.sent)) {
+      console.warn('ONet login push test: сервер не подтвердил доставку.', data);
+    }
+  } catch (error) {
+    console.error('ONet login push test failed:', error);
+  } finally {
+    onetLoginPushTestInFlight = false;
+  }
+}
 
 async function sendPushNotification(message) {
   if (!message?.chat_id || String(message.sender_id) !== String(myProfile?.id)) return;
