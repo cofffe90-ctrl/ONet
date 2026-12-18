@@ -2386,3 +2386,327 @@ document.getElementById('check-dark')
 if (localStorage.getItem('airnet_theme') === 'winter') {
   window.startSnow(34);
 }
+
+
+/* ===== ONet GROUP LIVE: camera preview, rooms and LiveKit ===== */
+let onetLiveRoom = null;
+let onetLiveRoomInfo = null;
+let onetLivePreviewStream = null;
+let onetLiveIsHost = false;
+let onetLiveMicEnabled = true;
+let onetLiveCameraEnabled = true;
+let onetLiveListTimer = null;
+
+function onetLiveScreen(id) {
+  document.querySelectorAll('#app > .screen').forEach(screen => screen.classList.remove('active'));
+  const target = document.getElementById(id);
+  if (target) target.classList.add('active');
+  const nav = document.getElementById('bottom-nav');
+  if (nav) nav.style.display = 'none';
+}
+
+async function onetLiveStartPreview() {
+  const video = document.getElementById('live-camera-preview');
+  const placeholder = document.getElementById('live-camera-placeholder');
+  if (!video || !navigator.mediaDevices?.getUserMedia) {
+    if (placeholder) placeholder.querySelector('span').textContent = 'Камера недоступна в этом браузере.';
+    return;
+  }
+  onetLiveStopPreview();
+  try {
+    onetLivePreviewStream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: { ideal: 'user' }, width: { ideal: 1280 }, height: { ideal: 720 } },
+      audio: false
+    });
+    video.srcObject = onetLivePreviewStream;
+    await video.play().catch(() => {});
+    if (placeholder) placeholder.style.display = 'none';
+  } catch (error) {
+    console.warn('ONet live camera preview:', error);
+    if (placeholder) {
+      placeholder.style.display = 'flex';
+      const span = placeholder.querySelector('span');
+      if (span) span.textContent = error.name === 'NotAllowedError'
+        ? 'Разреши ONet доступ к камере в настройках браузера.'
+        : 'Не удалось включить камеру. Проверь разрешения и попробуй ещё раз.';
+    }
+  }
+}
+
+function onetLiveStopPreview() {
+  if (onetLivePreviewStream) {
+    onetLivePreviewStream.getTracks().forEach(track => track.stop());
+    onetLivePreviewStream = null;
+  }
+  const video = document.getElementById('live-camera-preview');
+  if (video) video.srcObject = null;
+}
+
+window.openOnetLiveHub = async function() {
+  onetLiveScreen('screen-live-hub');
+  const panel = document.getElementById('live-list-panel');
+  if (panel) panel.hidden = true;
+  await onetLiveStartPreview();
+};
+
+function onetLiveShowHub() {
+  if (onetLiveListTimer) clearInterval(onetLiveListTimer);
+  onetLiveListTimer = null;
+  onetLiveScreen('screen-live-hub');
+  onetLiveStartPreview();
+}
+
+function onetLiveShowList() {
+  const panel = document.getElementById('live-list-panel');
+  if (panel) panel.hidden = false;
+  onetLiveLoadRooms();
+  if (onetLiveListTimer) clearInterval(onetLiveListTimer);
+  onetLiveListTimer = setInterval(onetLiveLoadRooms, 7000);
+}
+
+async function onetLiveLoadRooms() {
+  const holder = document.getElementById('live-rooms-list');
+  if (!holder) return;
+  try {
+    const { data, error } = await db.functions.invoke('livekit-token', {
+      body: { action: 'list' }
+    });
+    if (error) throw error;
+    const rooms = data?.rooms || [];
+    if (!rooms.length) {
+      holder.innerHTML = '<div class="live-empty-state">Сейчас нет активных эфиров.<br>Можешь начать свой!</div>';
+      return;
+    }
+    holder.innerHTML = '';
+    rooms.forEach(room => {
+      const card = document.createElement('div');
+      card.className = 'live-room-card';
+      const avatar = document.createElement('div');
+      avatar.className = 'live-room-avatar';
+      avatar.textContent = (room.host_name || 'Э').slice(0, 1).toUpperCase();
+      const copy = document.createElement('div');
+      copy.className = 'live-room-copy';
+      const title = document.createElement('strong');
+      title.textContent = room.title || 'Прямой эфир';
+      const meta = document.createElement('span');
+      meta.textContent = 'Ведущий: ' + (room.host_name || 'Пользователь') + ' · ID ' + room.host_short_id;
+      copy.append(title, meta);
+      const join = document.createElement('button');
+      join.type = 'button';
+      join.className = 'live-join-btn';
+      join.textContent = 'Войти';
+      join.addEventListener('click', () => onetLiveJoinRoom(room.id, false));
+      card.append(avatar, copy, join);
+      holder.appendChild(card);
+    });
+  } catch (error) {
+    console.error('ONet live room list:', error);
+    holder.innerHTML = '<div class="live-empty-state">Не удалось загрузить эфиры.<br>' +
+      (error.message || 'Проверь подключение и настройку сервера.') + '</div>';
+  }
+}
+
+async function onetLiveGetRoomAccess(action, roomId) {
+  const body = { action: action };
+  if (roomId) body.room_id = roomId;
+  const { data, error } = await db.functions.invoke('livekit-token', { body });
+  if (error) throw error;
+  if (data?.error) throw new Error(data.error);
+  if (!data?.token || !data?.server_url) throw new Error('Сервер не выдал доступ к эфиру.');
+  return data;
+}
+
+async function onetLiveStartRoom() {
+  const button = document.getElementById('live-start-btn');
+  if (button) { button.disabled = true; button.textContent = 'Создаём эфир…'; }
+  try {
+    const access = await onetLiveGetRoomAccess('create');
+    onetLiveIsHost = true;
+    await onetLiveConnect(access);
+  } catch (error) {
+    console.error('ONet live create:', error);
+    showOnetToast('Не удалось начать эфир', error.message || 'Попробуй ещё раз.');
+  } finally {
+    if (button) { button.disabled = false; button.textContent = 'Начать эфир'; }
+  }
+}
+
+async function onetLiveJoinRoom(roomId) {
+  try {
+    const access = await onetLiveGetRoomAccess('join', roomId);
+    onetLiveIsHost = false;
+    if (onetLiveListTimer) clearInterval(onetLiveListTimer);
+    onetLiveListTimer = null;
+    await onetLiveConnect(access);
+  } catch (error) {
+    console.error('ONet live join:', error);
+    showOnetToast('Не удалось войти', error.message || 'Эфир уже завершён.');
+    onetLiveLoadRooms();
+  }
+}
+
+function onetLiveParticipantTile(participant) {
+  const grid = document.getElementById('live-video-grid');
+  if (!grid) return null;
+  const id = 'live-participant-' + String(participant.identity).replace(/[^a-zA-Z0-9_-]/g, '_');
+  let tile = document.getElementById(id);
+  if (!tile) {
+    tile = document.createElement('div');
+    tile.id = id;
+    tile.className = 'live-participant-tile';
+    const label = document.createElement('span');
+    label.className = 'live-participant-name';
+    label.textContent = participant.name || 'Участник';
+    tile.appendChild(label);
+    grid.appendChild(tile);
+  }
+  return tile;
+}
+
+function onetLiveAttachTrack(track, participant, isLocal) {
+  if (!track) return;
+  if (track.kind === 'audio') {
+    const audio = track.attach();
+    audio.className = 'live-audio-element';
+    audio.autoplay = true;
+    document.body.appendChild(audio);
+    return;
+  }
+  if (track.kind !== 'video') return;
+  const tile = onetLiveParticipantTile(participant);
+  if (!tile) return;
+  const existing = tile.querySelector('video');
+  if (existing) existing.remove();
+  const video = track.attach();
+  video.autoplay = true;
+  video.playsInline = true;
+  video.muted = !!isLocal;
+  tile.insertBefore(video, tile.firstChild);
+}
+
+function onetLiveUpdateGrid() {
+  const grid = document.getElementById('live-video-grid');
+  if (!grid) return;
+  const count = grid.querySelectorAll('.live-participant-tile').length;
+  grid.dataset.count = String(Math.max(1, count));
+  const countLabel = document.getElementById('live-participant-count');
+  if (countLabel) countLabel.textContent = count + (count === 1 ? ' участник' : ' участников');
+}
+
+function onetLiveRemoveParticipant(participant) {
+  const id = 'live-participant-' + String(participant.identity).replace(/[^a-zA-Z0-9_-]/g, '_');
+  document.getElementById(id)?.remove();
+  onetLiveUpdateGrid();
+}
+
+async function onetLiveConnect(access) {
+  if (!window.LivekitClient?.Room) throw new Error('Не загрузился модуль видеосвязи. Обнови страницу и попробуй ещё раз.');
+  onetLiveStopPreview();
+  onetLiveRoomInfo = access.room;
+  const title = document.getElementById('live-call-title');
+  if (title) title.textContent = access.room?.title || 'Прямой эфир';
+  const grid = document.getElementById('live-video-grid');
+  if (grid) grid.innerHTML = '';
+  onetLiveScreen('screen-live-room');
+
+  const Room = window.LivekitClient.Room;
+  const RoomEvent = window.LivekitClient.RoomEvent;
+  onetLiveRoom = new Room({ adaptiveStream: true, dynacast: true });
+  const room = onetLiveRoom;
+
+  room.on(RoomEvent.TrackSubscribed, (track, publication, participant) => {
+    onetLiveAttachTrack(track, participant, false);
+    onetLiveUpdateGrid();
+  });
+  room.on(RoomEvent.TrackUnsubscribed, (track) => {
+    track.detach().forEach(element => element.remove());
+  });
+  room.on(RoomEvent.ParticipantConnected, () => onetLiveUpdateGrid());
+  room.on(RoomEvent.ParticipantDisconnected, participant => onetLiveRemoveParticipant(participant));
+  room.on(RoomEvent.LocalTrackPublished, publication => {
+    if (publication.track) onetLiveAttachTrack(publication.track, room.localParticipant, true);
+    onetLiveUpdateGrid();
+  });
+  room.on(RoomEvent.Disconnected, () => {
+    document.querySelectorAll('.live-audio-element').forEach(element => element.remove());
+  });
+
+  await room.connect(access.server_url, access.token);
+  await room.localParticipant.enableCameraAndMicrophone();
+
+  for (const publication of room.localParticipant.trackPublications.values()) {
+    if (publication.track) onetLiveAttachTrack(publication.track, room.localParticipant, true);
+  }
+  for (const participant of room.remoteParticipants.values()) {
+    for (const publication of participant.trackPublications.values()) {
+      if (publication.track) onetLiveAttachTrack(publication.track, participant, false);
+    }
+  }
+  onetLiveUpdateGrid();
+}
+
+async function onetLiveLeaveRoom() {
+  const room = onetLiveRoom;
+  onetLiveRoom = null;
+  if (room) {
+    try { await room.disconnect(); } catch (_) {}
+  }
+  document.querySelectorAll('.live-audio-element').forEach(element => element.remove());
+  if (onetLiveIsHost && onetLiveRoomInfo?.id) {
+    try {
+      await db.functions.invoke('livekit-token', {
+        body: { action: 'end', room_id: onetLiveRoomInfo.id }
+      });
+    } catch (error) {
+      console.warn('ONet live end:', error);
+    }
+  }
+  onetLiveRoomInfo = null;
+  onetLiveIsHost = false;
+  onetLiveMicEnabled = true;
+  onetLiveCameraEnabled = true;
+  const mic = document.getElementById('live-mic-btn');
+  const camera = document.getElementById('live-camera-btn');
+  if (mic) mic.classList.remove('is-off');
+  if (camera) camera.classList.remove('is-off');
+  onetLiveShowHub();
+}
+
+function onetLiveBindControls() {
+  document.getElementById('open-live-btn')?.addEventListener('click', window.openOnetLiveHub);
+  document.getElementById('live-hub-back')?.addEventListener('click', () => {
+    onetLiveStopPreview();
+    onetLiveScreen('screen-chats');
+    const nav = document.getElementById('bottom-nav');
+    if (nav) nav.style.display = 'flex';
+  });
+  document.getElementById('live-show-rooms-btn')?.addEventListener('click', onetLiveShowList);
+  document.getElementById('live-list-back')?.addEventListener('click', () => {
+    const panel = document.getElementById('live-list-panel');
+    if (panel) panel.hidden = true;
+    if (onetLiveListTimer) clearInterval(onetLiveListTimer);
+    onetLiveListTimer = null;
+  });
+  document.getElementById('live-refresh-btn')?.addEventListener('click', onetLiveLoadRooms);
+  document.getElementById('live-start-btn')?.addEventListener('click', onetLiveStartRoom);
+  document.getElementById('live-call-back')?.addEventListener('click', onetLiveLeaveRoom);
+  document.getElementById('live-leave-btn')?.addEventListener('click', onetLiveLeaveRoom);
+  document.getElementById('live-mic-btn')?.addEventListener('click', async () => {
+    if (!onetLiveRoom) return;
+    onetLiveMicEnabled = !onetLiveMicEnabled;
+    await onetLiveRoom.localParticipant.setMicrophoneEnabled(onetLiveMicEnabled);
+    const button = document.getElementById('live-mic-btn');
+    button.classList.toggle('is-off', !onetLiveMicEnabled);
+    button.querySelector('small').textContent = onetLiveMicEnabled ? 'Микрофон' : 'Без звука';
+  });
+  document.getElementById('live-camera-btn')?.addEventListener('click', async () => {
+    if (!onetLiveRoom) return;
+    onetLiveCameraEnabled = !onetLiveCameraEnabled;
+    await onetLiveRoom.localParticipant.setCameraEnabled(onetLiveCameraEnabled);
+    const button = document.getElementById('live-camera-btn');
+    button.classList.toggle('is-off', !onetLiveCameraEnabled);
+    button.querySelector('small').textContent = onetLiveCameraEnabled ? 'Камера' : 'Камера выкл.';
+  });
+}
+
+document.addEventListener('DOMContentLoaded', onetLiveBindControls);
