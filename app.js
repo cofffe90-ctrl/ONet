@@ -12,7 +12,7 @@ let lastMessageId = 0;
 let statusInterval = null;
 
 // ================= PUSH-УВЕДОМЛЕНИЯ =================
-const ONET_VAPID_PUBLIC_KEY = 'BKYKhgABWU2d21poVotXhyg5c8-CHj0ZDxZgLVdGQtCaaljo5fpmnN1lrwwlJLeefuv3-A5HK2UF_ysJGz_hSFw';
+const ONET_VAPID_PUBLIC_KEY = 'BE36cJfTjSkcQAc8IBTJQ7aaprqQfplC6wnRZLyNpmbyvnQt4JHHPwR4mzFqZ-IKO4f8r-kuQbrFIiyILrTjAJ8';
 
 function urlBase64ToUint8Array(base64String) {
   const padding = '='.repeat((4 - base64String.length % 4) % 4);
@@ -1381,6 +1381,44 @@ async function updateNotificationCheckbox() {
   }
 }
 
+async function getOrCreateOnetPushSubscription(registration, userId) {
+  const expectedKey = urlBase64ToUint8Array(ONET_VAPID_PUBLIC_KEY);
+  let subscription = await registration.pushManager.getSubscription();
+
+  if (subscription) {
+    const currentKey = subscription.options?.applicationServerKey;
+    const matches = currentKey &&
+      currentKey.byteLength === expectedKey.byteLength &&
+      expectedKey.every((byte, index) => byte === new Uint8Array(currentKey)[index]);
+
+    if (!matches) {
+      const oldEndpoint = subscription.endpoint;
+      await db.from('push_subscriptions')
+        .delete()
+        .eq('user_id', userId)
+        .eq('endpoint', oldEndpoint);
+      await subscription.unsubscribe();
+      subscription = null;
+    }
+  }
+
+  if (!subscription) {
+    subscription = await registration.pushManager.subscribe({
+      userVisibleOnly: true,
+      applicationServerKey: expectedKey
+    });
+  }
+
+  const { error } = await db.from('push_subscriptions').upsert({
+    user_id: userId,
+    endpoint: subscription.endpoint,
+    subscription: subscription.toJSON()
+  }, { onConflict: 'user_id,endpoint' });
+
+  if (error) throw error;
+  return subscription;
+}
+
 window.enableNotifications = async function() {
   if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) return;
 
@@ -1403,36 +1441,21 @@ window.enableNotifications = async function() {
     if (userError || !userId) throw new Error('Не удалось определить текущий аккаунт.');
 
     const registration = await navigator.serviceWorker.ready;
-    let subscription = await registration.pushManager.getSubscription();
+    const currentSubscription = await registration.pushManager.getSubscription();
 
     if (wasEnabled) {
-      if (subscription) {
+      if (currentSubscription) {
         const { error: deleteError } = await db.from('push_subscriptions')
           .delete()
           .eq('user_id', userId)
-          .eq('endpoint', subscription.endpoint);
+          .eq('endpoint', currentSubscription.endpoint);
         if (deleteError) throw deleteError;
       }
-
-      // Не вызываем unsubscribe(): тот же телефон может быть подписан
-      // и на другой аккаунт. Удаляем только связь текущего аккаунта.
       await updateNotificationCheckbox();
       return;
     }
 
-    if (!subscription) {
-      subscription = await registration.pushManager.subscribe({
-        userVisibleOnly: true,
-        applicationServerKey: urlBase64ToUint8Array(ONET_VAPID_PUBLIC_KEY)
-      });
-    }
-
-    const { error: saveError } = await db.from('push_subscriptions').upsert({
-      user_id: userId,
-      endpoint: subscription.endpoint,
-      subscription: subscription.toJSON()
-    }, { onConflict: 'user_id,endpoint' });
-    if (saveError) throw saveError;
+    await getOrCreateOnetPushSubscription(registration, userId);
 
     await updateNotificationCheckbox();
     await sendLoginPushTest();
@@ -1471,22 +1494,7 @@ async function sendLoginPushTest() {
     if (userError || !userId) throw new Error('Не удалось определить текущий аккаунт.');
 
     const registration = await navigator.serviceWorker.ready;
-    let subscription = await registration.pushManager.getSubscription();
-
-    if (!subscription) {
-      subscription = await registration.pushManager.subscribe({
-        userVisibleOnly: true,
-        applicationServerKey: urlBase64ToUint8Array(ONET_VAPID_PUBLIC_KEY)
-      });
-    }
-
-    const { error: saveError } = await db.from('push_subscriptions').upsert({
-      user_id: userId,
-      endpoint: subscription.endpoint,
-      subscription: subscription.toJSON()
-    }, { onConflict: 'user_id,endpoint' });
-
-    if (saveError) throw saveError;
+    await getOrCreateOnetPushSubscription(registration, userId);
 
     const { data, error } = await db.functions.invoke('send-push', {
       body: { action: 'self-test' }
