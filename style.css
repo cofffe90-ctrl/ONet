@@ -2126,3 +2126,61 @@ body.photo-viewer-open { overflow: hidden; }
   90% { opacity: var(--flake-opacity,.72); }
   100% { transform: translate3d(var(--drift,0px),112dvh,0) rotate(360deg); opacity: 0; }
 }
+
+
+/* Ответ на сообщение: видимая анимация свайпа и появление панели ответа */
+.message {
+  overflow: visible;
+  touch-action: pan-y;
+}
+.reply-swipe-indicator {
+  position: absolute;
+  top: 50%;
+  right: -37px;
+  display: flex;
+  width: 29px;
+  height: 29px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  color: #fff;
+  background: var(--accent);
+  box-shadow: 0 3px 11px rgba(0,0,0,.16);
+  opacity: 0;
+  transform: translate3d(-9px,-50%,0) scale(.72);
+  transition: opacity .12s ease, transform .2s cubic-bezier(.2,.8,.2,1);
+  pointer-events: none;
+}
+.reply-swipe-indicator svg {
+  display: block;
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.message.reply-swiping .reply-swipe-indicator {
+  opacity: var(--reply-progress,0);
+  transform: translate3d(0,-50%,0) scale(calc(.72 + var(--reply-progress,0) * .28));
+}
+.message.reply-triggered {
+  filter: brightness(1.045);
+}
+.message.reply-returning {
+  transition: transform .34s cubic-bezier(.2,.8,.2,1), filter .28s ease !important;
+}
+#reply-box.reply-box-enter {
+  transform-origin: bottom center;
+  animation: replyBarIn .34s cubic-bezier(.18,.82,.22,1) both;
+}
+@keyframes replyBarIn {
+  from { opacity: 0; transform: translateY(9px) scale(.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* В ONet время сообщений не отображается, в том числе рядом с цитатой ответа. */
+.message .time {
+  display: none !important;
+}
