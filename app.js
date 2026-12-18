@@ -8,8 +8,12 @@ const db = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
 let myProfile = JSON.parse(localStorage.getItem('airnet_profile_v1'));
 let currentChatId = 'global';
+let currentPartnerId = null;
+let currentPartnerName = '';
+let chatLoadSequence = 0;
 let lastMessageId = 0;
 let statusInterval = null;
+const photoExchangeStates = new Map();
 
 // ================= PUSH-УВЕДОМЛЕНИЯ =================
 const ONET_VAPID_PUBLIC_KEY = 'BE36cJfTjSkcQAc8IBTJQ7aaprqQfplC6wnRZLyNpmbyvnQt4JHHPwR4mzFqZ-IKO4f8r-kuQbrFIiyILrTjAJ8';
@@ -330,35 +334,49 @@ window.switchTab = function(tab) {
 
 window.openGlobalChat = async function() {
   currentChatId = 'global';
+  currentPartnerId = null;
+  currentPartnerName = '';
+  clearInterval(statusInterval);
 
   const title = document.getElementById('chat-title-name');
   if (title) title.innerText = 'Общий чат';
 
   const status = document.getElementById('chat-status');
-  if (status) status.innerText = '';
+  if (status) {
+    status.innerText = '';
+    status.dataset.partnerId = '';
+  }
 
   document.getElementById('screen-chats').classList.remove('active');
   document.getElementById('screen-chat-room').classList.add('active');
 
-  await markChatAsRead('global');
+  void markChatAsRead('global');
   await loadMessages();
 };
 
 window.openPersonalChat = async function(chatId, partnerName, partnerId) {
-  currentChatId = chatId;
+  currentChatId = String(chatId);
+  currentPartnerId = String(partnerId || '');
+  currentPartnerName = String(partnerName || partnerId || '');
 
+  clearInterval(statusInterval);
   const title = document.getElementById('chat-title-name');
-  if (title) title.innerText = partnerName;
+  if (title) title.innerText = currentPartnerName;
+
+  const status = document.getElementById('chat-status');
+  if (status) {
+    status.innerText = 'Загрузка…';
+    status.dataset.partnerId = currentPartnerId;
+  }
 
   document.getElementById('screen-chats').classList.remove('active');
   document.getElementById('screen-chat-room').classList.add('active');
 
-  await markChatAsRead(chatId);
+  void markChatAsRead(currentChatId);
   await loadMessages();
 
-  updateChatStatus(partnerId);
-  clearInterval(statusInterval);
-  statusInterval = setInterval(() => updateChatStatus(partnerId), 30000);
+  updateChatStatus(currentPartnerId);
+  statusInterval = setInterval(() => updateChatStatus(currentPartnerId), 30000);
 };
 
 async function updateChatStatus(partnerId) {
@@ -692,8 +710,10 @@ const attachBtn = document.getElementById('attach-btn');
 const attachmentMenu = document.getElementById('attachment-menu');
 const attachPhotoBtn = document.getElementById('attach-photo-btn');
 const photoInput = document.getElementById('photo-input');
+const photoExchangeInput = document.getElementById('photo-exchange-input');
 const chatTitleCount = document.getElementById('chat-title-count');
 const ONET_IMAGE_PREFIX = 'ONET_IMAGE:';
+const ONET_PHOTO_EXCHANGE_PREFIX = 'ONET_PHOTO_EXCHANGE:';
 
 let replyTo = null;
 let messageCount = 0;
@@ -718,40 +738,61 @@ function updateTitle() {
 async function loadMessages() {
   if (!messagesDiv) return;
 
-  messagesDiv.innerHTML = '';
+  const requestedChatId = String(currentChatId);
+  const requestId = ++chatLoadSequence;
+
+  messagesDiv.classList.add('is-loading');
+  messagesDiv.innerHTML = '<div class="chat-loading"><span class="chat-loading-spinner"></span><span>Загружаем сообщения…</span></div>';
   lastMessageId = 0;
+  photoExchangeStates.clear();
 
   try {
     let query = db.from('messages').select('*').order('created_at', { ascending: true });
 
-    if (currentChatId === 'global') query = query.is('chat_id', null);
-    else query = query.eq('chat_id', currentChatId);
+    if (requestedChatId === 'global') query = query.is('chat_id', null);
+    else query = query.eq('chat_id', requestedChatId);
 
-    const { data: messages } = await query;
+    const { data: messages, error: messagesError } = await query;
+    if (messagesError) throw messagesError;
+    if (requestId !== chatLoadSequence || requestedChatId !== String(currentChatId)) return;
 
-    if (messages) {
-      const { data: profiles } = await db.from('profiles').select('short_id, username');
-      const profileMap = {};
+    const { data: profiles } = await db.from('profiles').select('short_id, username');
+    if (requestId !== chatLoadSequence || requestedChatId !== String(currentChatId)) return;
 
-      if (profiles) {
-        profiles.forEach(p => profileMap[p.short_id] = p.username);
+    const profileMap = {};
+    if (profiles) profiles.forEach(profile => {
+      profileMap[String(profile.short_id)] = profile.username;
+    });
+
+    messagesDiv.innerHTML = '';
+    const allMessages = messages || [];
+    messageCount = allMessages.filter(message => {
+      if (message.username === 'Система') return false;
+      const event = parsePhotoExchangeEvent(message.content);
+      return !event || event.type === 'offer';
+    }).length;
+    updateTitle();
+
+    allMessages.forEach(message => {
+      if (message.sender_id && profileMap[String(message.sender_id)]) {
+        message.username = profileMap[String(message.sender_id)];
       }
+      addMessageToScreen(message);
+      if (Number(message.id) > Number(lastMessageId)) lastMessageId = Number(message.id);
+    });
 
-      messageCount = messages.filter(m => m.username !== 'Система').length;
-      updateTitle();
-
-      messages.forEach(msg => {
-        if (msg.sender_id && profileMap[msg.sender_id]) {
-          msg.username = profileMap[msg.sender_id];
-        }
-
-        addMessageToScreen(msg);
-
-        if (msg.id > lastMessageId) lastMessageId = msg.id;
-      });
+    if (!allMessages.length) {
+      messagesDiv.innerHTML = '<div class="chat-empty-state">Пока здесь нет сообщений</div>';
     }
-  } catch (e) {
-    console.error('loadMessages:', e);
+  } catch (error) {
+    console.error('loadMessages:', error);
+    if (requestId === chatLoadSequence && requestedChatId === String(currentChatId)) {
+      messagesDiv.innerHTML = '<div class="chat-empty-state">Не удалось загрузить сообщения. Проверьте соединение и попробуйте ещё раз.</div>';
+    }
+  } finally {
+    if (requestId === chatLoadSequence) {
+      messagesDiv.classList.remove('is-loading');
+    }
   }
 }
 
@@ -777,6 +818,289 @@ function getPhotoPath(content) {
   return path;
 }
 
+
+function parsePhotoExchangeEvent(content) {
+  if (typeof content !== 'string' || !content.startsWith(ONET_PHOTO_EXCHANGE_PREFIX)) return null;
+  try {
+    const payload = JSON.parse(content.slice(ONET_PHOTO_EXCHANGE_PREFIX.length));
+    return payload && typeof payload === 'object' ? payload : null;
+  } catch (error) {
+    console.warn('Некорректное событие обмена фото:', error);
+    return null;
+  }
+}
+
+function openPhotoViewer(source) {
+  if (!source) return;
+  const viewer = document.getElementById('photo-viewer');
+  const image = document.getElementById('photo-viewer-image');
+  if (!viewer || !image) return;
+  image.src = source;
+  viewer.classList.add('show');
+  document.body.classList.add('photo-viewer-open');
+}
+
+function closePhotoViewer() {
+  const viewer = document.getElementById('photo-viewer');
+  const image = document.getElementById('photo-viewer-image');
+  if (viewer) viewer.classList.remove('show');
+  if (image) image.removeAttribute('src');
+  document.body.classList.remove('photo-viewer-open');
+}
+
+function createExchangeLock() {
+  const lock = document.createElement('span');
+  lock.className = 'exchange-lock';
+  lock.innerHTML = '<span class="exchange-lock-shackle"></span><span class="exchange-lock-body"></span>';
+  return lock;
+}
+
+function renderPhotoExchangeSlot(slot, label, filePath, isOwn, exchangeId, ready) {
+  if (!slot) return;
+  slot.replaceChildren();
+
+  const heading = document.createElement('div');
+  heading.className = 'photo-exchange-slot-label';
+  heading.textContent = label;
+  slot.appendChild(heading);
+
+  const photoArea = document.createElement('div');
+  photoArea.className = 'photo-exchange-photo-area';
+
+  if (filePath) {
+    const image = document.createElement('img');
+    image.className = 'photo-exchange-image' + (ready ? '' : ' is-blurred');
+    image.alt = ready ? label : 'Фото скрыто до завершения обмена';
+    image.loading = 'lazy';
+    image.decoding = 'async';
+    photoArea.appendChild(image);
+    loadPrivateChatPhoto(image, filePath);
+    if (ready) {
+      image.addEventListener('click', () => {
+        if (image.src) openPhotoViewer(image.src);
+      });
+    }
+  } else if (isOwn) {
+    const addButton = document.createElement('button');
+    addButton.type = 'button';
+    addButton.className = 'photo-exchange-add';
+    addButton.setAttribute('aria-label', 'Добавить своё фото');
+    addButton.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
+    addButton.addEventListener('click', () => {
+      if (!photoExchangeInput) return;
+      photoExchangeInput.dataset.exchangeId = exchangeId;
+      photoExchangeInput.click();
+    });
+    photoArea.appendChild(addButton);
+  } else {
+    photoArea.appendChild(createExchangeLock());
+  }
+
+  slot.appendChild(photoArea);
+}
+
+function renderPhotoExchangeState(state) {
+  if (!state || !state.card || !myProfile) return;
+
+  const meId = String(myProfile.id);
+  const otherId = String(state.creatorId) === meId
+    ? String(state.partnerId)
+    : String(state.creatorId);
+  const ownPath = state.photos[meId] || null;
+  const partnerPath = state.photos[otherId] || null;
+  const ready = Boolean(ownPath && partnerPath);
+
+  const note = state.card.querySelector('.photo-exchange-note');
+  if (note) {
+    note.textContent = ready
+      ? 'Оба участника добавили фотографии. Теперь их можно посмотреть.'
+      : 'Пока оба пользователя не добавят фото, посмотреть их нельзя.';
+  }
+
+  renderPhotoExchangeSlot(
+    state.card.querySelector('[data-slot="own"]'),
+    'Ваше фото',
+    ownPath,
+    true,
+    state.exchangeId,
+    ready
+  );
+  renderPhotoExchangeSlot(
+    state.card.querySelector('[data-slot="partner"]'),
+    'Фото собеседника',
+    partnerPath,
+    false,
+    state.exchangeId,
+    ready
+  );
+
+  if (ready && !state.readyNotice) {
+    const notice = document.createElement('div');
+    notice.className = 'message system photo-exchange-ready';
+    notice.dataset.exchangeReady = state.exchangeId;
+    notice.textContent = 'Оба пользователя добавили фото. Фотографии можно посмотреть.';
+    state.card.insertAdjacentElement('afterend', notice);
+    state.readyNotice = notice;
+  }
+}
+
+function handlePhotoExchangeMessage(message, event) {
+  if (!event || !event.exchangeId) return;
+  const exchangeId = String(event.exchangeId);
+  let state = photoExchangeStates.get(exchangeId);
+
+  if (event.type === 'offer') {
+    if (!state) {
+      state = {
+        exchangeId,
+        creatorId: String(event.creatorId || message.sender_id),
+        creatorName: String(event.creatorName || message.username || 'Пользователь'),
+        partnerId: String(event.partnerId || ''),
+        partnerName: String(event.partnerName || 'Собеседник'),
+        photos: {},
+        card: null,
+        readyNotice: null
+      };
+      photoExchangeStates.set(exchangeId, state);
+    }
+
+    if (!state.card) {
+      const intro = document.createElement('div');
+      intro.className = 'message system photo-exchange-intro';
+      intro.textContent = state.creatorId === String(myProfile?.id)
+        ? 'Вы предложили обмен фотографиями'
+        : state.creatorName + ' предложил(а) вам обмен фотографиями';
+      messagesDiv.appendChild(intro);
+
+      const card = document.createElement('section');
+      card.className = 'photo-exchange-card';
+      card.dataset.exchangeId = exchangeId;
+      card.innerHTML =
+        '<div class="photo-exchange-title">Обмен фотографиями</div>' +
+        '<div class="photo-exchange-note">Пока оба пользователя не добавят фото, посмотреть их нельзя.</div>' +
+        '<div class="photo-exchange-columns">' +
+          '<div class="photo-exchange-slot" data-slot="own"></div>' +
+          '<div class="photo-exchange-slot" data-slot="partner"></div>' +
+        '</div>';
+      messagesDiv.appendChild(card);
+      state.card = card;
+    }
+
+    renderPhotoExchangeState(state);
+  } else if (event.type === 'photo') {
+    if (!state) return;
+    const uploaderId = String(event.uploaderId || message.sender_id || '');
+    const photoPath = String(event.photoPath || '');
+    if (uploaderId && photoPath) {
+      state.photos[uploaderId] = photoPath;
+      renderPhotoExchangeState(state);
+    }
+  }
+}
+
+async function startPhotoExchange() {
+  if (!myProfile) return;
+  if (!currentChatId || currentChatId === 'global' || !currentPartnerId) {
+    showOnetToast('Обмен фото', 'Эта функция доступна только в личном чате.');
+    return;
+  }
+
+  const exchangeId = window.crypto?.randomUUID
+    ? window.crypto.randomUUID()
+    : 'exchange-' + Date.now() + '-' + Math.random().toString(36).slice(2);
+
+  const payload = {
+    type: 'offer',
+    exchangeId,
+    creatorId: String(myProfile.id),
+    creatorName: String(myProfile.name || 'Пользователь'),
+    partnerId: String(currentPartnerId),
+    partnerName: String(currentPartnerName || currentPartnerId)
+  };
+
+  try {
+    const { data, error } = await db.from('messages').insert([{
+      username: myProfile.name,
+      content: ONET_PHOTO_EXCHANGE_PREFIX + JSON.stringify(payload),
+      chat_id: String(currentChatId),
+      sender_id: String(myProfile.id)
+    }]).select().single();
+
+    if (error) throw error;
+    if (data && String(currentChatId) === String(data.chat_id)) addMessageToScreen(data);
+    if (data?.id && Number(data.id) > Number(lastMessageId)) lastMessageId = Number(data.id);
+    if (attachmentMenu) attachmentMenu.classList.remove('show');
+  } catch (error) {
+    console.error('Предложение обмена фото:', error);
+    showOnetToast('Не удалось предложить обмен', error.message || 'Попробуйте ещё раз.');
+  }
+}
+
+async function uploadPhotoExchangePhoto(exchangeId, file) {
+  if (!file || !exchangeId || !myProfile) return;
+  if (!file.type || !file.type.startsWith('image/')) {
+    showOnetToast('Не удалось добавить фото', 'Выберите файл изображения.');
+    return;
+  }
+  if (file.size > 10 * 1024 * 1024) {
+    showOnetToast('Слишком большой файл', 'Фото должно быть не больше 10 МБ.');
+    return;
+  }
+
+  const targetChatId = String(currentChatId);
+  let uploadedPath = null;
+
+  try {
+    const { data: userData, error: userError } = await db.auth.getUser();
+    if (userError || !userData?.user?.id) throw new Error('Нужно заново войти в аккаунт.');
+
+    const extension = (file.name.split('.').pop() || 'jpg')
+      .toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 8) || 'jpg';
+    const randomPart = window.crypto?.randomUUID
+      ? window.crypto.randomUUID()
+      : Math.random().toString(36).slice(2);
+    uploadedPath = targetChatId + '/' + userData.user.id + '/' +
+      Date.now() + '-' + randomPart + '.' + extension;
+
+    const storage = db.storage.from('chat-photos');
+    const { error: uploadError } = await storage.upload(uploadedPath, file, {
+      cacheControl: '3600',
+      upsert: false,
+      contentType: file.type
+    });
+    if (uploadError) throw uploadError;
+
+    const payload = {
+      type: 'photo',
+      exchangeId: String(exchangeId),
+      uploaderId: String(myProfile.id),
+      photoPath: uploadedPath
+    };
+    const { data, error } = await db.from('messages').insert([{
+      username: myProfile.name,
+      content: ONET_PHOTO_EXCHANGE_PREFIX + JSON.stringify(payload),
+      chat_id: targetChatId,
+      sender_id: String(myProfile.id)
+    }]).select().single();
+
+    if (error) throw error;
+    if (data && String(currentChatId) === targetChatId) addMessageToScreen(data);
+    if (data?.id && String(currentChatId) === targetChatId &&
+        Number(data.id) > Number(lastMessageId)) lastMessageId = Number(data.id);
+  } catch (error) {
+    if (uploadedPath) {
+      await db.storage.from('chat-photos').remove([uploadedPath]).catch(() => {});
+    }
+    console.error('Загрузка фото для обмена:', error);
+    showOnetToast('Не удалось загрузить фото', error.message || 'Попробуйте ещё раз.');
+  } finally {
+    if (photoExchangeInput) {
+      photoExchangeInput.value = '';
+      delete photoExchangeInput.dataset.exchangeId;
+    }
+  }
+}
+
 async function loadPrivateChatPhoto(imageElement, filePath) {
   try {
     const { data, error } = await db.storage.from('chat-photos').createSignedUrl(filePath, 86400);
@@ -795,6 +1119,17 @@ async function loadPrivateChatPhoto(imageElement, filePath) {
 
 function addMessageToScreen(msg, isNew = false) {
   if (!messagesDiv || document.querySelector(`[data-msg-id="${msg.id}"]`)) return;
+
+  const exchangeEvent = parsePhotoExchangeEvent(msg.content);
+  if (exchangeEvent) {
+    const marker = document.createElement('span');
+    marker.hidden = true;
+    marker.dataset.msgId = msg.id;
+    messagesDiv.appendChild(marker);
+    handlePhotoExchangeMessage(msg, exchangeEvent);
+    messagesDiv.scrollTop = messagesDiv.scrollHeight;
+    return;
+  }
 
   const msgElement = document.createElement('div');
   msgElement.dataset.msgId = msg.id;
@@ -836,6 +1171,10 @@ function addMessageToScreen(msg, isNew = false) {
       image.alt = 'Фотография';
       image.loading = 'lazy';
       image.decoding = 'async';
+      image.classList.add('openable-photo');
+      image.addEventListener('click', () => {
+        if (image.src) openPhotoViewer(image.src);
+      });
       msgElement.appendChild(image);
 
       loadPrivateChatPhoto(image, photoPath);
@@ -1074,14 +1413,17 @@ function startPolling() {
       }
 
       if (document.getElementById('screen-chat-room')?.classList.contains('active')) {
+        const pollingChatId = String(currentChatId);
+        const pollingLastId = lastMessageId;
         let query = db.from('messages').select('*')
-          .gt('id', lastMessageId)
+          .gt('id', pollingLastId)
           .order('created_at', { ascending: true });
 
-        if (currentChatId === 'global') query = query.is('chat_id', null);
-        else query = query.eq('chat_id', currentChatId);
+        if (pollingChatId === 'global') query = query.is('chat_id', null);
+        else query = query.eq('chat_id', pollingChatId);
 
         const { data } = await query;
+        if (pollingChatId !== String(currentChatId)) return;
 
         if (data && data.length > 0) {
           data.forEach(msg => {
@@ -1200,6 +1542,31 @@ window.onload = () => {
     attachPhotoBtn.addEventListener('click', () => photoInput.click());
   }
 
+  const exchangePhotoBtn = document.getElementById('attach-photo-exchange-btn');
+  if (exchangePhotoBtn) {
+    exchangePhotoBtn.addEventListener('click', () => startPhotoExchange());
+  }
+
+  if (photoExchangeInput) {
+    photoExchangeInput.addEventListener('change', () => {
+      const file = photoExchangeInput.files?.[0];
+      const exchangeId = photoExchangeInput.dataset.exchangeId;
+      if (file && exchangeId) uploadPhotoExchangePhoto(exchangeId, file);
+    });
+  }
+
+  const photoViewer = document.getElementById('photo-viewer');
+  const photoViewerClose = document.getElementById('photo-viewer-close');
+  if (photoViewerClose) photoViewerClose.addEventListener('click', closePhotoViewer);
+  if (photoViewer) {
+    photoViewer.addEventListener('click', event => {
+      if (event.target === photoViewer) closePhotoViewer();
+    });
+  }
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape') closePhotoViewer();
+  });
+
   if (photoInput) {
     photoInput.addEventListener('change', () => {
       const file = photoInput.files?.[0];
@@ -1236,8 +1603,6 @@ window.onload = () => {
     document.getElementById('bottom-nav').style.display = 'flex';
     subscribeToNewMessages();
     startPolling();
-  }).finally(() => {
-    sendLoginPushTest();
   });
 };
 
@@ -1291,6 +1656,8 @@ async function updateChatStatus(partnerId) {
       .maybeSingle();
 
     if (error) throw error;
+    if (statusEl.dataset.partnerId !== String(partnerId) ||
+        !document.getElementById('screen-chat-room')?.classList.contains('active')) return;
 
     if (!data?.last_seen) {
       statusEl.textContent = 'не в сети';
@@ -1348,37 +1715,26 @@ window.addEventListener('pageshow', updateLastSeen);
 // ===== PUSH-УВЕДОМЛЕНИЯ: ПЕРЕКЛЮЧАТЕЛЬ =====
 async function updateNotificationCheckbox() {
   const checkbox = document.getElementById('check-notify');
-  if (!checkbox || !('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) return;
+  if (!checkbox) return;
+  checkbox.classList.remove('active');
+  checkbox.setAttribute('aria-checked', 'false');
+}
 
-  try {
-    const { data: userData, error: userError } = await db.auth.getUser();
-    const userId = userData?.user?.id;
-    if (userError || !userId) {
-      checkbox.classList.remove('active');
-      checkbox.setAttribute('aria-checked', 'false');
-      return;
-    }
+function showOnetToast(title, message) {
+  const toast = document.getElementById('onet-toast');
+  if (!toast) return;
 
-    const registration = await navigator.serviceWorker.ready;
-    const subscription = await registration.pushManager.getSubscription();
-    let enabled = false;
+  const heading = toast.querySelector('.onet-toast-title');
+  const body = toast.querySelector('.onet-toast-message');
+  if (heading) heading.textContent = title || 'ONet';
+  if (body) body.textContent = message || '';
 
-    if (subscription && Notification.permission === 'granted') {
-      const { data, error } = await db.from('push_subscriptions')
-        .select('endpoint')
-        .eq('user_id', userId)
-        .eq('endpoint', subscription.endpoint)
-        .maybeSingle();
-      enabled = !error && !!data;
-    }
+  toast.classList.remove('show');
+  void toast.offsetWidth;
+  toast.classList.add('show');
 
-    checkbox.classList.toggle('active', enabled);
-    checkbox.setAttribute('aria-checked', enabled ? 'true' : 'false');
-  } catch (error) {
-    console.warn('Проверка Push:', error);
-    checkbox.classList.remove('active');
-    checkbox.setAttribute('aria-checked', 'false');
-  }
+  clearTimeout(window.onetToastTimer);
+  window.onetToastTimer = setTimeout(() => toast.classList.remove('show'), 3200);
 }
 
 async function getOrCreateOnetPushSubscription(registration, userId) {
@@ -1419,51 +1775,10 @@ async function getOrCreateOnetPushSubscription(registration, userId) {
   return subscription;
 }
 
-window.enableNotifications = async function() {
-  if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) return;
-
-  const checkbox = document.getElementById('check-notify');
-  const wasEnabled = checkbox?.getAttribute('aria-checked') === 'true';
-
-  try {
-    // На iOS системное окно разрешения нужно вызвать прямо из нажатия,
-    // до любых сетевых запросов и других await.
-    if (!wasEnabled && Notification.permission !== 'granted') {
-      const permission = await Notification.requestPermission();
-      if (permission !== 'granted') {
-        await updateNotificationCheckbox();
-        return;
-      }
-    }
-
-    const { data: userData, error: userError } = await db.auth.getUser();
-    const userId = userData?.user?.id;
-    if (userError || !userId) throw new Error('Не удалось определить текущий аккаунт.');
-
-    const registration = await navigator.serviceWorker.ready;
-    const currentSubscription = await registration.pushManager.getSubscription();
-
-    if (wasEnabled) {
-      if (currentSubscription) {
-        const { error: deleteError } = await db.from('push_subscriptions')
-          .delete()
-          .eq('user_id', userId)
-          .eq('endpoint', currentSubscription.endpoint);
-        if (deleteError) throw deleteError;
-      }
-      await updateNotificationCheckbox();
-      return;
-    }
-
-    await getOrCreateOnetPushSubscription(registration, userId);
-
-    await updateNotificationCheckbox();
-    await sendLoginPushTest();
-  } catch (error) {
-    console.error('Переключение Push:', error);
-    await updateNotificationCheckbox();
-  }
+window.enableNotifications = function() {
+  showOnetToast('Уведомления', 'Функция находится в разработке. Мы добавим её позже.');
 };
+
 
 let onetLoginPushTestInFlight = false;
 
@@ -1526,53 +1841,47 @@ async function sendPushNotification(message) {
   }
 }
 
-// ===== РАВНОМЕРНЫЙ СНЕГ =====
+// ===== НЕПРЕРЫВНЫЙ СНЕГ БЕЗ ВОЛН =====
 
 let onetSnowGeneration = 0;
-let onetSnowTimers = [];
+let onetSnowSpawnTimer = null;
 
 window.stopSnow = function() {
   onetSnowGeneration++;
-  onetSnowTimers.forEach(timer => clearTimeout(timer));
-  onetSnowTimers = [];
+  clearTimeout(onetSnowSpawnTimer);
+  onetSnowSpawnTimer = null;
   document.querySelectorAll('.snowflake').forEach(flake => flake.remove());
 };
 
-window.startSnow = function(count = 34) {
+window.startSnow = function() {
   window.stopSnow();
   const generation = onetSnowGeneration;
-  const total = Math.max(24, Math.min(42, Number(count) || 34));
-  const columnWidth = 100 / total;
-  const spawnOrder = Array.from({ length: total }, (_, index) => index);
 
-  // Перемешиваем горизонтальный порядок появления, сохраняя равномерные интервалы.
-  for (let i = spawnOrder.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [spawnOrder[i], spawnOrder[j]] = [spawnOrder[j], spawnOrder[i]];
-  }
+  function spawnNextFlake() {
+    if (
+      generation !== onetSnowGeneration ||
+      localStorage.getItem('airnet_theme') !== 'winter'
+    ) return;
 
-  const spawnInterval = 280;
-
-  for (let i = 0; i < total; i++) {
     const flake = document.createElement('span');
     flake.className = 'snowflake';
     flake.textContent = '❄';
+    flake.style.left = (Math.random() * 100).toFixed(2) + '%';
+    flake.style.fontSize = (9 + Math.random() * 9).toFixed(1) + 'px';
+    flake.style.setProperty('--flake-opacity', (0.38 + Math.random() * 0.42).toFixed(2));
+    flake.style.setProperty('--drift', (Math.random() * 56 - 28).toFixed(1) + 'px');
 
-    const horizontalJitter = (Math.random() - 0.5) * columnWidth * 0.22;
-    flake.style.left = `${(i + 0.5) * columnWidth + horizontalJitter}%`;
-    flake.style.fontSize = `${9 + Math.random() * 8}px`;
-    flake.style.opacity = (0.42 + Math.random() * 0.34).toFixed(2);
-    flake.style.setProperty('--drift', `${Math.random() * 28 - 14}px`);
-    flake.style.animationDuration = `${15 + Math.random() * 7}s`;
+    const duration = 17 + Math.random() * 11;
+    flake.style.animationDuration = duration.toFixed(2) + 's';
+    flake.addEventListener('animationend', () => flake.remove(), { once: true });
+    document.body.appendChild(flake);
 
-    // Добавляем каждую снежинку позже, поэтому до её очереди её вообще нет на экране.
-    const timer = setTimeout(() => {
-      if (generation !== onetSnowGeneration || localStorage.getItem('airnet_theme') !== 'winter') return;
-      document.body.appendChild(flake);
-    }, spawnOrder[i] * spawnInterval);
-
-    onetSnowTimers.push(timer);
+    // Интервал случайный: снежинки появляются постоянно, а не группами или волнами.
+    const nextDelay = 360 + Math.random() * 620;
+    onetSnowSpawnTimer = setTimeout(spawnNextFlake, nextDelay);
   }
+
+  spawnNextFlake();
 };
 
 // ===== ПАЛИТРА ПО СКРИНШОТУ IPHONE =====
