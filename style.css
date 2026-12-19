@@ -2128,15 +2128,17 @@ body.photo-viewer-open { overflow: hidden; }
 }
 
 
-/* Ответ на сообщение: видимая анимация свайпа и появление панели ответа */
+/* Ответ на сообщение: движение пузыря и индикатор при свайпе в обе стороны */
 .message {
   overflow: visible;
   touch-action: pan-y;
+  will-change: transform;
 }
 .reply-swipe-indicator {
   position: absolute;
   top: 50%;
-  right: -37px;
+  left: 7px;
+  right: auto;
   display: flex;
   width: 29px;
   height: 29px;
@@ -2147,7 +2149,7 @@ body.photo-viewer-open { overflow: hidden; }
   background: var(--accent);
   box-shadow: 0 3px 11px rgba(0,0,0,.16);
   opacity: 0;
-  transform: translate3d(-9px,-50%,0) scale(.72);
+  transform: translate3d(8px,-50%,0) scale(.72);
   transition: opacity .12s ease, transform .2s cubic-bezier(.2,.8,.2,1);
   pointer-events: none;
 }
@@ -2161,8 +2163,13 @@ body.photo-viewer-open { overflow: hidden; }
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-.message.reply-swiping .reply-swipe-indicator {
-  opacity: var(--reply-progress,0);
+.message.reply-swiping .reply-swipe-indicator { opacity: var(--reply-progress,0); }
+.message.reply-swiping.reply-swipe-right .reply-swipe-indicator {
+  left: 7px; right: auto;
+  transform: translate3d(0,-50%,0) scale(calc(.72 + var(--reply-progress,0) * .28));
+}
+.message.reply-swiping.reply-swipe-left .reply-swipe-indicator {
+  left: auto; right: 7px;
   transform: translate3d(0,-50%,0) scale(calc(.72 + var(--reply-progress,0) * .28));
 }
 .message.reply-triggered {
@@ -2180,8 +2187,8 @@ body.photo-viewer-open { overflow: hidden; }
   to { opacity: 1; transform: translateY(0) scale(1); }
 }
 
-/* В ONet время сообщений не отображается, в том числе рядом с цитатой ответа. */
-.message .time {
+/* Время скрываем только внутри цитаты ответа; у обычных сообщений оно остаётся. */
+.message .reply-quote .time {
   display: none !important;
 }
 
