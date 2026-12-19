@@ -695,7 +695,7 @@ window.closeModal = function() {
 async function openOrCreatePersonalChat(profile) {
   const targetId = String(profile?.short_id || '').trim();
   const partnerName = String(profile?.username || targetId || 'Пользователь');
-  if (!targetId || !/^\\d+$/.test(targetId)) throw new Error('У профиля некорректный ID.');
+  if (!targetId || !/^\d+$/.test(targetId)) throw new Error('У профиля некорректный ID.');
   if (targetId === String(myProfile.id)) throw new Error('Это ваш собственный профиль.');
 
   const { data: existing, error: existingError } = await db.from('chats').select('*')
@@ -805,7 +805,7 @@ window.createNewChat = async function() {
   const input = document.getElementById('search-id-input');
   if (!input || !myProfile) return;
   const targetId = input.value.trim();
-  if (!/^\\d{4}$/.test(targetId)) {
+  if (!/^\d{4}$/.test(targetId)) {
     alert('Введите ID из четырёх цифр.');
     return;
   }
