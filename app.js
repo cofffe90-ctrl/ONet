@@ -695,7 +695,7 @@ window.closeModal = function() {
 async function openOrCreatePersonalChat(profile) {
   const targetId = String(profile?.short_id || '').trim();
   const partnerName = String(profile?.username || targetId || 'Пользователь');
-  if (!/^\\d{4}$/.test(targetId)) throw new Error('У профиля некорректный ID.');
+  if (!targetId || !/^\\d+$/.test(targetId)) throw new Error('У профиля некорректный ID.');
   if (targetId === String(myProfile.id)) throw new Error('Это ваш собственный профиль.');
 
   const { data: existing, error: existingError } = await db.from('chats').select('*')
