@@ -1215,6 +1215,15 @@ function addMessageToScreen(msg, isNew = false) {
       msgElement.appendChild(textContent);
     }
 
+    // Время относится к самому сообщению, а не к цитате ответа.
+    const messageTime = formatMessageTime(msg.created_at);
+    if (messageTime) {
+      const timeElement = document.createElement('span');
+      timeElement.className = 'time';
+      timeElement.textContent = messageTime;
+      msgElement.appendChild(timeElement);
+    }
+
     if (isNew && msg.username !== myProfile?.name) {
       messageCount++;
       updateTitle();
@@ -1227,6 +1236,12 @@ function addMessageToScreen(msg, isNew = false) {
   messagesDiv.scrollTop = messagesDiv.scrollHeight;
 }
 
+function formatMessageTime(createdAt) {
+  if (!createdAt) return '';
+  const date = new Date(createdAt);
+  if (Number.isNaN(date.getTime())) return '';
+  return date.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+}
 function formatReplyPreview(target) {
   const usernameParts = String(target?.username || 'Пользователь').split(':').map(function(part) { return part.trim(); }).filter(Boolean);
   const username = usernameParts[usernameParts.length - 1] || 'Пользователь';
