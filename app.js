@@ -1227,6 +1227,13 @@ function addMessageToScreen(msg, isNew = false) {
   messagesDiv.scrollTop = messagesDiv.scrollHeight;
 }
 
+function formatReplyPreview(target) {
+  const usernameParts = String(target?.username || 'Пользователь').split(':').map(function(part) { return part.trim(); }).filter(Boolean);
+  const username = usernameParts[usernameParts.length - 1] || 'Пользователь';
+  const rawContent = String(target?.content || '');
+  const content = isPhotoMessage(rawContent) ? 'Фото' : rawContent.replace(/\s+/g, ' ').trim();
+  return username + ': ' + content.substring(0, 20) + (content.length > 20 ? '...' : '');
+}
 async function sendMessage() {
   if (!messageInput || !myProfile) return;
 
@@ -1241,11 +1248,7 @@ async function sendMessage() {
   };
 
   if (replyTo) {
-    msgData.reply_text = `${replyTo.username}: ${
-      isPhotoMessage(replyTo.content)
-        ? 'Фото'
-        : replyTo.content.substring(0, 20) + (replyTo.content.length > 20 ? '...' : '')
-    }`;
+    msgData.reply_text = formatReplyPreview(replyTo);
     cancelReply();
   }
 
@@ -1338,9 +1341,7 @@ async function sendPhoto(file) {
     };
 
     if (replyTo) {
-      messageData.reply_text = `${replyTo.username}: ${
-        isPhotoMessage(replyTo.content) ? 'Фото' : replyTo.content.substring(0, 20)
-      }`;
+      messageData.reply_text = formatReplyPreview(replyTo);
       cancelReply();
     }
 
@@ -1463,57 +1464,65 @@ function startPolling() {
 
 // ================= СВАЙП ДЛЯ ОТВЕТА =================
 let touchStartX = 0;
+let touchStartY = 0;
 let currentSwipeElement = null;
 let swipeMoved = false;
 
 function handleTouchStart(e) {
-  const touch = e.changedTouches?.[0];
+  const touch = e.touches?.[0] || e.changedTouches?.[0];
   if (!touch) return;
-
   const message = e.target.closest('.message:not(.system)');
   if (!message) return;
-
-  touchStartX = touch.screenX;
+  touchStartX = touch.clientX;
+  touchStartY = touch.clientY;
   currentSwipeElement = message;
   swipeMoved = false;
-
-  message.classList.remove('reply-returning');
+  message.classList.remove('reply-returning', 'reply-swipe-left', 'reply-swipe-right');
   message.classList.add('reply-swiping');
   message.style.transition = 'none';
+  message.style.transform = 'translate3d(0,0,0)';
   message.style.setProperty('--reply-progress', '0');
 }
 
 function handleTouchMove(e) {
   if (!currentSwipeElement) return;
-  const touch = e.changedTouches?.[0];
+  const touch = e.touches?.[0] || e.changedTouches?.[0];
   if (!touch) return;
-
-  const deltaX = touch.screenX - touchStartX;
-  if (deltaX < -5) {
+  const deltaX = touch.clientX - touchStartX;
+  const deltaY = touch.clientY - touchStartY;
+  if (!swipeMoved && Math.abs(deltaY) > 8 && Math.abs(deltaY) > Math.abs(deltaX)) {
+    currentSwipeElement.classList.remove('reply-swiping', 'reply-swipe-left', 'reply-swipe-right');
+    currentSwipeElement.style.transition = '';
+    currentSwipeElement.style.transform = '';
+    currentSwipeElement.style.removeProperty('--reply-progress');
+    currentSwipeElement = null;
+    return;
+  }
+  if (Math.abs(deltaX) > 6 && Math.abs(deltaX) > Math.abs(deltaY)) {
     swipeMoved = true;
-    const distance = Math.max(-76, deltaX);
+    const movingRight = deltaX > 0;
+    currentSwipeElement.classList.toggle('reply-swipe-right', movingRight);
+    currentSwipeElement.classList.toggle('reply-swipe-left', !movingRight);
+    const distance = Math.sign(deltaX) * Math.min(76, Math.abs(deltaX));
     const progress = Math.min(1, Math.abs(distance) / 58);
-    currentSwipeElement.style.transform = `translate3d(${distance}px,0,0)`;
+    currentSwipeElement.style.transform = 'translate3d(' + distance + 'px,0,0)';
     currentSwipeElement.style.setProperty('--reply-progress', progress.toFixed(2));
   }
 }
 
 function finishReplySwipe(element, shouldReply) {
   if (!element) return;
-
-  element.classList.remove('reply-swiping');
+  element.classList.remove('reply-swiping', 'reply-swipe-left', 'reply-swipe-right');
   element.classList.add('reply-returning');
   element.style.transition = 'transform .34s cubic-bezier(.2,.8,.2,1)';
   element.style.transform = 'translate3d(0,0,0)';
   element.style.setProperty('--reply-progress', '0');
-
   window.setTimeout(() => {
     element.classList.remove('reply-returning');
     element.style.transition = '';
     element.style.transform = '';
     element.style.removeProperty('--reply-progress');
   }, 360);
-
   if (shouldReply) {
     element.classList.add('reply-triggered');
     window.setTimeout(() => element.classList.remove('reply-triggered'), 520);
@@ -1522,31 +1531,25 @@ function finishReplySwipe(element, shouldReply) {
 
 function handleTouchEnd(e) {
   if (!currentSwipeElement) return;
-
   const touch = e.changedTouches?.[0];
-  const endX = touch ? touch.screenX : touchStartX;
+  const endX = touch ? touch.clientX : touchStartX;
   const deltaX = endX - touchStartX;
   const messageElement = currentSwipeElement;
-  const shouldReply = swipeMoved && deltaX < -46;
-
+  const shouldReply = swipeMoved && Math.abs(deltaX) >= 46;
   if (shouldReply) {
     const senderEl = messageElement.querySelector('.sender');
     const sender = senderEl ? senderEl.textContent : 'Пользователь';
     const photo = messageElement.querySelector('.message-photo');
     const text = messageElement.querySelector('.message-text');
-
-    const content = photo
-      ? ONET_IMAGE_PREFIX
-      : (text?.textContent || '');
-
+    const content = photo ? ONET_IMAGE_PREFIX : (text?.textContent || '');
     finishReplySwipe(messageElement, true);
-    setReply({ username: sender, content });
+    setReply({ username: sender, content: content });
   } else {
     finishReplySwipe(messageElement, false);
   }
-
   currentSwipeElement = null;
   touchStartX = 0;
+  touchStartY = 0;
   swipeMoved = false;
 }
 
@@ -2327,12 +2330,7 @@ async function sendPhoto(file) {
     };
 
     if (replyTo) {
-      messageData.reply_text =
-        `${replyTo.username}: ${
-          isPhotoMessage(replyTo.content)
-            ? 'Фото'
-            : replyTo.content.substring(0, 20)
-        }`;
+      messageData.reply_text = formatReplyPreview(replyTo);
 
       cancelReply();
     }
