@@ -2256,3 +2256,150 @@ body.dark-theme .live-open-button { background: #303030; color: var(--accent); b
 @media (orientation:landscape) {
   .live-video-grid[data-count="2"],.live-video-grid[data-count="3"],.live-video-grid[data-count="4"],.live-video-grid[data-count="5"],.live-video-grid[data-count="6"] { grid-template-columns:repeat(2,minmax(0,1fr)); }
 }
+
+
+/* ONet: публичные профили */
+.public-profile-section {
+  width: 100%;
+  max-width: 300px;
+  margin-top: 22px;
+  text-align: left;
+}
+.public-profile-section h3 {
+  margin-bottom: 8px;
+  color: var(--text);
+  font-size: 1.1em;
+}
+.public-profile-toggle {
+  min-height: 48px;
+  padding: 11px 0;
+  border-bottom: 0;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.public-profile-note {
+  margin: 3px 0 0;
+  color: var(--text-light);
+  font-size: 12px;
+  line-height: 1.4;
+}
+.public-profile-toggle:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+  border-radius: 8px;
+}
+
+.public-profiles-open-btn {
+  display: block;
+  width: 100%;
+  margin: -5px 0 15px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  color: var(--accent);
+  background: var(--accent-light);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.public-profiles-open-btn:active,
+.public-profile-write-btn:active {
+  transform: scale(.98);
+}
+
+.public-profiles-modal-content {
+  display: flex;
+  flex-direction: column;
+  width: min(92%, 430px);
+  max-height: min(78vh, 650px);
+  padding: 17px;
+  text-align: left;
+}
+.public-profiles-header {
+  display: grid;
+  grid-template-columns: 38px 1fr 38px;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
+  margin-bottom: 12px;
+}
+.public-profiles-header h3 {
+  margin: 0;
+  text-align: center;
+  font-size: 17px;
+}
+.public-profiles-header button {
+  width: 38px;
+  height: 38px;
+  padding: 0 0 3px;
+  border: 0;
+  border-radius: 50%;
+  color: var(--text);
+  background: var(--input-field-bg);
+  font-size: 29px;
+  line-height: 1;
+  cursor: pointer;
+}
+.public-profiles-list {
+  display: flex;
+  min-height: 100px;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 9px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 2px 1px 5px;
+}
+.public-profiles-state {
+  padding: 28px 12px;
+  color: var(--text-light);
+  text-align: center;
+  font-size: 14px;
+  line-height: 1.45;
+}
+.public-profile-card {
+  display: flex;
+  min-height: 66px;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 11px;
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  background: var(--chat-content-bg);
+}
+.public-profile-details {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 5px;
+}
+.public-profile-details strong {
+  overflow: hidden;
+  color: var(--text);
+  font-size: 14px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.public-profile-details span {
+  color: var(--text-light);
+  font-family: monospace;
+  font-size: 12px;
+}
+.public-profile-write-btn {
+  flex: 0 0 auto;
+  min-width: 88px;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 10px;
+  color: #fff;
+  background: var(--accent);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform .18s ease, opacity .18s ease;
+}
+.public-profile-write-btn:disabled {
+  opacity: .6;
+  cursor: wait;
+}
