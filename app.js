@@ -189,6 +189,56 @@ window.closePersonalTheme = function() {
 })();
 
 // ================= ПРОФИЛЬ =================
+function renderPublicProfileSwitch(enabled) {
+  const row = document.getElementById('public-profile-toggle');
+  const checkbox = document.getElementById('check-public-profile');
+  if (checkbox) checkbox.classList.toggle('active', Boolean(enabled));
+  if (row) row.setAttribute('aria-checked', String(Boolean(enabled)));
+}
+
+function bindPublicProfileSwitch(initialValue) {
+  const row = document.getElementById('public-profile-toggle');
+  if (!row) return;
+  renderPublicProfileSwitch(initialValue);
+  if (row.dataset.bound === 'true') return;
+  row.dataset.bound = 'true';
+
+  const changePublicState = async () => {
+    if (row.dataset.saving === 'true') return;
+    const oldValue = row.getAttribute('aria-checked') === 'true';
+    const nextValue = !oldValue;
+    row.dataset.saving = 'true';
+    row.style.opacity = '.65';
+    try {
+      if (!myProfile?.user_id) {
+        const { data, error } = await db.auth.getUser();
+        if (error || !data?.user?.id) throw error || new Error('Войди в ONet заново.');
+        myProfile.user_id = data.user.id;
+      }
+      const { error } = await db.from('profiles')
+        .update({ is_public: nextValue })
+        .eq('user_id', myProfile.user_id);
+      if (error) throw error;
+      renderPublicProfileSwitch(nextValue);
+      showOnetToast('Профиль обновлён', nextValue ? 'Теперь тебя можно найти в публичных профилях.' : 'Твой профиль скрыт из публичного списка.');
+    } catch (error) {
+      renderPublicProfileSwitch(oldValue);
+      console.error('Переключение публичного профиля:', error);
+      showOnetToast('Не удалось изменить профиль', error.message || 'Проверь подключение и повтори попытку.');
+    } finally {
+      row.dataset.saving = 'false';
+      row.style.opacity = '';
+    }
+  };
+
+  row.addEventListener('click', changePublicState);
+  row.addEventListener('keydown', event => {
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      changePublicState();
+    }
+  });
+}
 async function initProfile() {
   if (!myProfile || !localStorage.getItem('onet_authenticated')) {
     throw new Error('Требуется вход в ONet');
@@ -241,9 +291,12 @@ async function initProfile() {
 
     const { data: profile } = await db
       .from('profiles')
-      .select('username')
+      .select('username, is_public')
       .eq('user_id', myProfile.user_id)
       .maybeSingle();
+
+    if (profile) bindPublicProfileSwitch(profile.is_public === true);
+    else bindPublicProfileSwitch(false);
 
     if (profile?.username) {
       myProfile.name = profile.username;
@@ -622,6 +675,10 @@ function setupSwipeToDelete(el, chatId, container) {
 // ================= МОДАЛЬНОЕ ОКНО =================
 const modal = document.getElementById('new-chat-modal');
 const newChatBtn = document.getElementById('new-chat-btn');
+const publicProfilesModal = document.getElementById('public-profiles-modal');
+const publicProfilesList = document.getElementById('public-profiles-list');
+const openPublicProfilesBtn = document.getElementById('open-public-profiles-btn');
+const publicProfilesBackBtn = document.getElementById('public-profiles-back');
 
 if (newChatBtn) {
   newChatBtn.addEventListener('click', () => {
@@ -631,80 +688,145 @@ if (newChatBtn) {
 
 window.closeModal = function() {
   if (modal) modal.classList.remove('show');
-
   const input = document.getElementById('search-id-input');
   if (input) input.value = '';
 };
 
+async function openOrCreatePersonalChat(profile) {
+  const targetId = String(profile?.short_id || '').trim();
+  const partnerName = String(profile?.username || targetId || 'Пользователь');
+  if (!/^\\d{4}$/.test(targetId)) throw new Error('У профиля некорректный ID.');
+  if (targetId === String(myProfile.id)) throw new Error('Это ваш собственный профиль.');
+
+  const { data: existing, error: existingError } = await db.from('chats').select('*')
+    .or('and(user1_id.eq.' + myProfile.id + ',user2_id.eq.' + targetId + '),and(user1_id.eq.' + targetId + ',user2_id.eq.' + myProfile.id + ')')
+    .maybeSingle();
+  if (existingError) throw existingError;
+
+  let chat = existing;
+  if (!chat) {
+    const { data: newChat, error: chatError } = await db.from('chats')
+      .insert([{ user1_id: String(myProfile.id), user2_id: targetId }])
+      .select().single();
+    if (chatError) throw chatError;
+    chat = newChat;
+
+    const { error: systemMessageError } = await db.from('messages').insert([{
+      username: 'Система',
+      content: 'Пользователь ' + myProfile.name + ' создал чат с ' + partnerName,
+      chat_id: chat.id,
+      sender_id: 'system'
+    }]);
+    if (systemMessageError) console.warn('Системное сообщение не добавлено:', systemMessageError.message);
+  }
+
+  if (modal) modal.classList.remove('show');
+  if (publicProfilesModal) publicProfilesModal.classList.remove('show');
+  const input = document.getElementById('search-id-input');
+  if (input) input.value = '';
+  await loadChatList();
+  await openPersonalChat(chat.id, partnerName, targetId);
+}
+
+window.closePublicProfiles = function(returnToNewChat = true) {
+  if (publicProfilesModal) publicProfilesModal.classList.remove('show');
+  if (returnToNewChat && modal) modal.classList.add('show');
+};
+
+async function loadPublicProfiles() {
+  if (!publicProfilesList || !myProfile) return;
+  publicProfilesList.innerHTML = '<div class="public-profiles-state">Загружаем профили…</div>';
+  try {
+    const { data, error } = await db.from('profiles')
+      .select('short_id, username, is_public')
+      .eq('is_public', true)
+      .neq('short_id', String(myProfile.id))
+      .order('username', { ascending: true });
+    if (error) throw error;
+
+    publicProfilesList.innerHTML = '';
+    const profiles = data || [];
+    if (!profiles.length) {
+      publicProfilesList.innerHTML = '<div class="public-profiles-state">Пока нет доступных публичных профилей.</div>';
+      return;
+    }
+
+    profiles.forEach(profile => {
+      const card = document.createElement('div');
+      card.className = 'public-profile-card';
+      const details = document.createElement('div');
+      details.className = 'public-profile-details';
+      const name = document.createElement('strong');
+      name.textContent = profile.username || 'Пользователь';
+      const id = document.createElement('span');
+      id.textContent = 'ID: ' + profile.short_id;
+      const write = document.createElement('button');
+      write.type = 'button';
+      write.className = 'public-profile-write-btn';
+      write.textContent = 'Написать';
+      write.addEventListener('click', async () => {
+        write.disabled = true;
+        write.textContent = 'Открываем…';
+        try {
+          await openOrCreatePersonalChat(profile);
+        } catch (error) {
+          console.error('Открытие публичного профиля:', error);
+          showOnetToast('Не удалось создать чат', error.message || 'Попробуй ещё раз.');
+          write.disabled = false;
+          write.textContent = 'Написать';
+        }
+      });
+      details.append(name, id);
+      card.append(details, write);
+      publicProfilesList.appendChild(card);
+    });
+  } catch (error) {
+    console.error('Загрузка публичных профилей:', error);
+    publicProfilesList.innerHTML = '';
+    const state = document.createElement('div');
+    state.className = 'public-profiles-state';
+    state.textContent = 'Не удалось загрузить список. ' + (error.message || 'Попробуй ещё раз.');
+    publicProfilesList.appendChild(state);
+  }
+}
+
+if (openPublicProfilesBtn) {
+  openPublicProfilesBtn.addEventListener('click', async () => {
+    if (modal) modal.classList.remove('show');
+    if (publicProfilesModal) publicProfilesModal.classList.add('show');
+    await loadPublicProfiles();
+  });
+}
+if (publicProfilesBackBtn) {
+  publicProfilesBackBtn.addEventListener('click', () => window.closePublicProfiles(true));
+}
+
 window.createNewChat = async function() {
   const input = document.getElementById('search-id-input');
   if (!input || !myProfile) return;
-
   const targetId = input.value.trim();
-
-  if (!/^\d{4}$/.test(targetId)) {
+  if (!/^\\d{4}$/.test(targetId)) {
     alert('Введите ID из четырёх цифр.');
     return;
   }
-
   if (targetId === String(myProfile.id)) {
     alert('Это ваш собственный ID.');
     return;
   }
-
   try {
     const { data: profile, error: profileError } = await db.from('profiles')
-      .select('user_id, short_id, username')
+      .select('short_id, username')
       .eq('short_id', targetId)
       .maybeSingle();
-
-    if (profileError) {
-      console.error('Поиск профиля:', profileError);
-      alert('Не удалось проверить профиль: ' + profileError.message + '. Проверьте права SELECT для profiles в Supabase.');
-      return;
-    }
-
+    if (profileError) throw profileError;
     if (!profile) {
       alert('Профиль с таким ID не найден. Проверьте ID и доступ к таблице profiles.');
       return;
     }
-
-    const { data: existing, error: existingError } = await db.from('chats').select('*')
-      .or(`and(user1_id.eq.${myProfile.id},user2_id.eq.${targetId}),and(user1_id.eq.${targetId},user2_id.eq.${myProfile.id})`)
-      .maybeSingle();
-
-    if (existingError) throw existingError;
-
-    if (existing) {
-      closeModal();
-      await loadChatList();
-      await openPersonalChat(existing.id, profile.username || targetId, targetId);
-      return;
-    }
-
-    const { data: newChat, error: chatError } = await db.from('chats')
-      .insert([{ user1_id: String(myProfile.id), user2_id: targetId }])
-      .select().single();
-
-    if (chatError) throw chatError;
-
-    const { error: systemMessageError } = await db.from('messages').insert([{
-      username: 'Система',
-      content: `Пользователь ${myProfile.name} создал чат с ${profile.username || targetId}`,
-      chat_id: newChat.id,
-      sender_id: 'system'
-    }]);
-
-    if (systemMessageError) {
-      console.warn('Системное сообщение не добавлено:', systemMessageError.message);
-    }
-
-    closeModal();
-    await loadChatList();
-    await openPersonalChat(newChat.id, profile.username || targetId, targetId);
-  } catch (e) {
-    console.error('createNewChat:', e);
-    alert('Ошибка создания чата: ' + (e.message || e));
+    await openOrCreatePersonalChat(profile);
+  } catch (error) {
+    console.error('createNewChat:', error);
+    alert('Ошибка создания чата: ' + (error.message || error));
   }
 };
 
