@@ -87,6 +87,15 @@
           <button id="save-name-btn">Сохранить</button>
         </div>
 
+        <div class="public-profile-section">
+          <h3>Профиль</h3>
+          <div id="public-profile-toggle" class="theme-item public-profile-toggle" role="switch" tabindex="0" aria-checked="false">
+            <span>Публичный профиль</span>
+            <div class="theme-checkbox" id="check-public-profile"></div>
+          </div>
+          <p class="public-profile-note">Другие пользователи смогут найти тебя в списке публичных профилей.</p>
+        </div>
+
         <div class="theme-section">
           <h3>Оформление</h3>
           <div class="theme-item" onclick="setTheme('winter')">
@@ -183,9 +192,23 @@
       <h3>Новый чат</h3>
       <p>Введите ID друга (4 цифры)</p>
       <input type="number" id="search-id-input" placeholder="Например: 7390">
+      <button id="open-public-profiles-btn" class="public-profiles-open-btn" type="button">Публичные профили</button>
       <div class="modal-buttons">
         <button onclick="closeModal()" class="btn-cancel">Отмена</button>
         <button onclick="createNewChat()" class="btn-create">Создать</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="public-profiles-modal" class="modal-overlay">
+    <div class="modal-content public-profiles-modal-content">
+      <div class="public-profiles-header">
+        <button id="public-profiles-back" type="button" aria-label="Назад">‹</button>
+        <h3>Публичные профили</h3>
+        <span></span>
+      </div>
+      <div id="public-profiles-list" class="public-profiles-list">
+        <div class="public-profiles-state">Загружаем профили…</div>
       </div>
     </div>
   </div>
