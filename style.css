@@ -2460,3 +2460,14 @@ body.dark-theme .message-action-button { color:#f4f4f4; }
 
 /* Snowflakes continue falling in a staggered stream; each starts at the top. */
 .snowflake { animation-iteration-count: infinite !important; animation-fill-mode: both !important; }
+
+
+/* Prevent iOS text selection / callout while pressing a chat message. */
+#messages .message,
+#messages .message * {
+  -webkit-user-select: none !important;
+  user-select: none !important;
+  -webkit-touch-callout: none !important;
+}
+#messages .message { touch-action: pan-y; }
+.message-action-sheet, .message-reaction-picker { touch-action: manipulation; }
