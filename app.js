@@ -1455,7 +1455,7 @@ let onetVoiceChunks = [];
 let onetVoiceStartedAt = 0;
 let onetVoiceBusy = false;
 let onetVoiceCancelled = false;
-let onetVoiceTone = 'normal';
+let onetVoiceTone = (() => { try { const saved = localStorage.getItem('onet_voice_tone_v1'); return ['normal','low','high'].includes(saved) ? saved : 'normal'; } catch (_) { return 'normal'; } })();
 let onetVoiceToneToastTimer = null;
 
 function onetVoiceMimeType() {
@@ -1487,6 +1487,7 @@ function onetVoiceShowToneNotice(tone) {
 }
 function onetVoiceSetTone(tone) {
   onetVoiceTone = ['normal','low','high'].includes(tone) ? tone : 'normal';
+  try { localStorage.setItem('onet_voice_tone_v1', onetVoiceTone); } catch (_) {}
   document.querySelectorAll('.voice-tone-option').forEach(button => {
     const active = button.dataset.tone === onetVoiceTone;
     button.classList.toggle('active', active);
