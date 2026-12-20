@@ -1454,6 +1454,9 @@ let onetVoiceStream = null;
 let onetVoiceChunks = [];
 let onetVoiceStartedAt = 0;
 let onetVoiceBusy = false;
+let onetVoiceCancelled = false;
+let onetVoiceTone = 'normal';
+let onetVoiceToneToastTimer = null;
 
 function onetVoiceMimeType() {
   const choices = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus'];
@@ -1467,43 +1470,99 @@ function onetVoiceFormatTime(seconds) {
   return `${Math.floor(value / 60)}:${String(value % 60).padStart(2, '0')}`;
 }
 
+function onetVoiceShowToneNotice(tone) {
+  const labels = { normal: 'обычный', low: 'пониженный', high: 'повышенный' };
+  let notice = document.getElementById('voice-tone-notice');
+  if (!notice) {
+    notice = document.createElement('div');
+    notice.id = 'voice-tone-notice';
+    notice.className = 'voice-tone-notice';
+    document.getElementById('input-area')?.appendChild(notice);
+  }
+  if (!notice) return;
+  notice.textContent = 'Теперь тон вашего сообщения — ' + (labels[tone] || labels.normal) + '.';
+  notice.classList.remove('show'); void notice.offsetWidth; notice.classList.add('show');
+  clearTimeout(onetVoiceToneToastTimer);
+  onetVoiceToneToastTimer = setTimeout(() => notice.classList.remove('show'), 2200);
+}
+function onetVoiceSetTone(tone) {
+  onetVoiceTone = ['normal','low','high'].includes(tone) ? tone : 'normal';
+  document.querySelectorAll('.voice-tone-option').forEach(button => {
+    const active = button.dataset.tone === onetVoiceTone;
+    button.classList.toggle('active', active);
+    button.setAttribute('aria-pressed', String(active));
+  });
+  onetVoiceShowToneNotice(onetVoiceTone);
+}
+function onetVoiceCancelRecording() {
+  if (!onetVoiceRecorder || onetVoiceRecorder.state !== 'recording') return;
+  onetVoiceCancelled = true;
+  onetVoiceRecorder.stop();
+}
 function onetVoiceSetButton(recording, busy = false) {
   const button = document.getElementById('voice-record-btn');
   const input = document.getElementById('message-input');
   const area = document.getElementById('input-area');
-  if (!button) return;
+  const attach = document.getElementById('attach-btn');
+  const send = document.getElementById('send-btn');
+  if (!button || !area) return;
   button.classList.toggle('is-recording', recording);
   button.classList.toggle('is-busy', busy);
   button.disabled = busy;
   button.setAttribute('aria-label', recording ? 'Остановить запись и отправить' : 'Записать голосовое');
   button.title = recording ? 'Остановить запись и отправить' : 'Записать голосовое';
-
+  let cancel = document.getElementById('voice-cancel-btn');
+  let tones = document.getElementById('voice-tone-selector');
   let indicator = document.getElementById('voice-recording-indicator');
-  if (recording && area && input) {
-    if (!indicator) {
-      indicator = document.createElement('div');
-      indicator.id = 'voice-recording-indicator';
-      indicator.className = 'voice-recording-indicator';
-      indicator.innerHTML = '<span class="voice-recording-dot"></span><span class="voice-recording-time">0:00</span><span class="voice-recording-wave" aria-hidden="true">' +
-        Array.from({length: 18}, (_, i) => '<i style="--bar:' + (i % 5 + 2) + '"></i>').join('') +
-        '</span><span class="voice-recording-label">Запись голосового</span>';
-      area.insertBefore(indicator, input);
+  if (recording || busy) {
+    if (attach) attach.classList.add('voice-ui-hidden');
+    if (send) send.classList.add('voice-ui-hidden');
+    if (input) input.hidden = true;
+    if (!cancel) {
+      cancel = document.createElement('button');
+      cancel.type = 'button'; cancel.id = 'voice-cancel-btn'; cancel.className = 'voice-cancel-btn';
+      cancel.setAttribute('aria-label','Удалить запись'); cancel.title = 'Удалить запись';
+      cancel.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v5m4-5v5"/></svg>';
+      cancel.addEventListener('click', onetVoiceCancelRecording);
+      button.insertAdjacentElement('afterend', cancel);
     }
-    input.hidden = true;
-    indicator.hidden = false;
-    const time = indicator.querySelector('.voice-recording-time');
-    const update = () => { if (time) time.textContent = onetVoiceFormatTime((Date.now() - onetVoiceStartedAt) / 1000); };
-    update();
-    clearInterval(onetVoiceTimer);
-    onetVoiceTimer = setInterval(update, 250);
+    cancel.hidden = false;
+    if (!tones) {
+      tones = document.createElement('div');
+      tones.id = 'voice-tone-selector'; tones.className = 'voice-tone-selector';
+      tones.innerHTML = '<button type="button" class="voice-tone-option" data-tone="normal" aria-label="Обычный голос">Обычный</button><button type="button" class="voice-tone-option" data-tone="low" aria-label="Пониженный тон">Ниже</button><button type="button" class="voice-tone-option" data-tone="high" aria-label="Повышенный тон">Выше</button>';
+      tones.addEventListener('click', event => { const option = event.target.closest('.voice-tone-option'); if (option) onetVoiceSetTone(option.dataset.tone); });
+      area.appendChild(tones);
+    }
+    tones.hidden = false;
+    tones.querySelectorAll('.voice-tone-option').forEach(option => {
+      const active = option.dataset.tone === onetVoiceTone;
+      option.classList.toggle('active', active); option.setAttribute('aria-pressed', String(active));
+    });
+    if (recording) {
+      if (!indicator) {
+        indicator = document.createElement('div'); indicator.id = 'voice-recording-indicator'; indicator.className = 'voice-recording-indicator';
+        indicator.innerHTML = '<span class="voice-recording-dot"></span><span class="voice-recording-time">0:00</span><span class="voice-recording-wave" aria-hidden="true">' + Array.from({length:18},(_,i)=>'<i style="--bar:'+(i%5+2)+'"></i>').join('') + '</span>';
+        area.insertBefore(indicator, tones);
+      }
+      indicator.hidden = false;
+      const time = indicator.querySelector('.voice-recording-time');
+      const update = () => { if (time) time.textContent = onetVoiceFormatTime((Date.now()-onetVoiceStartedAt)/1000); };
+      update(); clearInterval(onetVoiceTimer); onetVoiceTimer = setInterval(update,250);
+    } else if (indicator) {
+      indicator.classList.add('is-uploading');
+      const time = indicator.querySelector('.voice-recording-time'); if (time) time.textContent = '…';
+    }
   } else {
-    clearInterval(onetVoiceTimer);
-    onetVoiceTimer = null;
+    clearInterval(onetVoiceTimer); onetVoiceTimer = null;
     if (indicator) indicator.remove();
+    if (cancel) cancel.remove();
+    if (tones) tones.remove();
     if (input) input.hidden = false;
+    if (attach) attach.classList.remove('voice-ui-hidden');
+    if (send) send.classList.remove('voice-ui-hidden');
   }
 }
-
 async function onetVoiceToggleRecording() {
   if (onetVoiceBusy) return;
   if (onetVoiceRecorder && onetVoiceRecorder.state === 'recording') {
@@ -1515,6 +1574,8 @@ async function onetVoiceToggleRecording() {
     return;
   }
   try {
+    onetVoiceCancelled = false;
+    onetVoiceTone = 'normal';
     onetVoiceStream = await navigator.mediaDevices.getUserMedia({ audio: true });
     const mimeType = onetVoiceMimeType();
     onetVoiceChunks = [];
@@ -1528,7 +1589,9 @@ async function onetVoiceToggleRecording() {
       onetVoiceRecorder = null;
       onetVoiceStream?.getTracks().forEach(track => track.stop());
       onetVoiceStream = null;
-      onetVoiceSetButton(false, true);
+      const cancelled = onetVoiceCancelled; onetVoiceCancelled = false;
+      if (cancelled) { onetVoiceChunks = []; onetVoiceSetButton(false); return; }
+      onetVoiceSetButton(true, true);
       const blob = new Blob(onetVoiceChunks, { type: recorder?.mimeType || 'audio/mp4' });
       onetVoiceChunks = [];
       const duration = Math.round((Date.now() - onetVoiceStartedAt) / 1000);
@@ -1550,6 +1613,34 @@ async function onetVoiceToggleRecording() {
   }
 }
 
+async function onetVoiceApplyTone(blob, tone) {
+  if (tone === 'normal') return blob;
+  const Offline = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+  const Audio = window.AudioContext || window.webkitAudioContext;
+  if (!Offline || !Audio) return blob;
+  const context = new Audio();
+  try {
+    const decoded = await context.decodeAudioData((await blob.arrayBuffer()).slice(0));
+    const rate = tone === 'low' ? 0.72 : 1.38;
+    const offline = new Offline(decoded.numberOfChannels, Math.max(1,Math.ceil(decoded.length/rate)), decoded.sampleRate);
+    const source = offline.createBufferSource(); source.buffer = decoded; source.playbackRate.value = rate;
+    source.connect(offline.destination); source.start(0);
+    const rendered = await offline.startRendering(), channels = rendered.numberOfChannels, samples = rendered.length;
+    const buffer = new ArrayBuffer(44 + samples*channels*2), view = new DataView(buffer);
+    const write = (offset,value) => { for(let i=0;i<value.length;i++) view.setUint8(offset+i,value.charCodeAt(i)); };
+    write(0,'RIFF'); view.setUint32(4,36+samples*channels*2,true); write(8,'WAVE'); write(12,'fmt ');
+    view.setUint32(16,16,true); view.setUint16(20,1,true); view.setUint16(22,channels,true);
+    view.setUint32(24,rendered.sampleRate,true); view.setUint32(28,rendered.sampleRate*channels*2,true);
+    view.setUint16(32,channels*2,true); view.setUint16(34,16,true); write(36,'data'); view.setUint32(40,samples*channels*2,true);
+    let offset=44;
+    for(let i=0;i<samples;i++) for(let ch=0;ch<channels;ch++) {
+      const sample=Math.max(-1,Math.min(1,rendered.getChannelData(ch)[i]));
+      view.setInt16(offset,sample<0?sample*32768:sample*32767,true); offset+=2;
+    }
+    return new Blob([buffer],{type:'audio/wav'});
+  } finally { await context.close().catch(()=>{}); }
+}
+
 async function onetVoiceUpload(blob) {
   if (!myProfile) {
     onetVoiceSetButton(false);
@@ -1558,8 +1649,9 @@ async function onetVoiceUpload(blob) {
   try {
     const { data: userData, error: userError } = await db.auth.getUser();
     if (userError || !userData?.user?.id) throw new Error('Нужно заново войти в аккаунт.');
+    blob = await onetVoiceApplyTone(blob, onetVoiceTone);
     const mime = blob.type || 'audio/mp4';
-    const extension = mime.includes('webm') ? 'webm' : mime.includes('ogg') ? 'ogg' : mime.includes('mpeg') ? 'mp3' : 'm4a';
+    const extension = mime.includes('webm') ? 'webm' : mime.includes('ogg') ? 'ogg' : mime.includes('mpeg') ? 'mp3' : mime.includes('wav') ? 'wav' : 'm4a';
     const randomPart = window.crypto?.randomUUID ? window.crypto.randomUUID() : Math.random().toString(36).slice(2);
     const chatFolder = currentChatId === 'global' ? 'global' : String(currentChatId);
     const filePath = `${chatFolder}/${userData.user.id}/${Date.now()}-${randomPart}.${extension}`;
