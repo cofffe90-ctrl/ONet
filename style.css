@@ -2475,17 +2475,27 @@ body.dark-theme .message-action-button { color:#f4f4f4; }
 
 /* Long-press layout: reactions above the bubble, actions below it. */
 .message-reaction-picker {
+  box-sizing: border-box;
   align-items: center;
-  gap: 2px;
-  max-width: calc(100vw - 20px);
-  padding: 6px 8px;
+  justify-content: space-between;
+  gap: 1px;
+  width: max-content;
+  max-width: calc(100vw - 16px);
+  padding: 6px 7px;
   overflow-x: auto;
+  overflow-y: hidden;
   white-space: nowrap;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
 }
+.message-reaction-picker::-webkit-scrollbar { display: none; }
 .message-reaction-picker button {
-  flex: 0 0 auto;
+  box-sizing: border-box;
+  flex: 0 0 34px;
+  width: 34px;
   min-width: 34px;
-  font-size: 23px;
+  padding: 4px 2px;
+  font-size: 22px;
   line-height: 1.2;
 }
 .message-action-sheet {
