@@ -1455,7 +1455,7 @@ let onetVoiceChunks = [];
 let onetVoiceStartedAt = 0;
 let onetVoiceBusy = false;
 let onetVoiceCancelled = false;
-let onetVoiceTone = (() => { try { const saved = localStorage.getItem('onet_voice_tone_v1'); return ['normal','low','high'].includes(saved) ? saved : 'normal'; } catch (_) { return 'normal'; } })();
+let onetVoiceTone = (() => { try { const saved = localStorage.getItem('onet_voice_tone_v1'); return ({normal:'50',low:'10',high:'90'})[saved] || (['10','50','90'].includes(saved) ? saved : '50'); } catch (_) { return '50'; } })();
 let onetVoiceToneToastTimer = null;
 
 function onetVoiceMimeType() {
@@ -1471,7 +1471,7 @@ function onetVoiceFormatTime(seconds) {
 }
 
 function onetVoiceShowToneNotice(tone) {
-  const labels = { normal: 'обычный', low: 'пониженный', high: 'повышенный' };
+  const labels = { '10': 'пониженный', '50': 'обычный', '90': 'повышенный' };
   let notice = document.getElementById('voice-tone-notice');
   if (!notice) {
     notice = document.createElement('div');
@@ -1486,7 +1486,7 @@ function onetVoiceShowToneNotice(tone) {
   onetVoiceToneToastTimer = setTimeout(() => notice.classList.remove('show'), 2200);
 }
 function onetVoiceSetTone(tone) {
-  onetVoiceTone = ['normal','low','high'].includes(tone) ? tone : 'normal';
+  onetVoiceTone = ['10','50','90'].includes(String(tone)) ? String(tone) : '50';
   try { localStorage.setItem('onet_voice_tone_v1', onetVoiceTone); } catch (_) {}
   document.querySelectorAll('.voice-tone-option').forEach(button => {
     const active = button.dataset.tone === onetVoiceTone;
@@ -1531,7 +1531,7 @@ function onetVoiceSetButton(recording, busy = false) {
     if (!tones) {
       tones = document.createElement('div');
       tones.id = 'voice-tone-selector'; tones.className = 'voice-tone-selector';
-      tones.innerHTML = '<span class="voice-tone-label">Тон</span><button type="button" class="voice-tone-option" data-tone="normal" aria-label="Обычный голос">Обычный</button><button type="button" class="voice-tone-option" data-tone="low" aria-label="Пониженный тон">Ниже</button><button type="button" class="voice-tone-option" data-tone="high" aria-label="Повышенный тон">Выше</button>';
+      tones.innerHTML = '<button type="button" class="voice-tone-option" data-tone="10" aria-label="Низкий тон, 10 процентов">10%</button><button type="button" class="voice-tone-option" data-tone="50" aria-label="Обычный тон, 50 процентов">50%</button><button type="button" class="voice-tone-option" data-tone="90" aria-label="Высокий тон, 90 процентов">90%</button>';
       tones.addEventListener('click', event => { const option = event.target.closest('.voice-tone-option'); if (option) onetVoiceSetTone(option.dataset.tone); });
       area.appendChild(tones);
     }
@@ -1622,7 +1622,9 @@ async function onetVoiceApplyTone(blob, tone) {
   const context = new Audio();
   try {
     const decoded = await context.decodeAudioData((await blob.arrayBuffer()).slice(0));
-    const rate = tone === 'low' ? 0.72 : 1.38;
+    const normalizedTone = ({'10':'low','50':'normal','90':'high',low:'low',normal:'normal',high:'high'})[tone] || 'normal';
+    if (normalizedTone === 'normal') return blob;
+    const rate = normalizedTone === 'low' ? 0.72 : 1.38;
     const offline = new Offline(decoded.numberOfChannels, Math.max(1,Math.ceil(decoded.length/rate)), decoded.sampleRate);
     const source = offline.createBufferSource(); source.buffer = decoded; source.playbackRate.value = rate;
     source.connect(offline.destination); source.start(0);
