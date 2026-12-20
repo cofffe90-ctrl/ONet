@@ -1531,7 +1531,7 @@ function onetVoiceSetButton(recording, busy = false) {
     if (!tones) {
       tones = document.createElement('div');
       tones.id = 'voice-tone-selector'; tones.className = 'voice-tone-selector';
-      tones.innerHTML = '<button type="button" class="voice-tone-option" data-tone="normal" aria-label="Обычный голос">Обычный</button><button type="button" class="voice-tone-option" data-tone="low" aria-label="Пониженный тон">Ниже</button><button type="button" class="voice-tone-option" data-tone="high" aria-label="Повышенный тон">Выше</button>';
+      tones.innerHTML = '<span class="voice-tone-label">Тон</span><button type="button" class="voice-tone-option" data-tone="normal" aria-label="Обычный голос">Обычный</button><button type="button" class="voice-tone-option" data-tone="low" aria-label="Пониженный тон">Ниже</button><button type="button" class="voice-tone-option" data-tone="high" aria-label="Повышенный тон">Выше</button>';
       tones.addEventListener('click', event => { const option = event.target.closest('.voice-tone-option'); if (option) onetVoiceSetTone(option.dataset.tone); });
       area.appendChild(tones);
     }
