@@ -2974,3 +2974,22 @@ body.dark-theme #input-area:has(.voice-tone-selector:not([hidden])) .voice-cance
   gap:3px;
   padding:3px;
 }
+
+
+/* Keep the tone confirmation above the composer, outside its clipped flex row. */
+.voice-tone-notice {
+  position:fixed !important;
+  left:50% !important;
+  bottom:calc(118px + env(safe-area-inset-bottom, 0px)) !important;
+  z-index:99999 !important;
+  display:block;
+  opacity:0;
+  visibility:hidden;
+  transform:translate(-50%,8px);
+  transition:opacity .22s ease, transform .22s ease, visibility .22s ease;
+}
+.voice-tone-notice.show {
+  opacity:1;
+  visibility:visible;
+  transform:translate(-50%,0);
+}
