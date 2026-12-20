@@ -2958,3 +2958,19 @@ body.dark-theme #input-area:has(.voice-tone-selector:not([hidden])) .voice-cance
     transition-duration:.01ms !important;
   }
 }
+
+
+/* Numeric voice tone presets: clean compact selector. */
+#input-area:has(.voice-tone-selector:not([hidden])) .voice-tone-label { display:none !important; }
+#input-area:has(.voice-tone-selector:not([hidden])) .voice-tone-option {
+  flex:1 1 0;
+  min-width:0;
+  padding:8px 7px;
+  font-size:11px;
+  font-weight:650;
+  letter-spacing:.1px;
+}
+#input-area:has(.voice-tone-selector:not([hidden])) .voice-tone-selector {
+  gap:3px;
+  padding:3px;
+}
