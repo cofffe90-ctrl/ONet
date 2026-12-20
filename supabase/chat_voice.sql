@@ -1,0 +1,36 @@
+-- ONet: хранилище голосовых сообщений
+-- Выполнить один раз в Supabase → SQL Editor → Run.
+
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values (
+  'chat-voice',
+  'chat-voice',
+  false,
+  26214400,
+  array['audio/mp4','audio/m4a','audio/webm','audio/ogg','audio/mpeg','audio/wav','audio/x-m4a']
+)
+on conflict (id) do update set
+  public = false,
+  file_size_limit = 26214400,
+  allowed_mime_types = excluded.allowed_mime_types;
+
+drop policy if exists "ONet voice: authenticated can read" on storage.objects;
+create policy "ONet voice: authenticated can read"
+on storage.objects for select to authenticated
+using (bucket_id = 'chat-voice');
+
+drop policy if exists "ONet voice: upload own files" on storage.objects;
+create policy "ONet voice: upload own files"
+on storage.objects for insert to authenticated
+with check (
+  bucket_id = 'chat-voice'
+  and (storage.foldername(name))[2] = auth.uid()::text
+);
+
+drop policy if exists "ONet voice: delete own files" on storage.objects;
+create policy "ONet voice: delete own files"
+on storage.objects for delete to authenticated
+using (
+  bucket_id = 'chat-voice'
+  and (storage.foldername(name))[2] = auth.uid()::text
+);
