@@ -2877,3 +2877,17 @@ body.dark-theme #input-area:has(.voice-tone-selector:not([hidden])) .voice-cance
   #input-area:has(.voice-tone-selector:not([hidden])) .voice-cancel-btn { flex-basis:36px; width:36px; height:36px; }
   #input-area:has(.voice-tone-selector:not([hidden])) #voice-record-btn { flex-basis:42px; width:42px; height:42px; }
 }
+
+
+/* Voice composer: hidden text controls must not reserve flex space. */
+#input-area:has(.voice-tone-selector:not([hidden])) #message-input,
+#input-area:has(.voice-tone-selector:not([hidden])) #attach-btn,
+#input-area:has(.voice-tone-selector:not([hidden])) #send-btn {
+  display: none !important;
+}
+#input-area:has(.voice-tone-selector:not([hidden])) .voice-recording-indicator {
+  flex: 1 1 0% !important;
+  width: auto !important;
+  max-width: none !important;
+  min-width: 0 !important;
+}
