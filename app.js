@@ -1912,7 +1912,9 @@ async function openReactionPicker(msg) {
 }
 
 async function loadMessageReactions() {
-  const { data, error } = await db.from('onet_message_reactions').select('message_id,emoji').in('message_id', Array.from(messagesDiv.querySelectorAll('[data-msg-id]')).map(el => String(el.dataset.msgId)));
+  const ids = Array.from(messagesDiv.querySelectorAll('[data-msg-id]')).map(el => String(el.dataset.msgId));
+  if (!ids.length) return;
+  const { data, error } = await db.from('onet_message_reactions').select('message_id,emoji').in('message_id', ids);
   if (error) { console.warn('Загрузка реакций:', error.message); return; }
   messagesDiv.querySelectorAll('.message-reactions').forEach(el => el.remove());
   const grouped = {};
