@@ -1725,19 +1725,22 @@ function getMessageDataFromElement(element) {
 }
 
 function openMessageActions(element, messageId) {
+  closeMessageOverlays();
   const msg = getMessageDataFromElement(element);
   msg.id = messageId;
   activeMessageForMenu = msg;
-  closeMessageOverlays();
   const own = element.classList.contains('own');
+
+  // Реакции располагаются над сообщением, действия — под ним.
+  openReactionPicker(msg, element);
+
   const sheet = document.createElement('div');
   sheet.className = 'message-action-sheet';
   const actions = [
-    ['↩', 'Ответить', () => { closeMessageActions(); setReply(msg); }],
-    ['📌', 'Закрепить', () => { closeMessageActions(); togglePinnedMessage(msg); }],
-    ['☺', 'Реакции', () => { closeMessageActions(); openReactionPicker(msg); }]
+    ['📌', 'Закрепить', () => { closeMessageOverlays(); togglePinnedMessage(msg); }],
+    ['↩', 'Ответить', () => { closeMessageOverlays(); setReply(msg); }]
   ];
-  if (own) actions.push(['🗑', 'Удалить', () => { closeMessageActions(); deleteOwnMessage(msg); }]);
+  if (own) actions.push(['🗑', 'Удалить', () => { closeMessageOverlays(); deleteOwnMessage(msg); }]);
   actions.forEach(([icon, label, action]) => {
     const button = document.createElement('button');
     button.type = 'button';
@@ -1747,13 +1750,16 @@ function openMessageActions(element, messageId) {
     sheet.appendChild(button);
   });
   const rect = element.getBoundingClientRect();
-  sheet.style.top = Math.min(window.innerHeight - 92, rect.bottom + 8) + 'px';
-  sheet.style.left = Math.max(12, Math.min(rect.left, window.innerWidth - 292)) + 'px';
+  const sheetHeight = 62;
+  const top = Math.min(window.innerHeight - sheetHeight - 10, rect.bottom + 9);
+  sheet.style.top = Math.max(10, top) + 'px';
+  sheet.style.left = Math.max(12, Math.min(rect.left, window.innerWidth - (own ? 270 : 205))) + 'px';
   document.body.appendChild(sheet);
   requestAnimationFrame(() => sheet.classList.add('visible'));
+
   const closeOnOutside = event => {
-    if (!sheet.contains(event.target)) {
-      closeMessageActions();
+    if (!sheet.contains(event.target) && !document.querySelector('.message-reaction-picker')?.contains(event.target)) {
+      closeMessageOverlays();
       document.removeEventListener('pointerdown', closeOnOutside, true);
     }
   };
@@ -1887,7 +1893,7 @@ async function loadPinnedMessage() {
 }
 
 const REACTION_CHOICES = ['❤️','👍','😂','🔥','😍','👏','😮','😢'];
-async function openReactionPicker(msg) {
+async function openReactionPicker(msg, messageElement = null) {
   const existing = document.querySelector('.message-reaction-picker');
   existing?.remove();
   const picker = document.createElement('div');
@@ -1917,9 +1923,9 @@ async function openReactionPicker(msg) {
     });
     picker.appendChild(button);
   });
-  const message = document.querySelector('[data-msg-id="' + CSS.escape(String(msg.id)) + '"]');
+  const message = messageElement || document.querySelector('[data-msg-id="' + CSS.escape(String(msg.id)) + '"]');
   const rect = message?.getBoundingClientRect();
-  picker.style.top = Math.min(window.innerHeight - 64, (rect?.bottom || 120) + 8) + 'px';
+  picker.style.top = Math.max(10, (rect?.top || 120) - 56) + 'px';
   picker.style.left = Math.max(10, Math.min(rect?.left || 10, window.innerWidth - 300)) + 'px';
   document.body.appendChild(picker);
   const dismissPicker = event => {
