@@ -865,6 +865,7 @@ function updateTitle() {
 }
 
 async function loadMessages() {
+  closeMessageOverlays();
   if (!messagesDiv) return;
 
   const requestedChatId = String(currentChatId);
