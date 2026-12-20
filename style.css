@@ -2707,3 +2707,78 @@ body.dark-theme .message-action-button { color:#f4f4f4; }
   .voice-tone-option {min-width:36px;padding:8px 4px;font-size:9px}
   .voice-recording-indicator {margin:0 4px;padding:0 7px}
 }
+
+/* Voice mode compact layout: trash, timer, tone choices, microphone at the far right. */
+#input-area:has(.voice-tone-selector:not([hidden])) {
+  display:flex;
+  flex-wrap:nowrap;
+  gap:6px;
+  padding:8px 9px;
+  overflow:hidden;
+}
+#input-area:has(.voice-tone-selector:not([hidden])) #voice-record-btn {
+  order:4;
+  flex:0 0 45px;
+  width:45px;
+  height:45px;
+  margin:0;
+  background:var(--accent);
+  box-shadow:0 0 0 4px var(--accent-light);
+  animation:none;
+}
+#input-area:has(.voice-tone-selector:not([hidden])) #voice-record-btn.is-recording {
+  background:var(--accent);
+  box-shadow:0 0 0 4px var(--accent-light);
+  animation:voiceAccentPulse 1.25s ease-in-out infinite;
+}
+#input-area:has(.voice-tone-selector:not([hidden])) .voice-cancel-btn {
+  order:1;
+  flex:0 0 39px;
+  width:39px;
+  height:39px;
+  margin:0;
+  color:var(--accent);
+  background:var(--accent-light);
+}
+#input-area:has(.voice-tone-selector:not([hidden])) .voice-recording-indicator {
+  order:2;
+  flex:1 1 40px;
+  min-width:38px;
+  width:auto;
+  margin:0;
+  padding:0 7px;
+  gap:5px;
+  overflow:hidden;
+}
+#input-area:has(.voice-tone-selector:not([hidden])) .voice-recording-dot {
+  background:var(--accent);
+  box-shadow:0 0 0 0 var(--accent-light);
+}
+#input-area:has(.voice-tone-selector:not([hidden])) .voice-tone-selector {
+  order:3;
+  flex:0 0 auto;
+  gap:1px;
+  padding:3px;
+  min-width:0;
+  max-width:142px;
+  margin:0;
+}
+#input-area:has(.voice-tone-selector:not([hidden])) .voice-tone-option {
+  min-width:0;
+  padding:8px 6px;
+  font-size:10px;
+}
+#input-area:has(.voice-tone-selector:not([hidden])) .voice-tone-option.active {
+  color:var(--accent);
+  background:var(--accent-light);
+}
+@keyframes voiceAccentPulse {
+  50% { box-shadow:0 0 0 7px var(--accent-light); }
+}
+@media(max-width:390px) {
+  #input-area:has(.voice-tone-selector:not([hidden])) { gap:5px; padding-left:7px; padding-right:7px; }
+  #input-area:has(.voice-tone-selector:not([hidden])) .voice-recording-indicator { padding:0 5px; gap:4px; }
+  #input-area:has(.voice-tone-selector:not([hidden])) .voice-recording-wave { min-width:12px; }
+  #input-area:has(.voice-tone-selector:not([hidden])) .voice-tone-selector { max-width:132px; }
+  #input-area:has(.voice-tone-selector:not([hidden])) .voice-tone-option { padding:8px 5px; font-size:9px; }
+}
