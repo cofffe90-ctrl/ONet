@@ -53,6 +53,8 @@ function applyAccent(color) {
 let pendingCustomColor = localStorage.getItem('airnet_custom_color') || '#B1DD8D';
 
 window.applyTheme = function(theme, customColor) {
+  // Save the selected theme before starting snow: the snow loop checks this value.
+  localStorage.setItem('airnet_theme', theme);
   document.body.classList.remove('dark-theme');
   if (typeof window.stopSnow === 'function') window.stopSnow();
   else document.querySelectorAll('.snowflake').forEach(el => el.remove());
@@ -73,7 +75,6 @@ window.applyTheme = function(theme, customColor) {
   }
 
   setThemeChecks(theme);
-  localStorage.setItem('airnet_theme', theme);
 };
 
 window.startSnow = function(count) {
