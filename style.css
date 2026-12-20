@@ -2506,3 +2506,50 @@ body.dark-theme .message-action-button { color:#f4f4f4; }
   min-width: 64px;
   padding: 8px 7px;
 }
+
+
+/* ONet voice messages */
+#voice-record-btn {
+  flex: 0 0 42px;
+  width: 42px;
+  height: 42px;
+  margin-left: 5px;
+  border: 0;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--accent);
+  background: var(--input-field-bg, rgba(125,125,125,.12));
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background .18s ease, color .18s ease, transform .18s ease;
+}
+#voice-record-btn svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#voice-record-btn.is-recording {
+  color: #fff;
+  background: #e34b59;
+  animation: onetVoicePulse 1.15s ease-in-out infinite;
+}
+#voice-record-btn.is-busy { opacity: .55; }
+@keyframes onetVoicePulse { 50% { box-shadow: 0 0 0 6px rgba(227,75,89,.15); } }
+.message-audio-player {
+  display: block;
+  width: min(260px, 68vw);
+  min-width: 190px;
+  height: 42px;
+  margin: 4px 0;
+  accent-color: var(--accent);
+}
+.message.audio-message { min-width: 210px; }
+@media (max-width: 380px) {
+  .message-audio-player { width: min(230px, 64vw); min-width: 160px; }
+}
