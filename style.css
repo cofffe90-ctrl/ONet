@@ -2403,3 +2403,57 @@ body.dark-theme .live-open-button { background: #303030; color: var(--accent); b
   opacity: .6;
   cursor: wait;
 }
+
+
+/* ONet message actions */
+.message-action-sheet {
+  position: fixed;
+  z-index: 12000;
+  display: flex;
+  align-items: stretch;
+  gap: 3px;
+  max-width: calc(100vw - 24px);
+  padding: 7px;
+  border: 1px solid rgba(120,120,120,.2);
+  border-radius: 17px;
+  background: rgba(248,248,250,.94);
+  box-shadow: 0 10px 34px rgba(0,0,0,.2);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  opacity: 0;
+  transform: translateY(7px) scale(.97);
+  transition: opacity .16s ease, transform .2s cubic-bezier(.2,.8,.2,1);
+}
+.message-action-sheet.visible { opacity:1; transform:translateY(0) scale(1); }
+.message-action-button {
+  display:flex; flex:1 1 0; min-width:62px; flex-direction:column; align-items:center; justify-content:center;
+  gap:5px; padding:9px 7px; border:0; border-radius:11px; background:transparent; color:#242424;
+}
+.message-action-button span { font-size:21px; line-height:1.2; }
+.message-action-button small { font-size:10px; white-space:nowrap; }
+.message-action-button:active { background:rgba(0,0,0,.08); }
+body.dark-theme .message-action-sheet { background:rgba(43,43,45,.95); border-color:rgba(255,255,255,.12); }
+body.dark-theme .message-action-button { color:#f4f4f4; }
+.message-reaction-picker {
+  position:fixed; z-index:12001; display:flex; gap:5px; padding:8px;
+  border-radius:16px; background:rgba(248,248,250,.96); box-shadow:0 8px 28px rgba(0,0,0,.2);
+  backdrop-filter:blur(18px); -webkit-backdrop-filter:blur(18px);
+}
+.message-reaction-picker button { border:0; background:transparent; font-size:24px; padding:5px; border-radius:9px; }
+.message-reaction-picker button:active { background:rgba(0,0,0,.08); }
+.message-reactions { display:flex; flex-wrap:wrap; gap:5px; margin-top:7px; }
+.message-reactions span { padding:3px 8px; border-radius:12px; background:rgba(125,125,125,.16); font-size:12px; }
+.pinned-message-bar {
+  position:relative; z-index:4; display:flex; align-items:center; gap:10px; width:calc(100% - 24px);
+  min-height:48px; margin:8px 12px 3px; padding:8px 12px; border:1px solid rgba(130,130,130,.18);
+  border-radius:14px; background:rgba(130,130,130,.16); color:var(--text); text-align:left;
+  backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px); box-shadow:0 3px 12px rgba(0,0,0,.07);
+}
+.pinned-mark { flex:0 0 auto; font-size:17px; }
+.pinned-copy { display:flex; min-width:0; flex:1; flex-direction:column; gap:2px; }
+.pinned-copy strong { font-size:11px; color:var(--accent); }
+.pinned-copy small { overflow:hidden; font-size:12px; white-space:nowrap; text-overflow:ellipsis; }
+.pinned-arrow { font-size:18px; opacity:.65; }
+.pinned-message-highlight { animation:pinnedPulse 1.2s ease; }
+@keyframes pinnedPulse { 0%,100% { box-shadow:none; } 35% { box-shadow:0 0 0 4px var(--accent-light),0 0 18px var(--accent); } }
+.message-deleting { opacity:0; transform:scale(.94); transition:opacity .18s ease,transform .18s ease; }
