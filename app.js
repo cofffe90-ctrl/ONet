@@ -1727,7 +1727,7 @@ function openMessageActions(element, messageId) {
   const msg = getMessageDataFromElement(element);
   msg.id = messageId;
   activeMessageForMenu = msg;
-  document.querySelector('.message-action-sheet')?.remove();
+  closeMessageOverlays();
   const own = element.classList.contains('own');
   const sheet = document.createElement('div');
   sheet.className = 'message-action-sheet';
@@ -1764,6 +1764,18 @@ function closeMessageActions() {
   activeMessageForMenu = null;
 }
 
+function closeMessageOverlays() {
+  closeMessageActions();
+  document.querySelector('.message-reaction-picker')?.remove();
+}
+
+// Любое прокручивание или уход из чата закрывает меню и выбор реакций.
+window.addEventListener('scroll', closeMessageOverlays, true);
+window.addEventListener('resize', closeMessageOverlays);
+document.addEventListener('visibilitychange', () => { if (document.hidden) closeMessageOverlays(); });
+window.addEventListener('pagehide', closeMessageOverlays);
+
+
 function setReply(msg) {
   replyTo = msg;
   const box = document.getElementById('reply-box');
@@ -1794,7 +1806,7 @@ async function deleteOwnMessage(msg) {
   const element = document.querySelector('[data-msg-id="' + CSS.escape(String(msg.id)) + '"]');
   if (!element?.classList.contains('own')) return;
   try {
-    const { error } = await db.from('messages').delete().eq('id', msg.id).eq('sender_id', myProfile.id);
+    const { error } = await db.from('messages').delete().eq('id', msg.id);
     if (error) throw error;
     element.classList.add('message-deleting');
     window.setTimeout(() => {
@@ -1804,7 +1816,7 @@ async function deleteOwnMessage(msg) {
     }, 190);
   } catch (error) {
     console.error('Удаление сообщения:', error);
-    showOnetToast('Не удалось удалить', error.message || 'Попробуй ещё раз.');
+    showOnetToast('Не удалось удалить', error.message || 'Проверьте права удаления в Supabase.');
   }
 }
 
@@ -1833,7 +1845,7 @@ async function togglePinnedMessage(msg) {
     renderPinnedMessage(msg);
   } catch (error) {
     console.error('Закрепление сообщения:', error);
-    showOnetToast('Не удалось закрепить', 'Проверь, что SQL для закреплений выполнен в Supabase.');
+    showOnetToast('Не удалось закрепить', error.message || 'Проверьте права доступа в Supabase.');
   }
 }
 
@@ -1899,7 +1911,7 @@ async function openReactionPicker(msg) {
         await loadMessageReactions();
       } catch (error) {
         console.error('Реакция:', error);
-        showOnetToast('Не удалось поставить реакцию', 'Проверь, что SQL для реакций выполнен в Supabase.');
+        showOnetToast('Не удалось поставить реакцию', error.message || 'Проверьте права доступа в Supabase.');
       }
     });
     picker.appendChild(button);
@@ -1909,6 +1921,13 @@ async function openReactionPicker(msg) {
   picker.style.top = Math.min(window.innerHeight - 64, (rect?.bottom || 120) + 8) + 'px';
   picker.style.left = Math.max(10, Math.min(rect?.left || 10, window.innerWidth - 300)) + 'px';
   document.body.appendChild(picker);
+  const dismissPicker = event => {
+    if (!picker.contains(event.target)) {
+      picker.remove();
+      document.removeEventListener('pointerdown', dismissPicker, true);
+    }
+  };
+  window.setTimeout(() => document.addEventListener('pointerdown', dismissPicker, true), 0);
 }
 
 async function loadMessageReactions() {
