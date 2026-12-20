@@ -2664,3 +2664,46 @@ body.dark-theme .message-action-button { color:#f4f4f4; }
   .voice-recording-label { display: none; }
   .onet-voice-player { width: min(225px, 68vw); }
 }
+
+/* Animated voice-recording composer */
+#input-area { position: relative; }
+#attach-btn, #send-btn, #voice-record-btn, #voice-cancel-btn, .voice-recording-indicator, .voice-tone-selector {
+  transition: opacity .22s ease, transform .28s cubic-bezier(.2,.8,.2,1), width .28s ease, margin .28s ease;
+}
+#attach-btn.voice-ui-hidden, #send-btn.voice-ui-hidden {
+  opacity:0; transform:scale(.65); width:0; min-width:0; margin:0; padding-left:0; padding-right:0;
+  pointer-events:none; overflow:hidden;
+}
+#voice-record-btn { order:1; }
+.voice-cancel-btn {
+  order:2; flex:0 0 40px; width:40px; height:40px; margin:0 0 0 7px; padding:0;
+  display:grid; place-items:center; border:0; border-radius:50%; color:#e34b59;
+  background:rgba(227,75,89,.12); cursor:pointer; animation:voiceControlIn .24s ease both;
+}
+.voice-cancel-btn[hidden], .voice-tone-selector[hidden] { display:none; }
+.voice-cancel-btn svg { width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+.voice-recording-indicator { order:3; flex:1 1 50px; min-width:30px; margin:0 7px; }
+.voice-tone-selector {
+  order:4; flex:0 0 auto; display:flex; align-items:center; gap:3px; padding:4px;
+  border:1px solid var(--border); border-radius:24px; background:var(--input-field-bg);
+  animation:voiceControlIn .24s ease both;
+}
+.voice-tone-option {
+  min-width:43px; padding:8px 7px; border:0; border-radius:18px; color:var(--text-light);
+  background:transparent; font-size:10px; font-weight:600; white-space:nowrap; cursor:pointer;
+}
+.voice-tone-option.active { color:#fff; background:var(--accent); }
+.voice-tone-notice {
+  position:absolute; left:50%; bottom:calc(100% + 8px); z-index:20; max-width:calc(100vw - 32px);
+  padding:8px 13px; border:1px solid var(--border); border-radius:18px; color:var(--text);
+  background:var(--input-field-bg); box-shadow:0 5px 20px rgba(0,0,0,.12); font-size:12px;
+  white-space:nowrap; opacity:0; pointer-events:none; transform:translate(-50%,6px);
+  transition:opacity .2s ease,transform .2s ease;
+}
+.voice-tone-notice.show { opacity:1; transform:translate(-50%,0); }
+@keyframes voiceControlIn { from {opacity:0;transform:scale(.82) translateX(8px)} to {opacity:1;transform:scale(1) translateX(0)} }
+@media(max-width:390px) {
+  .voice-tone-selector {gap:1px;padding:3px}
+  .voice-tone-option {min-width:36px;padding:8px 4px;font-size:9px}
+  .voice-recording-indicator {margin:0 4px;padding:0 7px}
+}
