@@ -1361,12 +1361,52 @@ function addMessageToScreen(msg, isNew = false) {
 
       loadPrivateChatPhoto(image, photoPath);
     } else if (audioPath) {
+      const player = document.createElement('div');
+      player.className = 'onet-voice-player';
+      player.innerHTML = '<button class="voice-play-button" type="button" aria-label="Воспроизвести"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10-6.5z"></path></svg></button><div class="voice-player-main"><div class="voice-player-wave" aria-hidden="true">' +
+        Array.from({length: 30}, (_, i) => '<i style="--bar:' + ((i * 7) % 9 + 3) + '"></i>').join('') +
+        '</div><div class="voice-player-meta"><span class="voice-player-current">0:00</span><span class="voice-player-duration">Голосовое</span></div></div>';
       const audio = document.createElement('audio');
-      audio.className = 'message-audio-player';
-      audio.controls = true;
-      audio.preload = 'none';
+      audio.preload = 'metadata';
       audio.setAttribute('playsinline', '');
-      msgElement.appendChild(audio);
+      player.appendChild(audio);
+      const play = player.querySelector('.voice-play-button');
+      const current = player.querySelector('.voice-player-current');
+      const duration = player.querySelector('.voice-player-duration');
+      const bars = [...player.querySelectorAll('.voice-player-wave i')];
+      play.addEventListener('click', async () => {
+        if (audio.paused) {
+          try {
+            document.querySelectorAll('.onet-voice-player audio').forEach(other => {
+              if (other !== audio) other.pause();
+            });
+            await audio.play();
+          } catch (error) { console.warn('Воспроизведение голосового:', error); }
+        } else audio.pause();
+      });
+      audio.addEventListener('loadedmetadata', () => { duration.textContent = onetVoiceFormatTime(audio.duration); });
+      audio.addEventListener('timeupdate', () => {
+        current.textContent = onetVoiceFormatTime(audio.currentTime);
+        const progress = audio.duration ? audio.currentTime / audio.duration : 0;
+        bars.forEach((bar, i) => bar.classList.toggle('played', i / bars.length <= progress));
+      });
+      audio.addEventListener('play', () => {
+        play.classList.add('is-playing');
+        play.setAttribute('aria-label', 'Пауза');
+        play.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h4v14H7zM14 5h4v14h-4z"></path></svg>';
+      });
+      audio.addEventListener('pause', () => {
+        play.classList.remove('is-playing');
+        play.setAttribute('aria-label', 'Воспроизвести');
+        play.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10-6.5z"></path></svg>';
+      });
+      audio.addEventListener('ended', () => { audio.currentTime = 0; });
+      player.querySelector('.voice-player-wave').addEventListener('click', event => {
+        if (!audio.duration) return;
+        const rect = event.currentTarget.getBoundingClientRect();
+        audio.currentTime = Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width)) * audio.duration;
+      });
+      msgElement.appendChild(player);
       loadVoiceAudio(audio, audioPath);
     } else {
       const textContent = document.createElement('div');
@@ -1420,14 +1460,48 @@ function onetVoiceMimeType() {
   return choices.find(type => window.MediaRecorder && MediaRecorder.isTypeSupported(type)) || '';
 }
 
+let onetVoiceTimer = null;
+
+function onetVoiceFormatTime(seconds) {
+  const value = Math.max(0, Math.floor(Number(seconds) || 0));
+  return `${Math.floor(value / 60)}:${String(value % 60).padStart(2, '0')}`;
+}
+
 function onetVoiceSetButton(recording, busy = false) {
   const button = document.getElementById('voice-record-btn');
+  const input = document.getElementById('message-input');
+  const area = document.getElementById('input-area');
   if (!button) return;
   button.classList.toggle('is-recording', recording);
   button.classList.toggle('is-busy', busy);
   button.disabled = busy;
-  button.setAttribute('aria-label', recording ? 'Остановить запись' : 'Записать голосовое');
+  button.setAttribute('aria-label', recording ? 'Остановить запись и отправить' : 'Записать голосовое');
   button.title = recording ? 'Остановить запись и отправить' : 'Записать голосовое';
+
+  let indicator = document.getElementById('voice-recording-indicator');
+  if (recording && area && input) {
+    if (!indicator) {
+      indicator = document.createElement('div');
+      indicator.id = 'voice-recording-indicator';
+      indicator.className = 'voice-recording-indicator';
+      indicator.innerHTML = '<span class="voice-recording-dot"></span><span class="voice-recording-time">0:00</span><span class="voice-recording-wave" aria-hidden="true">' +
+        Array.from({length: 18}, (_, i) => '<i style="--bar:' + (i % 5 + 2) + '"></i>').join('') +
+        '</span><span class="voice-recording-label">Запись голосового</span>';
+      area.insertBefore(indicator, input);
+    }
+    input.hidden = true;
+    indicator.hidden = false;
+    const time = indicator.querySelector('.voice-recording-time');
+    const update = () => { if (time) time.textContent = onetVoiceFormatTime((Date.now() - onetVoiceStartedAt) / 1000); };
+    update();
+    clearInterval(onetVoiceTimer);
+    onetVoiceTimer = setInterval(update, 250);
+  } else {
+    clearInterval(onetVoiceTimer);
+    onetVoiceTimer = null;
+    if (indicator) indicator.remove();
+    if (input) input.hidden = false;
+  }
 }
 
 async function onetVoiceToggleRecording() {
@@ -1467,7 +1541,6 @@ async function onetVoiceToggleRecording() {
     });
     onetVoiceRecorder.start(250);
     onetVoiceSetButton(true);
-    showOnetToast('Идёт запись', 'Нажми на микрофон ещё раз, чтобы остановить и отправить.');
   } catch (error) {
     console.error('Запись голосового:', error);
     onetVoiceStream?.getTracks().forEach(track => track.stop());
