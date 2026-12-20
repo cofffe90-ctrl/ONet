@@ -1477,10 +1477,10 @@ function onetVoiceShowToneNotice(tone) {
     notice = document.createElement('div');
     notice.id = 'voice-tone-notice';
     notice.className = 'voice-tone-notice';
-    document.getElementById('input-area')?.appendChild(notice);
+    document.body.appendChild(notice);
   }
   if (!notice) return;
-  notice.textContent = 'Теперь тон вашего сообщения — ' + (labels[tone] || labels.normal) + '.';
+  notice.textContent = 'Тон голоса теперь ' + (labels[tone] || 'обычный') + '.';
   notice.classList.remove('show'); void notice.offsetWidth; notice.classList.add('show');
   clearTimeout(onetVoiceToneToastTimer);
   onetVoiceToneToastTimer = setTimeout(() => notice.classList.remove('show'), 2200);
