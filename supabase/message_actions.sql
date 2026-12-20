@@ -38,3 +38,9 @@ drop policy if exists "ONet users can delete own messages" on public.messages;
 create policy "ONet users can delete own messages" on public.messages
   for delete to authenticated
   using (sender_id = (select p.short_id from public.profiles p where p.user_id = auth.uid() limit 1));
+
+-- ONet: явные права для авторизованных пользователей (RLS-политики выше продолжают ограничивать строки).
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on table public.onet_chat_pins to authenticated;
+grant select, insert, update, delete on table public.onet_message_reactions to authenticated;
+grant delete on table public.messages to authenticated;
