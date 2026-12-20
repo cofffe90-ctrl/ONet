@@ -1925,9 +1925,14 @@ async function openReactionPicker(msg, messageElement = null) {
   });
   const message = messageElement || document.querySelector('[data-msg-id="' + CSS.escape(String(msg.id)) + '"]');
   const rect = message?.getBoundingClientRect();
-  picker.style.top = Math.max(10, (rect?.top || 120) - 56) + 'px';
-  picker.style.left = Math.max(10, Math.min(rect?.left || 10, window.innerWidth - 300)) + 'px';
+  picker.style.top = Math.max(8, (rect?.top || 120) - 58) + 'px';
+  // Сначала добавляем панель, затем измеряем её фактическую ширину:
+  // это не даёт реакциям вылезать за правый край на узких экранах iPhone.
   document.body.appendChild(picker);
+  const pickerWidth = picker.getBoundingClientRect().width;
+  const maxLeft = Math.max(8, window.innerWidth - pickerWidth - 8);
+  const anchorLeft = rect ? rect.left + (rect.width - pickerWidth) / 2 : 8;
+  picker.style.left = Math.max(8, Math.min(anchorLeft, maxLeft)) + 'px';
   const dismissPicker = event => {
     if (!picker.contains(event.target)) {
       picker.remove();
