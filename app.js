@@ -97,8 +97,9 @@ window.startSnow = function(count) {
     const verticalSlot = (i * 13) % total;
     const phase = (verticalSlot + Math.random() * 0.55) / total;
 
+    flake.style.setProperty('--flake-opacity', flake.style.opacity);
     flake.style.animationDuration = `${duration}s`;
-    flake.style.animationDelay = `${-(phase * duration)}s`;
+    flake.style.animationDelay = `${phase * duration}s`;
 
     document.body.appendChild(flake);
   }
@@ -912,6 +913,7 @@ async function loadMessages() {
     if (!allMessages.length) {
       messagesDiv.innerHTML = '<div class="chat-empty-state">Пока здесь нет сообщений</div>';
     }
+    await Promise.all([loadPinnedMessage(), loadMessageReactions()]);
   } catch (error) {
     console.error('loadMessages:', error);
     if (requestId === chatLoadSequence && requestedChatId === String(currentChatId)) {
@@ -1297,6 +1299,7 @@ function addMessageToScreen(msg, isNew = false) {
     msgElement.addEventListener('touchmove', handleTouchMove, { passive: true });
     msgElement.addEventListener('touchend', handleTouchEnd, { passive: true });
     msgElement.addEventListener('touchcancel', handleTouchEnd, { passive: true });
+    msgElement.addEventListener('contextmenu', event => { event.preventDefault(); openMessageActions(msgElement, msg.id); });
     msgElement.addEventListener('dblclick', () => setReply(msg));
 
     const swipeIndicator = document.createElement('span');
@@ -1399,6 +1402,7 @@ async function sendMessage() {
       messageCount++;
       updateTitle();
       addMessageToScreen(data);
+      loadMessageReactions();
 
       if (data.id > lastMessageId) lastMessageId = data.id;
 
@@ -1604,21 +1608,40 @@ let touchStartX = 0;
 let touchStartY = 0;
 let currentSwipeElement = null;
 let swipeMoved = false;
+let longPressTimer = null;
+let longPressTriggered = false;
+let activeMessageForMenu = null;
+let pinnedMessageId = null;
+const messageReactionCache = new Map();
+
+function clearLongPressTimer() {
+  if (longPressTimer) window.clearTimeout(longPressTimer);
+  longPressTimer = null;
+}
 
 function handleTouchStart(e) {
   const touch = e.touches?.[0] || e.changedTouches?.[0];
   if (!touch) return;
   const message = e.target.closest('.message:not(.system)');
   if (!message) return;
+  clearLongPressTimer();
+  longPressTriggered = false;
   touchStartX = touch.clientX;
   touchStartY = touch.clientY;
   currentSwipeElement = message;
   swipeMoved = false;
   message.classList.remove('reply-returning', 'reply-swipe-left', 'reply-swipe-right');
-  message.classList.add('reply-swiping');
+  message.style.animation = 'none';
   message.style.transition = 'none';
   message.style.transform = 'translate3d(0,0,0)';
   message.style.setProperty('--reply-progress', '0');
+  const messageId = message.dataset.msgId;
+  longPressTimer = window.setTimeout(() => {
+    longPressTriggered = true;
+    swipeMoved = false;
+    currentSwipeElement = null;
+    openMessageActions(message, messageId);
+  }, 520);
 }
 
 function handleTouchMove(e) {
@@ -1627,20 +1650,24 @@ function handleTouchMove(e) {
   if (!touch) return;
   const deltaX = touch.clientX - touchStartX;
   const deltaY = touch.clientY - touchStartY;
+  if (Math.abs(deltaX) > 9 || Math.abs(deltaY) > 9) clearLongPressTimer();
   if (!swipeMoved && Math.abs(deltaY) > 8 && Math.abs(deltaY) > Math.abs(deltaX)) {
-    currentSwipeElement.classList.remove('reply-swiping', 'reply-swipe-left', 'reply-swipe-right');
-    currentSwipeElement.style.transition = '';
-    currentSwipeElement.style.transform = '';
-    currentSwipeElement.style.removeProperty('--reply-progress');
+    const element = currentSwipeElement;
+    element.classList.remove('reply-swiping', 'reply-swipe-left', 'reply-swipe-right');
+    element.style.transition = '';
+    element.style.transform = '';
+    element.style.animation = '';
+    element.style.removeProperty('--reply-progress');
     currentSwipeElement = null;
     return;
   }
   if (Math.abs(deltaX) > 6 && Math.abs(deltaX) > Math.abs(deltaY)) {
     swipeMoved = true;
     const movingRight = deltaX > 0;
+    currentSwipeElement.classList.add('reply-swiping');
     currentSwipeElement.classList.toggle('reply-swipe-right', movingRight);
     currentSwipeElement.classList.toggle('reply-swipe-left', !movingRight);
-    const distance = Math.sign(deltaX) * Math.min(76, Math.abs(deltaX));
+    const distance = Math.sign(deltaX) * Math.min(82, Math.abs(deltaX));
     const progress = Math.min(1, Math.abs(distance) / 58);
     currentSwipeElement.style.transform = 'translate3d(' + distance + 'px,0,0)';
     currentSwipeElement.style.setProperty('--reply-progress', progress.toFixed(2));
@@ -1651,6 +1678,7 @@ function finishReplySwipe(element, shouldReply) {
   if (!element) return;
   element.classList.remove('reply-swiping', 'reply-swipe-left', 'reply-swipe-right');
   element.classList.add('reply-returning');
+  element.style.animation = 'none';
   element.style.transition = 'transform .34s cubic-bezier(.2,.8,.2,1)';
   element.style.transform = 'translate3d(0,0,0)';
   element.style.setProperty('--reply-progress', '0');
@@ -1658,6 +1686,7 @@ function finishReplySwipe(element, shouldReply) {
     element.classList.remove('reply-returning');
     element.style.transition = '';
     element.style.transform = '';
+    element.style.animation = '';
     element.style.removeProperty('--reply-progress');
   }, 360);
   if (shouldReply) {
@@ -1667,6 +1696,7 @@ function finishReplySwipe(element, shouldReply) {
 }
 
 function handleTouchEnd(e) {
+  clearLongPressTimer();
   if (!currentSwipeElement) return;
   const touch = e.changedTouches?.[0];
   const endX = touch ? touch.clientX : touchStartX;
@@ -1674,13 +1704,9 @@ function handleTouchEnd(e) {
   const messageElement = currentSwipeElement;
   const shouldReply = swipeMoved && Math.abs(deltaX) >= 46;
   if (shouldReply) {
-    const senderEl = messageElement.querySelector('.sender');
-    const sender = senderEl ? senderEl.textContent : 'Пользователь';
-    const photo = messageElement.querySelector('.message-photo');
-    const text = messageElement.querySelector('.message-text');
-    const content = photo ? ONET_IMAGE_PREFIX : (text?.textContent || '');
+    const msg = getMessageDataFromElement(messageElement);
     finishReplySwipe(messageElement, true);
-    setReply({ username: sender, content: content });
+    setReply(msg);
   } else {
     finishReplySwipe(messageElement, false);
   }
@@ -1690,13 +1716,59 @@ function handleTouchEnd(e) {
   swipeMoved = false;
 }
 
+function getMessageDataFromElement(element) {
+  const sender = element.querySelector('.sender')?.textContent || 'Пользователь';
+  const photo = element.querySelector('.message-photo');
+  const text = element.querySelector('.message-text');
+  return { id: element.dataset.msgId, username: sender, content: photo ? ONET_IMAGE_PREFIX : (text?.textContent || '') };
+}
+
+function openMessageActions(element, messageId) {
+  const msg = getMessageDataFromElement(element);
+  msg.id = messageId;
+  activeMessageForMenu = msg;
+  document.querySelector('.message-action-sheet')?.remove();
+  const own = element.classList.contains('own');
+  const sheet = document.createElement('div');
+  sheet.className = 'message-action-sheet';
+  const actions = [
+    ['↩', 'Ответить', () => { closeMessageActions(); setReply(msg); }],
+    ['📌', 'Закрепить', () => { closeMessageActions(); togglePinnedMessage(msg); }],
+    ['☺', 'Реакции', () => { closeMessageActions(); openReactionPicker(msg); }]
+  ];
+  if (own) actions.push(['🗑', 'Удалить', () => { closeMessageActions(); deleteOwnMessage(msg); }]);
+  actions.forEach(([icon, label, action]) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'message-action-button';
+    button.innerHTML = '<span>' + icon + '</span><small>' + label + '</small>';
+    button.addEventListener('click', action);
+    sheet.appendChild(button);
+  });
+  const rect = element.getBoundingClientRect();
+  sheet.style.top = Math.min(window.innerHeight - 92, rect.bottom + 8) + 'px';
+  sheet.style.left = Math.max(12, Math.min(rect.left, window.innerWidth - 292)) + 'px';
+  document.body.appendChild(sheet);
+  requestAnimationFrame(() => sheet.classList.add('visible'));
+  const closeOnOutside = event => {
+    if (!sheet.contains(event.target)) {
+      closeMessageActions();
+      document.removeEventListener('pointerdown', closeOnOutside, true);
+    }
+  };
+  window.setTimeout(() => document.addEventListener('pointerdown', closeOnOutside, true), 0);
+}
+
+function closeMessageActions() {
+  document.querySelector('.message-action-sheet')?.remove();
+  activeMessageForMenu = null;
+}
+
 function setReply(msg) {
   replyTo = msg;
-
   const box = document.getElementById('reply-box');
   const nameEl = document.getElementById('reply-name');
   const textEl = document.getElementById('reply-text');
-
   if (box) {
     box.style.display = 'flex';
     box.classList.remove('reply-box-enter');
@@ -1705,19 +1777,159 @@ function setReply(msg) {
   }
   if (nameEl) nameEl.innerText = msg.username;
   if (textEl) textEl.innerText = isPhotoMessage(msg.content) ? 'Фото' : msg.content;
-
   if (messageInput) messageInput.focus();
 }
 
 window.cancelReply = function() {
   replyTo = null;
-
   const box = document.getElementById('reply-box');
   if (box) {
     box.classList.remove('reply-box-enter');
     box.style.display = 'none';
   }
 };
+
+async function deleteOwnMessage(msg) {
+  if (!msg?.id) return;
+  const element = document.querySelector('[data-msg-id="' + CSS.escape(String(msg.id)) + '"]');
+  if (!element?.classList.contains('own')) return;
+  try {
+    const { error } = await db.from('messages').delete().eq('id', msg.id).eq('sender_id', myProfile.id);
+    if (error) throw error;
+    element.classList.add('message-deleting');
+    window.setTimeout(() => {
+      element.remove();
+      messageCount = Math.max(0, messageCount - 1);
+      updateTitle();
+    }, 190);
+  } catch (error) {
+    console.error('Удаление сообщения:', error);
+    showOnetToast('Не удалось удалить', error.message || 'Попробуй ещё раз.');
+  }
+}
+
+function currentChatScope() {
+  return currentChatId === 'global' ? 'global' : String(currentChatId);
+}
+
+async function togglePinnedMessage(msg) {
+  if (!msg?.id) return;
+  const scope = currentChatScope();
+  try {
+    if (String(pinnedMessageId) === String(msg.id)) {
+      const { error } = await db.from('onet_chat_pins').delete().eq('scope_key', scope);
+      if (error) throw error;
+      pinnedMessageId = null;
+      renderPinnedMessage(null);
+      return;
+    }
+    const { error } = await db.from('onet_chat_pins').upsert({
+      scope_key: scope, message_id: String(msg.id), username: msg.username,
+      content_preview: isPhotoMessage(msg.content) ? 'Фото' : String(msg.content || '').slice(0, 180),
+      pinned_by: myProfile.id
+    }, { onConflict: 'scope_key' });
+    if (error) throw error;
+    pinnedMessageId = String(msg.id);
+    renderPinnedMessage(msg);
+  } catch (error) {
+    console.error('Закрепление сообщения:', error);
+    showOnetToast('Не удалось закрепить', 'Проверь, что SQL для закреплений выполнен в Supabase.');
+  }
+}
+
+function renderPinnedMessage(msg) {
+  let bar = document.getElementById('pinned-message-bar');
+  if (!msg) {
+    bar?.remove();
+    return;
+  }
+  if (!bar) {
+    bar = document.createElement('button');
+    bar.type = 'button';
+    bar.id = 'pinned-message-bar';
+    bar.className = 'pinned-message-bar';
+    const header = document.querySelector('.chat-header');
+    header?.insertAdjacentElement('afterend', bar);
+  }
+  bar.innerHTML = '<span class="pinned-mark">📌</span><span class="pinned-copy"><strong>Закреплённое сообщение</strong><small></small></span><span class="pinned-arrow">⌄</span>';
+  bar.querySelector('small').textContent = (msg.username || 'Пользователь') + ': ' + (isPhotoMessage(msg.content) ? 'Фото' : String(msg.content || '')).slice(0, 100);
+  bar.onclick = () => {
+    const target = document.querySelector('[data-msg-id="' + CSS.escape(String(msg.id)) + '"]');
+    target?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    target?.classList.add('pinned-message-highlight');
+    window.setTimeout(() => target?.classList.remove('pinned-message-highlight'), 1300);
+  };
+}
+
+async function loadPinnedMessage() {
+  const { data, error } = await db.from('onet_chat_pins').select('*').eq('scope_key', currentChatScope()).maybeSingle();
+  if (error) {
+    console.warn('Закреплённое сообщение:', error.message);
+    renderPinnedMessage(null);
+    return;
+  }
+  pinnedMessageId = data?.message_id ? String(data.message_id) : null;
+  if (!data) { renderPinnedMessage(null); return; }
+  renderPinnedMessage({ id: data.message_id, username: data.username, content: data.content_preview });
+}
+
+const REACTION_CHOICES = ['❤️','👍','😂','🔥','😍','👏','😮','😢'];
+async function openReactionPicker(msg) {
+  const existing = document.querySelector('.message-reaction-picker');
+  existing?.remove();
+  const picker = document.createElement('div');
+  picker.className = 'message-reaction-picker';
+  REACTION_CHOICES.forEach(emoji => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = emoji;
+    button.addEventListener('click', async () => {
+      picker.remove();
+      try {
+        const { data: user } = await db.auth.getUser();
+        const authUserId = user?.user?.id;
+        if (!authUserId) throw new Error('Войди в ONet заново.');
+        const { data: profile } = await db.from('profiles').select('short_id').eq('user_id', authUserId).maybeSingle();
+        if (!profile?.short_id) throw new Error('Не найден ID профиля.');
+        const { data: old } = await db.from('onet_message_reactions').select('emoji').eq('message_id', String(msg.id)).eq('user_short_id', String(profile.short_id)).maybeSingle();
+        const result = old?.emoji === emoji
+          ? await db.from('onet_message_reactions').delete().eq('message_id', String(msg.id)).eq('user_short_id', String(profile.short_id))
+          : await db.from('onet_message_reactions').upsert({ message_id: String(msg.id), user_short_id: String(profile.short_id), emoji }, { onConflict: 'message_id,user_short_id' });
+        if (result.error) throw result.error;
+        await loadMessageReactions();
+      } catch (error) {
+        console.error('Реакция:', error);
+        showOnetToast('Не удалось поставить реакцию', 'Проверь, что SQL для реакций выполнен в Supabase.');
+      }
+    });
+    picker.appendChild(button);
+  });
+  const message = document.querySelector('[data-msg-id="' + CSS.escape(String(msg.id)) + '"]');
+  const rect = message?.getBoundingClientRect();
+  picker.style.top = Math.min(window.innerHeight - 64, (rect?.bottom || 120) + 8) + 'px';
+  picker.style.left = Math.max(10, Math.min(rect?.left || 10, window.innerWidth - 300)) + 'px';
+  document.body.appendChild(picker);
+}
+
+async function loadMessageReactions() {
+  const { data, error } = await db.from('onet_message_reactions').select('message_id,emoji').in('message_id', Array.from(messagesDiv.querySelectorAll('[data-msg-id]')).map(el => String(el.dataset.msgId)));
+  if (error) { console.warn('Загрузка реакций:', error.message); return; }
+  messagesDiv.querySelectorAll('.message-reactions').forEach(el => el.remove());
+  const grouped = {};
+  (data || []).forEach(item => { grouped[item.message_id] = grouped[item.message_id] || {}; grouped[item.message_id][item.emoji] = (grouped[item.message_id][item.emoji] || 0) + 1; });
+  Object.entries(grouped).forEach(([id, emojis]) => {
+    const message = messagesDiv.querySelector('[data-msg-id="' + CSS.escape(id) + '"]');
+    if (!message) return;
+    const row = document.createElement('div');
+    row.className = 'message-reactions';
+    Object.entries(emojis).forEach(([emoji, count]) => {
+      const chip = document.createElement('span');
+      chip.textContent = emoji + ' ' + count;
+      row.appendChild(chip);
+    });
+    message.appendChild(row);
+  });
+}
 
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden) document.title = 'ONet';
