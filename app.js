@@ -843,6 +843,7 @@ const photoExchangeInput = document.getElementById('photo-exchange-input');
 const chatTitleCount = document.getElementById('chat-title-count');
 const ONET_IMAGE_PREFIX = 'ONET_IMAGE:';
 const ONET_PHOTO_EXCHANGE_PREFIX = 'ONET_PHOTO_EXCHANGE:';
+const ONET_AUDIO_PREFIX = 'ONET_AUDIO:';
 
 let replyTo = null;
 let messageCount = 0;
@@ -947,6 +948,29 @@ function getPhotoPath(content) {
   }
 
   return path;
+}
+
+
+function getAudioPath(content) {
+  if (typeof content !== 'string' || !content.startsWith(ONET_AUDIO_PREFIX)) return null;
+  const path = content.slice(ONET_AUDIO_PREFIX.length);
+  const parts = path.split('/');
+  if (parts.length !== 3 || !/^[a-z0-9_-]+$/i.test(parts[0]) ||
+      !/^[a-f0-9-]{36}$/i.test(parts[1]) || !/^[a-z0-9._-]+$/i.test(parts[2])) return null;
+  return path;
+}
+
+async function loadVoiceAudio(audioElement, filePath) {
+  try {
+    const { data, error } = await db.storage.from('chat-voice').createSignedUrl(filePath, 86400);
+    if (error || !data?.signedUrl) throw error || new Error('Не удалось открыть голосовое.');
+    audioElement.src = data.signedUrl;
+    audioElement.load();
+  } catch (error) {
+    console.warn('Загрузка голосового:', error);
+    audioElement.controls = false;
+    audioElement.insertAdjacentText('afterend', 'Не удалось загрузить голосовое');
+  }
 }
 
 
@@ -1287,10 +1311,12 @@ function addMessageToScreen(msg, isNew = false) {
     msgElement.textContent = msg.content || '';
   } else {
     const photoPath = getPhotoPath(msg.content);
+    const audioPath = getAudioPath(msg.content);
 
     msgElement.classList.add('message');
 
     if (photoPath) msgElement.classList.add('photo-message');
+    if (audioPath) msgElement.classList.add('audio-message');
 
     if (String(msg.sender_id) === String(myProfile?.id) || msg.username === myProfile?.name) {
       msgElement.classList.add('own');
@@ -1334,6 +1360,14 @@ function addMessageToScreen(msg, isNew = false) {
       msgElement.appendChild(image);
 
       loadPrivateChatPhoto(image, photoPath);
+    } else if (audioPath) {
+      const audio = document.createElement('audio');
+      audio.className = 'message-audio-player';
+      audio.controls = true;
+      audio.preload = 'none';
+      audio.setAttribute('playsinline', '');
+      msgElement.appendChild(audio);
+      loadVoiceAudio(audio, audioPath);
     } else {
       const textContent = document.createElement('div');
       textContent.className = 'message-text';
@@ -1375,6 +1409,117 @@ function formatReplyPreview(target) {
   const content = isPhotoMessage(rawContent) ? 'Фото' : rawContent.replace(/\s+/g, ' ').trim();
   return username + ': ' + content.substring(0, 20) + (content.length > 20 ? '...' : '');
 }
+let onetVoiceRecorder = null;
+let onetVoiceStream = null;
+let onetVoiceChunks = [];
+let onetVoiceStartedAt = 0;
+let onetVoiceBusy = false;
+
+function onetVoiceMimeType() {
+  const choices = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus'];
+  return choices.find(type => window.MediaRecorder && MediaRecorder.isTypeSupported(type)) || '';
+}
+
+function onetVoiceSetButton(recording, busy = false) {
+  const button = document.getElementById('voice-record-btn');
+  if (!button) return;
+  button.classList.toggle('is-recording', recording);
+  button.classList.toggle('is-busy', busy);
+  button.disabled = busy;
+  button.setAttribute('aria-label', recording ? 'Остановить запись' : 'Записать голосовое');
+  button.title = recording ? 'Остановить запись и отправить' : 'Записать голосовое';
+}
+
+async function onetVoiceToggleRecording() {
+  if (onetVoiceBusy) return;
+  if (onetVoiceRecorder && onetVoiceRecorder.state === 'recording') {
+    onetVoiceRecorder.stop();
+    return;
+  }
+  if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) {
+    alert('Запись голосовых не поддерживается этим браузером. Обнови Safari или Chrome.');
+    return;
+  }
+  try {
+    onetVoiceStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    const mimeType = onetVoiceMimeType();
+    onetVoiceChunks = [];
+    onetVoiceRecorder = new MediaRecorder(onetVoiceStream, mimeType ? { mimeType } : undefined);
+    onetVoiceStartedAt = Date.now();
+    onetVoiceRecorder.addEventListener('dataavailable', event => {
+      if (event.data?.size) onetVoiceChunks.push(event.data);
+    });
+    onetVoiceRecorder.addEventListener('stop', async () => {
+      const recorder = onetVoiceRecorder;
+      onetVoiceRecorder = null;
+      onetVoiceStream?.getTracks().forEach(track => track.stop());
+      onetVoiceStream = null;
+      onetVoiceSetButton(false, true);
+      const blob = new Blob(onetVoiceChunks, { type: recorder?.mimeType || 'audio/mp4' });
+      onetVoiceChunks = [];
+      const duration = Math.round((Date.now() - onetVoiceStartedAt) / 1000);
+      if (blob.size < 1200 || duration < 1) {
+        onetVoiceSetButton(false);
+        showOnetToast('Голосовое слишком короткое', 'Запиши сообщение подольше.');
+        return;
+      }
+      await onetVoiceUpload(blob);
+    });
+    onetVoiceRecorder.start(250);
+    onetVoiceSetButton(true);
+    showOnetToast('Идёт запись', 'Нажми на микрофон ещё раз, чтобы остановить и отправить.');
+  } catch (error) {
+    console.error('Запись голосового:', error);
+    onetVoiceStream?.getTracks().forEach(track => track.stop());
+    onetVoiceStream = null;
+    onetVoiceSetButton(false);
+    alert('Не удалось включить микрофон: ' + (error.message || error));
+  }
+}
+
+async function onetVoiceUpload(blob) {
+  if (!myProfile) {
+    onetVoiceSetButton(false);
+    return;
+  }
+  try {
+    const { data: userData, error: userError } = await db.auth.getUser();
+    if (userError || !userData?.user?.id) throw new Error('Нужно заново войти в аккаунт.');
+    const mime = blob.type || 'audio/mp4';
+    const extension = mime.includes('webm') ? 'webm' : mime.includes('ogg') ? 'ogg' : mime.includes('mpeg') ? 'mp3' : 'm4a';
+    const randomPart = window.crypto?.randomUUID ? window.crypto.randomUUID() : Math.random().toString(36).slice(2);
+    const chatFolder = currentChatId === 'global' ? 'global' : String(currentChatId);
+    const filePath = `${chatFolder}/${userData.user.id}/${Date.now()}-${randomPart}.${extension}`;
+    const { error: uploadError } = await db.storage.from('chat-voice').upload(filePath, blob, {
+      cacheControl: '3600', upsert: false, contentType: mime
+    });
+    if (uploadError) throw uploadError;
+    const messageData = {
+      username: myProfile.name,
+      content: ONET_AUDIO_PREFIX + filePath,
+      chat_id: currentChatId === 'global' ? null : currentChatId,
+      sender_id: myProfile.id
+    };
+    if (replyTo) {
+      messageData.reply_text = formatReplyPreview(replyTo);
+      cancelReply();
+    }
+    const { data, error } = await db.from('messages').insert([messageData]).select().single();
+    if (error) throw error;
+    if (!data) throw new Error('Аудио загрузилось, но сообщение не сохранилось.');
+    messageCount++;
+    updateTitle();
+    addMessageToScreen(data);
+    if (data.id > lastMessageId) lastMessageId = data.id;
+    loadMessageReactions();
+  } catch (error) {
+    console.error('Отправка голосового:', error);
+    alert('Не удалось отправить голосовое: ' + (error.message || error) + '\nПроверь SQL для хранилища chat-voice.');
+  } finally {
+    onetVoiceSetButton(false);
+  }
+}
+
 async function sendMessage() {
   if (!messageInput || !myProfile) return;
 
@@ -1992,6 +2137,7 @@ window.onload = () => {
   }
 
   if (sendBtn) sendBtn.addEventListener('click', sendMessage);
+  document.getElementById('voice-record-btn')?.addEventListener('click', onetVoiceToggleRecording);
 
   if (attachBtn && attachmentMenu) {
     attachBtn.addEventListener('click', event => {
