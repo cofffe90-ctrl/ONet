@@ -2471,3 +2471,28 @@ body.dark-theme .message-action-button { color:#f4f4f4; }
 }
 #messages .message { touch-action: pan-y; }
 .message-action-sheet, .message-reaction-picker { touch-action: manipulation; }
+
+
+/* Long-press layout: reactions above the bubble, actions below it. */
+.message-reaction-picker {
+  align-items: center;
+  gap: 2px;
+  max-width: calc(100vw - 20px);
+  padding: 6px 8px;
+  overflow-x: auto;
+  white-space: nowrap;
+}
+.message-reaction-picker button {
+  flex: 0 0 auto;
+  min-width: 34px;
+  font-size: 23px;
+  line-height: 1.2;
+}
+.message-action-sheet {
+  min-height: 58px;
+  max-width: calc(100vw - 24px);
+}
+.message-action-button {
+  min-width: 64px;
+  padding: 8px 7px;
+}
