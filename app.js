@@ -1576,7 +1576,7 @@ async function onetVoiceToggleRecording() {
   }
   try {
     onetVoiceCancelled = false;
-    onetVoiceTone = 'normal';
+    // Keep the user's previously selected voice tone.
     onetVoiceStream = await navigator.mediaDevices.getUserMedia({ audio: true });
     const mimeType = onetVoiceMimeType();
     onetVoiceChunks = [];
