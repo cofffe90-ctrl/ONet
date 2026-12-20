@@ -2782,3 +2782,80 @@ body.dark-theme .message-action-button { color:#f4f4f4; }
   #input-area:has(.voice-tone-selector:not([hidden])) .voice-tone-selector { max-width:132px; }
   #input-area:has(.voice-tone-selector:not([hidden])) .voice-tone-option { padding:8px 5px; font-size:9px; }
 }
+
+/* Final voice composer arrangement: mic + trash together, timer stretches, tone at far right. */
+#input-area:has(.voice-tone-selector:not([hidden])) {
+  display:flex;
+  flex-wrap:nowrap;
+  align-items:center;
+  gap:7px;
+  overflow:hidden;
+}
+#input-area:has(.voice-tone-selector:not([hidden])) #voice-record-btn {
+  order:1;
+  flex:0 0 45px;
+  width:45px;
+  height:45px;
+  margin:0;
+}
+#input-area:has(.voice-tone-selector:not([hidden])) .voice-cancel-btn {
+  order:2;
+  flex:0 0 39px;
+  width:39px;
+  height:39px;
+  margin:0;
+  color:#fff;
+  background:var(--accent);
+}
+body.dark-theme #input-area:has(.voice-tone-selector:not([hidden])) .voice-cancel-btn {
+  color:var(--text);
+  background:var(--accent);
+}
+#input-area:has(.voice-tone-selector:not([hidden])) .voice-recording-indicator {
+  order:3;
+  display:flex;
+  align-items:center;
+  justify-content:flex-start;
+  flex:1 1 0;
+  width:0;
+  min-width:0;
+  height:43px;
+  margin:0;
+  padding:0 11px;
+  border:1px solid var(--border);
+  border-radius:24px;
+  background:var(--input-field-bg);
+  gap:8px;
+  overflow:hidden;
+  animation:voiceControlIn .24s ease both;
+}
+#input-area:has(.voice-tone-selector:not([hidden])) .voice-recording-dot {
+  flex:0 0 9px;
+  width:9px;
+  height:9px;
+  background:#e34b59;
+  box-shadow:0 0 0 3px rgba(227,75,89,.13);
+}
+#input-area:has(.voice-tone-selector:not([hidden])) .voice-recording-time {
+  flex:0 0 auto;
+  min-width:30px;
+  font-variant-numeric:tabular-nums;
+}
+#input-area:has(.voice-tone-selector:not([hidden])) .voice-recording-wave {
+  flex:1 1 auto;
+  min-width:8px;
+  overflow:hidden;
+}
+#input-area:has(.voice-tone-selector:not([hidden])) .voice-tone-selector {
+  order:4;
+  flex:0 0 auto;
+  margin-left:auto;
+  max-width:142px;
+}
+@media(max-width:390px) {
+  #input-area:has(.voice-tone-selector:not([hidden])) { gap:5px; padding-left:6px; padding-right:6px; }
+  #input-area:has(.voice-tone-selector:not([hidden])) #voice-record-btn { flex-basis:42px; width:42px; height:42px; }
+  #input-area:has(.voice-tone-selector:not([hidden])) .voice-cancel-btn { flex-basis:36px; width:36px; height:36px; }
+  #input-area:has(.voice-tone-selector:not([hidden])) .voice-tone-selector { max-width:132px; }
+  #input-area:has(.voice-tone-selector:not([hidden])) .voice-tone-option { padding-left:4px; padding-right:4px; font-size:9px; }
+}
