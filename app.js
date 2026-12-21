@@ -1504,12 +1504,22 @@ function getCachedVoiceTranscript(content) {
   try { return localStorage.getItem('onet_voice_transcript_' + path) || ''; } catch (_) { return ''; }
 }
 
+function getCachedVoiceTranscript(content) {
+  const path = getAudioPath(content);
+  if (!path) return '';
+  try { return localStorage.getItem('onet_voice_transcript_' + path) || ''; } catch (_) { return ''; }
+}
+
 function formatReplyPreview(target) {
   const usernameParts = String(target?.username || 'Пользователь').split(':').map(function(part) { return part.trim(); }).filter(Boolean);
   const username = usernameParts[usernameParts.length - 1] || 'Пользователь';
   const rawContent = String(target?.content || '');
-  const content = isPhotoMessage(rawContent) ? 'Фото' : rawContent.replace(/\s+/g, ' ').trim();
-  return username + ': ' + content.substring(0, 20) + (content.length > 20 ? '...' : '');
+  const transcript = getCachedVoiceTranscript(rawContent);
+  const content = isPhotoMessage(rawContent) ? 'Фото' :
+    getAudioPath(rawContent) ? (transcript ? 'Голосовое: ' + transcript : 'Голосовое сообщение') :
+    getVideoNotePath(rawContent) ? 'Видеокружок' : rawContent.replace(/\s+/g, ' ').trim();
+  const limit = transcript ? 120 : 20;
+  return username + ': ' + content.substring(0, limit) + (content.length > limit ? '...' : '');
 }
 let onetVideoRecorder = null;
 let onetVideoStream = null;
