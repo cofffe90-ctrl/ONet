@@ -1373,6 +1373,20 @@ function addMessageToScreen(msg, isNew = false) {
       msgElement.appendChild(image);
 
       loadPrivateChatPhoto(image, photoPath);
+    } else if (videoNotePath) {
+      const video = document.createElement('video');
+      video.className = 'onet-video-note shape-' + (msg.video_shape || 'circle');
+      video.controls = false;
+      video.loop = true;
+      video.playsInline = true;
+      video.preload = 'metadata';
+      video.setAttribute('aria-label', 'Видеокружок');
+      video.addEventListener('click', () => { if (video.paused) video.play().catch(() => {}); else video.pause(); });
+      msgElement.appendChild(video);
+      db.storage.from('chat-voice').createSignedUrl(videoNotePath, 86400).then(({data,error}) => {
+        if (!error && data?.signedUrl) video.src = data.signedUrl;
+        else showOnetToast('Не удалось загрузить видеокружок', 'Проверь хранилище chat-voice.');
+      }).catch(error => console.warn('Загрузка видеокружка:', error));
     } else if (audioPath) {
       const player = document.createElement('div');
       player.className = 'onet-voice-player';
