@@ -1328,7 +1328,8 @@ function addMessageToScreen(msg, isNew = false) {
     msgElement.classList.add('message');
 
     if (photoPath) msgElement.classList.add('photo-message');
-    if (audioPath) msgElement.classList.add('audio-message');\n    if (videoNotePath) msgElement.classList.add('video-note-message');
+    if (audioPath) msgElement.classList.add('audio-message');
+    if (videoNotePath) msgElement.classList.add('video-note-message');
 
     if (String(msg.sender_id) === String(myProfile?.id) || msg.username === myProfile?.name) {
       msgElement.classList.add('own');
