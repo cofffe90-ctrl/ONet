@@ -3348,3 +3348,82 @@ body.dark-theme #input-area:has(.voice-tone-selector:not([hidden])) .voice-cance
     animation:none !important;
   }
 }
+
+
+/* ONet profile avatar: accent frame and orbital dots */
+#screen-profile .profile-avatar-orbit {
+  --orbit-size: 112px;
+  position: relative;
+  width: var(--orbit-size);
+  height: var(--orbit-size);
+  flex: 0 0 var(--orbit-size);
+  display: grid;
+  place-items: center;
+  margin: 0 0 18px;
+  isolation: isolate;
+}
+#screen-profile .profile-avatar-orbit::before {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  border: 1px solid color-mix(in srgb, var(--accent) 16%, transparent);
+  border-radius: 50%;
+  pointer-events: none;
+}
+#screen-profile .profile-avatar {
+  position: relative;
+  z-index: 1;
+  width: 80px;
+  height: 80px;
+  min-width: 80px;
+  min-height: 80px;
+  flex: 0 0 80px;
+  margin: 0;
+  border: 3px solid var(--accent);
+  background: var(--accent-light);
+  box-shadow: 0 3px 14px color-mix(in srgb, var(--accent) 18%, transparent),
+              0 0 0 3px color-mix(in srgb, var(--accent) 9%, transparent);
+  transition: border-color .5s ease, box-shadow .5s ease, background-color .5s ease;
+}
+#screen-profile .profile-avatar-orbit-dots {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 2;
+  animation: onetAvatarOrbit 5.2s linear infinite;
+}
+#screen-profile .profile-avatar-orbit-dots::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 2px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+  transform: translateX(-50%);
+  box-shadow:
+    -10px 1px 0 -2px color-mix(in srgb, var(--accent) 72%, transparent),
+    10px 1px 0 -2px color-mix(in srgb, var(--accent) 72%, transparent);
+}
+#screen-profile .profile-avatar-orbit-dots.orbit-reverse {
+  animation-direction: reverse;
+  animation-duration: 5.2s;
+}
+#screen-profile .profile-avatar-orbit-dots.orbit-reverse::before {
+  width: 6px;
+  height: 6px;
+  top: auto;
+  bottom: 2px;
+  box-shadow:
+    -9px -1px 0 -2px color-mix(in srgb, var(--accent) 68%, transparent),
+    9px -1px 0 -2px color-mix(in srgb, var(--accent) 68%, transparent);
+}
+@keyframes onetAvatarOrbit {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  #screen-profile .profile-avatar-orbit-dots { animation: none; }
+}
