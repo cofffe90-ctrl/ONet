@@ -3391,22 +3391,22 @@ body.dark-theme #input-area:has(.voice-tone-selector:not([hidden])) .voice-cance
   position: absolute;
   inset: 0;
   background:
-    radial-gradient(circle 5px at 41px 24px, color-mix(in srgb, var(--accent) 72%, transparent) 98%, transparent 100%),
-    radial-gradient(circle 4.2px at 61px 15px, color-mix(in srgb, var(--accent) 88%, transparent) 98%, transparent 100%),
-    radial-gradient(circle 5.5px at 80px 12px, var(--accent) 98%, transparent 100%),
-    radial-gradient(circle 4.2px at 99px 15px, color-mix(in srgb, var(--accent) 88%, transparent) 98%, transparent 100%),
-    radial-gradient(circle 5px at 119px 24px, color-mix(in srgb, var(--accent) 72%, transparent) 98%, transparent 100%);
+    radial-gradient(circle 3px at 21px 46px, color-mix(in srgb, var(--accent) 68%, transparent) 98%, transparent 100%),
+    radial-gradient(circle 3.6px at 46px 21px, color-mix(in srgb, var(--accent) 84%, transparent) 98%, transparent 100%),
+    radial-gradient(circle 4.8px at 80px 12px, var(--accent) 98%, transparent 100%),
+    radial-gradient(circle 3.6px at 114px 21px, color-mix(in srgb, var(--accent) 84%, transparent) 98%, transparent 100%),
+    radial-gradient(circle 3px at 139px 46px, color-mix(in srgb, var(--accent) 68%, transparent) 98%, transparent 100%);
 }
 #screen-profile .profile-avatar-orbit-dots.orbit-reverse {
   animation-delay: -2.6s;
 }
 #screen-profile .profile-avatar-orbit-dots.orbit-reverse::before {
   background:
-    radial-gradient(circle 5px at 41px 24px, color-mix(in srgb, var(--accent) 72%, transparent) 98%, transparent 100%),
-    radial-gradient(circle 4.2px at 61px 15px, color-mix(in srgb, var(--accent) 88%, transparent) 98%, transparent 100%),
-    radial-gradient(circle 5.5px at 80px 12px, var(--accent) 98%, transparent 100%),
-    radial-gradient(circle 4.2px at 99px 15px, color-mix(in srgb, var(--accent) 88%, transparent) 98%, transparent 100%),
-    radial-gradient(circle 5px at 119px 24px, color-mix(in srgb, var(--accent) 72%, transparent) 98%, transparent 100%);
+    radial-gradient(circle 3px at 21px 46px, color-mix(in srgb, var(--accent) 68%, transparent) 98%, transparent 100%),
+    radial-gradient(circle 3.6px at 46px 21px, color-mix(in srgb, var(--accent) 84%, transparent) 98%, transparent 100%),
+    radial-gradient(circle 4.8px at 80px 12px, var(--accent) 98%, transparent 100%),
+    radial-gradient(circle 3.6px at 114px 21px, color-mix(in srgb, var(--accent) 84%, transparent) 98%, transparent 100%),
+    radial-gradient(circle 3px at 139px 46px, color-mix(in srgb, var(--accent) 68%, transparent) 98%, transparent 100%);
 }
 @keyframes onetAvatarOrbit {
   from { transform: rotate(0deg); }
