@@ -3365,11 +3365,11 @@ body.dark-theme #input-area:has(.voice-tone-selector:not([hidden])) .voice-cance
 #screen-profile .profile-avatar {
   position: relative;
   z-index: 1;
-  width: 80px;
-  height: 80px;
-  min-width: 80px;
-  min-height: 80px;
-  flex: 0 0 80px;
+  width: 108px;
+  height: 108px;
+  min-width: 108px;
+  min-height: 108px;
+  flex: 0 0 108px;
   margin: 0;
   border: 3px solid var(--accent);
   background: var(--accent-light);
@@ -3396,8 +3396,8 @@ body.dark-theme #input-area:has(.voice-tone-selector:not([hidden])) .voice-cance
   background: var(--accent);
   transform: translateX(-50%);
   box-shadow:
-    -18px 3px 0 -2px color-mix(in srgb, var(--accent) 78%, transparent),
-    18px 3px 0 -2px color-mix(in srgb, var(--accent) 78%, transparent);
+    -25px 3px 0 -2px color-mix(in srgb, var(--accent) 78%, transparent),
+    25px 3px 0 -2px color-mix(in srgb, var(--accent) 78%, transparent);
 }
 #screen-profile .profile-avatar-orbit-dots.orbit-reverse {
   animation-direction: normal;
@@ -3409,8 +3409,8 @@ body.dark-theme #input-area:has(.voice-tone-selector:not([hidden])) .voice-cance
   top: auto;
   bottom: 0;
   box-shadow:
-    -18px -3px 0 -2px color-mix(in srgb, var(--accent) 74%, transparent),
-    18px -3px 0 -2px color-mix(in srgb, var(--accent) 74%, transparent);
+    -25px -3px 0 -2px color-mix(in srgb, var(--accent) 74%, transparent),
+    25px -3px 0 -2px color-mix(in srgb, var(--accent) 74%, transparent);
 }
 @keyframes onetAvatarOrbit {
   from { transform: rotate(0deg); }
