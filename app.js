@@ -1420,6 +1420,49 @@ function addMessageToScreen(msg, isNew = false) {
         audio.currentTime = Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width)) * audio.duration;
       });
       msgElement.appendChild(player);
+      const transcriptWrap = document.createElement('div');
+      transcriptWrap.className = 'voice-transcript-wrap';
+      const transcriptButton = document.createElement('button');
+      transcriptButton.type = 'button';
+      transcriptButton.className = 'voice-transcript-toggle';
+      transcriptButton.textContent = 'Показать текст голосового';
+      const transcriptText = document.createElement('div');
+      transcriptText.className = 'voice-transcript-text';
+      transcriptText.hidden = true;
+      transcriptWrap.append(transcriptButton, transcriptText);
+      player.insertAdjacentElement('afterend', transcriptWrap);
+      const transcriptCacheKey = 'onet_voice_transcript_' + audioPath;
+      let cachedTranscript = '';
+      try { cachedTranscript = localStorage.getItem(transcriptCacheKey) || ''; } catch (_) {}
+      if (cachedTranscript) transcriptText.textContent = cachedTranscript;
+      transcriptButton.addEventListener('click', async () => {
+        if (transcriptText.hidden && cachedTranscript) {
+          transcriptText.hidden = false;
+          transcriptButton.textContent = 'Скрыть текст';
+          return;
+        }
+        if (!transcriptText.hidden) {
+          transcriptText.hidden = true;
+          transcriptButton.textContent = 'Показать текст голосового';
+          return;
+        }
+        transcriptButton.disabled = true;
+        transcriptButton.textContent = 'Распознаём голос…';
+        try {
+          const {data,error} = await db.functions.invoke('voice-translate', {body:{path:audioPath}});
+          if (error) throw error;
+          cachedTranscript = String(data?.text || '').trim();
+          if (!cachedTranscript) throw new Error('В голосовом не удалось распознать речь.');
+          try { localStorage.setItem(transcriptCacheKey, cachedTranscript); } catch (_) {}
+          transcriptText.textContent = cachedTranscript;
+          transcriptText.hidden = false;
+          transcriptButton.textContent = 'Скрыть текст';
+        } catch(error) {
+          console.error('Распознавание голосового:', error);
+          transcriptButton.textContent = 'Не удалось распознать — повторить';
+          showOnetToast('Не удалось получить текст', error.message || 'Проверь настройку voice-translate в Supabase.');
+        } finally { transcriptButton.disabled = false; }
+      });
       loadVoiceAudio(audio, audioPath);
     } else {
       const textContent = document.createElement('div');
