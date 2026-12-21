@@ -1510,7 +1510,7 @@ function formatReplyPreview(target) {
   const usernameParts = String(target?.username || 'Пользователь').split(':').map(function(part) { return part.trim(); }).filter(Boolean);
   const username = usernameParts[usernameParts.length - 1] || 'Пользователь';
   const rawContent = String(target?.content || '');
-  const transcript = getCachedVoiceTranscript(rawContent);
+  const transcript = String(target?.voice_transcript || getCachedVoiceTranscript(rawContent) || '');
   const content = isPhotoMessage(rawContent) ? 'Фото' :
     getAudioPath(rawContent) ? (transcript ? 'Голосовое: ' + transcript : 'Голосовое сообщение') :
     getVideoNotePath(rawContent) ? 'Видеокружок' : rawContent.replace(/\s+/g, ' ').trim();
