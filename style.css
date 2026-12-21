@@ -3378,40 +3378,49 @@ body.dark-theme #input-area:has(.voice-tone-selector:not([hidden])) .voice-cance
               0 0 0 3px color-mix(in srgb, var(--accent) 9%, transparent);
   transition: border-color .5s ease, box-shadow .5s ease, background-color .5s ease;
 }
-#screen-profile .profile-avatar-orbit-dots {
+#screen-profile .profile-avatar-orbit-track {
   position: absolute;
-  inset: 0;
+  left: 50%;
+  top: 50%;
+  border: 1px solid color-mix(in srgb, var(--accent) 17%, transparent);
   border-radius: 50%;
   pointer-events: none;
   z-index: 2;
-  animation: onetAvatarOrbit 5.2s linear infinite;
+  transform-origin: center;
 }
-#screen-profile .profile-avatar-orbit-dots::before {
+#screen-profile .profile-avatar-orbit-track::after {
   content: "";
   position: absolute;
-  inset: 0;
-  background:
-    radial-gradient(circle 3px at 21px 46px, color-mix(in srgb, var(--accent) 68%, transparent) 98%, transparent 100%),
-    radial-gradient(circle 3.6px at 46px 21px, color-mix(in srgb, var(--accent) 84%, transparent) 98%, transparent 100%),
-    radial-gradient(circle 4.8px at 80px 12px, var(--accent) 98%, transparent 100%),
-    radial-gradient(circle 3.6px at 114px 21px, color-mix(in srgb, var(--accent) 84%, transparent) 98%, transparent 100%),
-    radial-gradient(circle 3px at 139px 46px, color-mix(in srgb, var(--accent) 68%, transparent) 98%, transparent 100%);
+  left: 50%;
+  top: -3px;
+  width: 30px;
+  height: 6px;
+  transform: translateX(-50%);
+  background: var(--accent);
+  clip-path: polygon(0 50%, 18% 0, 82% 0, 100% 50%, 82% 100%, 18% 100%);
+  border-radius: 2px;
+  filter: drop-shadow(0 1px 3px color-mix(in srgb, var(--accent) 28%, transparent));
 }
-#screen-profile .profile-avatar-orbit-dots.orbit-reverse {
-  animation-delay: -2.6s;
+#screen-profile .profile-avatar-orbit-track.orbit-inner {
+  width: 132px;
+  height: 132px;
+  margin: -66px 0 0 -66px;
+  animation: onetAvatarOrbitClockwise 7s linear infinite;
 }
-#screen-profile .profile-avatar-orbit-dots.orbit-reverse::before {
-  background:
-    radial-gradient(circle 3px at 21px 46px, color-mix(in srgb, var(--accent) 68%, transparent) 98%, transparent 100%),
-    radial-gradient(circle 3.6px at 46px 21px, color-mix(in srgb, var(--accent) 84%, transparent) 98%, transparent 100%),
-    radial-gradient(circle 4.8px at 80px 12px, var(--accent) 98%, transparent 100%),
-    radial-gradient(circle 3.6px at 114px 21px, color-mix(in srgb, var(--accent) 84%, transparent) 98%, transparent 100%),
-    radial-gradient(circle 3px at 139px 46px, color-mix(in srgb, var(--accent) 68%, transparent) 98%, transparent 100%);
+#screen-profile .profile-avatar-orbit-track.orbit-outer {
+  width: 154px;
+  height: 154px;
+  margin: -77px 0 0 -77px;
+  animation: onetAvatarOrbitCounter 10s linear infinite;
 }
-@keyframes onetAvatarOrbit {
+@keyframes onetAvatarOrbitClockwise {
   from { transform: rotate(0deg); }
   to { transform: rotate(360deg); }
 }
+@keyframes onetAvatarOrbitCounter {
+  from { transform: rotate(360deg); }
+  to { transform: rotate(0deg); }
+}
 @media (prefers-reduced-motion: reduce) {
-  #screen-profile .profile-avatar-orbit-dots { animation: none; }
+  #screen-profile .profile-avatar-orbit-track { animation: none; }
 }
