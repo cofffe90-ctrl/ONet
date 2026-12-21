@@ -3382,7 +3382,7 @@ body.dark-theme #input-area:has(.voice-tone-selector:not([hidden])) .voice-cance
   position: absolute;
   left: 50%;
   top: 50%;
-  border: 1.5px solid color-mix(in srgb, var(--accent) 42%, transparent);
+  border: 0;
   border-radius: 50%;
   pointer-events: none;
   z-index: 2;
@@ -3394,29 +3394,29 @@ body.dark-theme #input-area:has(.voice-tone-selector:not([hidden])) .voice-cance
   inset: -1px;
   border-radius: 50%;
   background: conic-gradient(
-    from -120deg,
+    from -115deg,
     transparent 0deg,
-    color-mix(in srgb, var(--accent) 35%, transparent) 10deg,
-    var(--accent) 24deg,
-    var(--accent) 210deg,
-    color-mix(in srgb, var(--accent) 35%, transparent) 228deg,
-    transparent 240deg,
+    color-mix(in srgb, var(--accent) 42%, transparent) 8deg,
+    var(--accent) 18deg,
+    var(--accent) 142deg,
+    color-mix(in srgb, var(--accent) 42%, transparent) 154deg,
+    transparent 162deg,
     transparent 360deg
   );
-  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 4.5px), #000 calc(100% - 3.5px));
-  mask: radial-gradient(farthest-side, transparent calc(100% - 4.5px), #000 calc(100% - 3.5px));
-  filter: drop-shadow(0 1px 2px color-mix(in srgb, var(--accent) 20%, transparent));
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3.5px), #000 calc(100% - 2.5px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 3.5px), #000 calc(100% - 2.5px));
+  filter: drop-shadow(0 1px 2px color-mix(in srgb, var(--accent) 16%, transparent));
 }
 #screen-profile .profile-avatar-orbit-track.orbit-inner {
-  width: 132px;
-  height: 132px;
-  margin: -66px 0 0 -66px;
+  width: 118px;
+  height: 118px;
+  margin: -59px 0 0 -59px;
   animation: onetAvatarOrbitClockwise 7s linear infinite;
 }
 #screen-profile .profile-avatar-orbit-track.orbit-outer {
-  width: 154px;
-  height: 154px;
-  margin: -77px 0 0 -77px;
+  width: 132px;
+  height: 132px;
+  margin: -66px 0 0 -66px;
   animation: onetAvatarOrbitCounter 10s linear infinite;
 }
 @keyframes onetAvatarOrbitClockwise {
