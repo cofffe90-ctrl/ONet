@@ -3181,3 +3181,34 @@ body.dark-theme #input-area:has(.voice-tone-selector:not([hidden])) .voice-cance
   clip-path:url(#onet-heart-clip) !important;
   -webkit-clip-path:url(#onet-heart-clip) !important;
 }
+
+/* Circular recording controls, with a white trash glyph on the selected theme color. */
+.onet-video-stage .onet-video-camera-switch,
+.onet-video-stage .onet-video-light-switch,
+.onet-video-stage .onet-video-delete,
+.onet-video-stage .onet-video-send,
+.onet-video-stage .onet-video-shape-strip button { border-radius:50% !important; }
+.onet-video-stage .onet-video-delete {
+  width:58px;height:58px;color:#fff !important;background:var(--accent) !important;
+  border:0 !important;box-shadow:0 4px 16px color-mix(in srgb,var(--accent) 35%,transparent);
+}
+.onet-video-stage .onet-video-delete svg { color:#fff !important;stroke:#fff !important; }
+.onet-video-live-preview.shape-change { animation:onetShapeMorph .34s cubic-bezier(.2,.8,.2,1); }
+@keyframes onetShapeMorph {
+  0% { transform:scale(.91); opacity:.72; filter:blur(2px); }
+  65% { transform:scale(1.035); opacity:1; filter:blur(0); }
+  100% { transform:scale(1); opacity:1; filter:blur(0); }
+}
+/* Screen-wide softbox: brighten the whole display edge, not just the camera mask. */
+#onet-video-stage.ring-light-on {
+  background:radial-gradient(ellipse at center,rgba(255,255,255,.02) 28%,rgba(255,255,255,.18) 72%,rgba(255,255,255,.98) 100%),#f7f7f7 !important;
+  box-shadow:inset 0 0 0 22px rgba(255,255,255,.98),inset 0 0 95px 35px rgba(255,255,255,.92);
+  transition:background .28s ease,box-shadow .28s ease;
+}
+#onet-video-stage.ring-light-on .onet-video-stage-top,
+#onet-video-stage.ring-light-on .onet-video-stage-bottom,
+#onet-video-stage.ring-light-on .onet-video-shape-strip { text-shadow:0 1px 5px rgba(0,0,0,.4); }
+#onet-video-stage.ring-light-on .onet-video-live-preview video {
+  filter:brightness(1.18) contrast(1.03);transition:filter .25s ease;
+}
+#onet-video-stage:not(.ring-light-on) .onet-video-live-preview video { filter:none; }
