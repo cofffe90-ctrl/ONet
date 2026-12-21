@@ -845,6 +845,7 @@ const chatTitleCount = document.getElementById('chat-title-count');
 const ONET_IMAGE_PREFIX = 'ONET_IMAGE:';
 const ONET_PHOTO_EXCHANGE_PREFIX = 'ONET_PHOTO_EXCHANGE:';
 const ONET_AUDIO_PREFIX = 'ONET_AUDIO:';
+const ONET_VIDEO_NOTE_PREFIX = 'ONET_VIDEO_NOTE:';
 
 let replyTo = null;
 let messageCount = 0;
@@ -955,6 +956,15 @@ function getPhotoPath(content) {
 function getAudioPath(content) {
   if (typeof content !== 'string' || !content.startsWith(ONET_AUDIO_PREFIX)) return null;
   const path = content.slice(ONET_AUDIO_PREFIX.length);
+  const parts = path.split('/');
+  if (parts.length !== 3 || !/^[a-z0-9_-]+$/i.test(parts[0]) ||
+      !/^[a-f0-9-]{36}$/i.test(parts[1]) || !/^[a-z0-9._-]+$/i.test(parts[2])) return null;
+  return path;
+}
+
+function getVideoNotePath(content) {
+  if (typeof content !== 'string' || !content.startsWith(ONET_VIDEO_NOTE_PREFIX)) return null;
+  const path = content.slice(ONET_VIDEO_NOTE_PREFIX.length);
   const parts = path.split('/');
   if (parts.length !== 3 || !/^[a-z0-9_-]+$/i.test(parts[0]) ||
       !/^[a-f0-9-]{36}$/i.test(parts[1]) || !/^[a-z0-9._-]+$/i.test(parts[2])) return null;
@@ -1312,12 +1322,12 @@ function addMessageToScreen(msg, isNew = false) {
     msgElement.textContent = msg.content || '';
   } else {
     const photoPath = getPhotoPath(msg.content);
-    const audioPath = getAudioPath(msg.content);
+    const audioPath = getAudioPath(msg.content);\n    const videoNotePath = getVideoNotePath(msg.content);\n    const videoNotePath = getVideoNotePath(msg.content);
 
     msgElement.classList.add('message');
 
     if (photoPath) msgElement.classList.add('photo-message');
-    if (audioPath) msgElement.classList.add('audio-message');
+    if (audioPath) msgElement.classList.add('audio-message');\n    if (videoNotePath) msgElement.classList.add('video-note-message');
 
     if (String(msg.sender_id) === String(myProfile?.id) || msg.username === myProfile?.name) {
       msgElement.classList.add('own');
@@ -1450,6 +1460,84 @@ function formatReplyPreview(target) {
   const content = isPhotoMessage(rawContent) ? 'Фото' : rawContent.replace(/\s+/g, ' ').trim();
   return username + ': ' + content.substring(0, 20) + (content.length > 20 ? '...' : '');
 }
+let onetVideoRecorder = null;
+let onetVideoStream = null;
+let onetVideoChunks = [];
+let onetVideoStartedAt = 0;
+let onetVideoBusy = false;
+let onetVideoShape = (() => { try { return localStorage.getItem('onet_video_shape_v1') || 'circle'; } catch (_) { return 'circle'; } })();
+
+function onetVideoShapeChanged(value) {
+  onetVideoShape = ['circle','heart','square'].includes(value) ? value : 'circle';
+  try { localStorage.setItem('onet_video_shape_v1', onetVideoShape); } catch (_) {}
+}
+
+async function onetVideoNoteToggle() {
+  if (onetVideoBusy) return;
+  if (onetVideoRecorder?.state === 'recording') { onetVideoRecorder.stop(); return; }
+  if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) {
+    showOnetToast('Камера недоступна', 'Открой ONet через Safari или Chrome и разреши доступ к камере.');
+    return;
+  }
+  try {
+    onetVideoStream = await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:480},height:{ideal:480}},audio:true});
+    const types = ['video/mp4','video/webm;codecs=vp8,opus','video/webm'];
+    const mime = types.find(type => MediaRecorder.isTypeSupported(type)) || '';
+    onetVideoChunks = [];
+    onetVideoRecorder = new MediaRecorder(onetVideoStream, mime ? {mimeType:mime} : undefined);
+    onetVideoStartedAt = Date.now();
+    onetVideoRecorder.addEventListener('dataavailable', event => { if (event.data?.size) onetVideoChunks.push(event.data); });
+    onetVideoRecorder.addEventListener('stop', async () => {
+      const recorder = onetVideoRecorder; onetVideoRecorder = null;
+      onetVideoStream?.getTracks().forEach(track => track.stop()); onetVideoStream = null;
+      const blob = new Blob(onetVideoChunks, {type:recorder?.mimeType || 'video/mp4'});
+      onetVideoChunks = [];
+      const duration = (Date.now() - onetVideoStartedAt) / 1000;
+      if (blob.size < 3000 || duration < 1) {
+        onetVideoSetUI(false);
+        showOnetToast('Видеокружок слишком короткий', 'Запиши видео хотя бы одну секунду.');
+        return;
+      }
+      await onetVideoUpload(blob);
+    });
+    onetVideoRecorder.start(250);
+    onetVideoSetUI(true);
+  } catch(error) {
+    onetVideoStream?.getTracks().forEach(track => track.stop()); onetVideoStream = null;
+    onetVideoSetUI(false);
+    showOnetToast('Не удалось открыть камеру', error.message || 'Проверь разрешение камеры и микрофона.');
+  }
+}
+function onetVideoSetUI(recording) {
+  const button = document.getElementById('video-note-btn');
+  if (!button) return;
+  button.classList.toggle('is-recording', recording);
+  button.textContent = recording ? '■' : '◉';
+  button.setAttribute('aria-label', recording ? 'Остановить и отправить видеокружок' : 'Записать видеокружок');
+}
+async function onetVideoUpload(blob) {
+  onetVideoBusy = true; onetVideoSetUI(true);
+  try {
+    const {data:userData,error:userError} = await db.auth.getUser();
+    if (userError || !userData?.user?.id) throw new Error('Нужно заново войти в аккаунт.');
+    const mime = blob.type || 'video/mp4';
+    const ext = mime.includes('webm') ? 'webm' : 'mp4';
+    const folder = currentChatId === 'global' ? 'global' : String(currentChatId);
+    const filePath = folder + '/' + userData.user.id + '/' + Date.now() + '-' + (crypto.randomUUID?.() || Math.random().toString(36).slice(2)) + '.' + ext;
+    const {error:uploadError} = await db.storage.from('chat-voice').upload(filePath, blob, {cacheControl:'3600',upsert:false,contentType:mime});
+    if (uploadError) throw uploadError;
+    const payload = {username:myProfile.name,content:ONET_VIDEO_NOTE_PREFIX + filePath,chat_id:currentChatId === 'global' ? null : currentChatId,sender_id:myProfile.id,video_shape:onetVideoShape};
+    if (replyTo) { payload.reply_text = formatReplyPreview(replyTo); cancelReply(); }
+    const {data,error} = await db.from('messages').insert([payload]).select().single();
+    if (error) throw error;
+    messageCount++; updateTitle(); addMessageToScreen(data);
+    if (Number(data.id) > Number(lastMessageId)) lastMessageId = Number(data.id);
+  } catch(error) {
+    console.error('Отправка видеокружка:', error);
+    showOnetToast('Не удалось отправить видео', error.message || 'Проверь хранилище chat-voice.');
+  } finally { onetVideoBusy = false; onetVideoSetUI(false); }
+}
+
 let onetVoiceRecorder = null;
 let onetVoiceStream = null;
 let onetVoiceChunks = [];
@@ -2307,6 +2395,10 @@ window.onload = () => {
 
   if (sendBtn) sendBtn.addEventListener('click', sendMessage);
   document.getElementById('voice-record-btn')?.addEventListener('click', onetVoiceToggleRecording);
+  document.getElementById('video-note-btn')?.addEventListener('click', onetVideoNoteToggle);
+  document.getElementById('video-shape-select')?.addEventListener('change', event => onetVideoShapeChanged(event.target.value));
+  const shapeSelect = document.getElementById('video-shape-select');
+  if (shapeSelect) shapeSelect.value = onetVideoShape;
 
   if (attachBtn && attachmentMenu) {
     attachBtn.addEventListener('click', event => {
