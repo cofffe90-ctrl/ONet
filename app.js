@@ -1446,8 +1446,8 @@ function addMessageToScreen(msg, isNew = false) {
       transcriptWrap.append(transcriptButton, transcriptText);
       player.insertAdjacentElement('afterend', transcriptWrap);
       const transcriptCacheKey = 'onet_voice_transcript_' + audioPath;
-      let cachedTranscript = '';
-      try { cachedTranscript = localStorage.getItem(transcriptCacheKey) || ''; } catch (_) {}
+      let cachedTranscript = String(msg.voice_transcript || '');
+      if (!cachedTranscript) { try { cachedTranscript = localStorage.getItem(transcriptCacheKey) || ''; } catch (_) {} }
       if (cachedTranscript) transcriptText.textContent = cachedTranscript;
       transcriptButton.addEventListener('click', async () => {
         if (transcriptText.hidden && cachedTranscript) {
@@ -1461,28 +1461,9 @@ function addMessageToScreen(msg, isNew = false) {
           return;
         }
         transcriptButton.disabled = true;
-        transcriptButton.textContent = 'Распознаём голос…';
-        try {
-          const {data,error} = await db.functions.invoke('voice-translate', {body:{path:audioPath}});
-          if (error) throw error;
-          cachedTranscript = String(data?.text || '').trim();
-          if (!cachedTranscript) throw new Error('В голосовом не удалось распознать речь.');
-          try { localStorage.setItem(transcriptCacheKey, cachedTranscript); } catch (_) {}
-          transcriptText.textContent = cachedTranscript;
-          transcriptText.hidden = false;
-          transcriptButton.textContent = 'Скрыть текст';
-        } catch(error) {
-          console.error('Распознавание голосового:', error);
-          let detail = error?.message || 'Неизвестная ошибка сервера.';
-          try {
-            if (error?.context && typeof error.context.json === 'function') {
-              const payload = await error.context.json();
-              if (payload?.error) detail = String(payload.error);
-            }
-          } catch (_) {}
-          transcriptButton.textContent = 'Не удалось распознать — повторить';
-          showOnetToast('Не удалось получить текст', detail);
-        } finally { transcriptButton.disabled = false; }
+        transcriptButton.textContent = 'Текст пока не сохранён';
+        showOnetToast('Нет расшифровки', 'Этот файл записан до включения автоматического распознавания. Новые голосовые будут сохранять текст во время записи.');
+        transcriptButton.disabled = false;
       });
       loadVoiceAudio(audio, audioPath);
     } else {
@@ -1751,6 +1732,10 @@ let onetVoiceChunks = [];
 let onetVoiceStartedAt = 0;
 let onetVoiceBusy = false;
 let onetVoiceCancelled = false;
+let onetVoiceRecognition = null;
+let onetVoiceTranscript = '';
+let onetVoiceRecognitionAvailable = false;
+let onetVoiceRecognitionFailed = false;
 let onetVoiceTone = (() => { try { const saved = localStorage.getItem('onet_voice_tone_v1'); return ({normal:'50',low:'10',high:'90'})[saved] || (['10','50','90'].includes(saved) ? saved : '50'); } catch (_) { return '50'; } })();
 let onetVoiceToneToastTimer = null;
 
@@ -1791,9 +1776,62 @@ function onetVoiceSetTone(tone) {
   });
   onetVoiceShowToneNotice(onetVoiceTone);
 }
+function onetVoiceStartRecognition() {
+  onetVoiceTranscript = '';
+  onetVoiceRecognitionFailed = false;
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SpeechRecognition) { onetVoiceRecognitionAvailable = false; return; }
+  try {
+    const recognition = new SpeechRecognition();
+    onetVoiceRecognition = recognition;
+    onetVoiceRecognitionAvailable = true;
+    recognition.lang = 'ru-RU';
+    recognition.continuous = true;
+    recognition.interimResults = true;
+    recognition.maxAlternatives = 1;
+    recognition.onresult = event => {
+      let finalText = '';
+      for (let i = 0; i < event.results.length; i++) {
+        const transcript = String(event.results[i][0]?.transcript || '').trim();
+        if (event.results[i].isFinal && transcript) finalText += transcript + ' ';
+      }
+      if (finalText.trim()) onetVoiceTranscript = (onetVoiceTranscript + ' ' + finalText).replace(/\\s+/g,' ').trim();
+      const interim = [...event.results].filter(result=>!result.isFinal).map(result=>result[0]?.transcript || '').join(' ');
+      const status = document.querySelector('#voice-recording-indicator .voice-recording-time');
+      if (status && interim) status.title = 'Распознано: ' + interim;
+    };
+    recognition.onerror = event => {
+      if (['not-allowed','service-not-allowed','audio-capture'].includes(event.error)) {
+        onetVoiceRecognitionFailed = true;
+        onetVoiceRecognitionAvailable = false;
+      }
+    };
+    recognition.onend = () => {
+      if (onetVoiceRecorder?.state === 'recording' && !onetVoiceRecognitionFailed && onetVoiceRecognition === recognition) {
+        try { recognition.start(); } catch (_) {}
+      }
+    };
+    recognition.start();
+  } catch(error) {
+    console.warn('Распознавание речи недоступно:', error);
+    onetVoiceRecognitionAvailable = false;
+    onetVoiceRecognition = null;
+  }
+}
+function onetVoiceStopRecognition() {
+  const recognition = onetVoiceRecognition;
+  onetVoiceRecognition = null;
+  if (recognition) {
+    recognition.onend = null;
+    try { recognition.stop(); } catch (_) {}
+  }
+  return String(onetVoiceTranscript || '').replace(/\\s+/g,' ').trim();
+}
+
 function onetVoiceCancelRecording() {
   if (!onetVoiceRecorder || onetVoiceRecorder.state !== 'recording') return;
   onetVoiceCancelled = true;
+  onetVoiceStopRecognition();
   onetVoiceRecorder.stop();
 }
 function onetVoiceSetButton(recording, busy = false) {
@@ -1879,6 +1917,7 @@ function onetVoiceSetButton(recording, busy = false) {
 async function onetVoiceToggleRecording() {
   if (onetVoiceBusy) return;
   if (onetVoiceRecorder && onetVoiceRecorder.state === 'recording') {
+    onetVoiceStopRecognition();
     onetVoiceRecorder.stop();
     return;
   }
@@ -1888,6 +1927,7 @@ async function onetVoiceToggleRecording() {
   }
   try {
     onetVoiceCancelled = false;
+    onetVoiceTranscript = '';
     // Keep the user's previously selected voice tone.
     onetVoiceStream = await navigator.mediaDevices.getUserMedia({ audio: true });
     const mimeType = onetVoiceMimeType();
@@ -1900,10 +1940,11 @@ async function onetVoiceToggleRecording() {
     onetVoiceRecorder.addEventListener('stop', async () => {
       const recorder = onetVoiceRecorder;
       onetVoiceRecorder = null;
+      const transcript = onetVoiceStopRecognition();
       onetVoiceStream?.getTracks().forEach(track => track.stop());
       onetVoiceStream = null;
       const cancelled = onetVoiceCancelled; onetVoiceCancelled = false;
-      if (cancelled) { onetVoiceChunks = []; onetVoiceSetButton(false); return; }
+      if (cancelled) { onetVoiceChunks = []; onetVoiceTranscript = ''; onetVoiceSetButton(false); return; }
       onetVoiceSetButton(true, true);
       const blob = new Blob(onetVoiceChunks, { type: recorder?.mimeType || 'audio/mp4' });
       onetVoiceChunks = [];
@@ -1913,9 +1954,10 @@ async function onetVoiceToggleRecording() {
         showOnetToast('Голосовое слишком короткое', 'Запиши сообщение подольше.');
         return;
       }
-      await onetVoiceUpload(blob);
+      await onetVoiceUpload(blob, transcript);
     });
     onetVoiceRecorder.start(250);
+    onetVoiceStartRecognition();
     onetVoiceSetButton(true);
   } catch (error) {
     console.error('Запись голосового:', error);
@@ -1956,7 +1998,7 @@ async function onetVoiceApplyTone(blob, tone) {
   } finally { await context.close().catch(()=>{}); }
 }
 
-async function onetVoiceUpload(blob) {
+async function onetVoiceUpload(blob, transcript = '') {
   if (!myProfile) {
     onetVoiceSetButton(false);
     return;
@@ -1978,7 +2020,8 @@ async function onetVoiceUpload(blob) {
       username: myProfile.name,
       content: ONET_AUDIO_PREFIX + filePath,
       chat_id: currentChatId === 'global' ? null : currentChatId,
-      sender_id: myProfile.id
+      sender_id: myProfile.id,
+      voice_transcript: String(transcript || '').trim() || null
     };
     if (replyTo) {
       messageData.reply_text = formatReplyPreview(replyTo);
@@ -1987,6 +2030,9 @@ async function onetVoiceUpload(blob) {
     const { data, error } = await db.from('messages').insert([messageData]).select().single();
     if (error) throw error;
     if (!data) throw new Error('Аудио загрузилось, но сообщение не сохранилось.');
+    if (data.voice_transcript) {
+      try { localStorage.setItem('onet_voice_transcript_' + filePath, data.voice_transcript); } catch (_) {}
+    }
     messageCount++;
     updateTitle();
     addMessageToScreen(data);
