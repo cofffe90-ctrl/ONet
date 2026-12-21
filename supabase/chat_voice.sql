@@ -6,8 +6,8 @@ values (
   'chat-voice',
   'chat-voice',
   false,
-  26214400,
-  array['audio/mp4','audio/m4a','audio/webm','audio/ogg','audio/mpeg','audio/wav','audio/x-m4a']
+  104857600,
+  array['audio/mp4','audio/m4a','audio/webm','audio/ogg','audio/mpeg','audio/wav','audio/x-m4a','video/mp4','video/webm','video/quicktime']
 )
 on conflict (id) do update set
   public = false,
