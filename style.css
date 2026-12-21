@@ -3246,3 +3246,28 @@ body.dark-theme #input-area:has(.voice-tone-selector:not([hidden])) .voice-cance
 @media (prefers-reduced-motion: reduce) {
   .onet-video-live-preview,.message-action-sheet,.message-reaction-picker { transition:none !important; }
 }
+
+/* Restore the original simple circle/square/heart shapes and their entrance animation only. */
+.onet-video-live-preview { transition:clip-path .22s ease,border-radius .22s ease; }
+.onet-video-live-preview.shape-circle { clip-path:circle(50% at 50% 50%);border-radius:50%; }
+.onet-video-live-preview.shape-square { clip-path:inset(0 round 5px);border-radius:0; }
+.onet-video-live-preview.shape-heart {
+  clip-path:polygon(50% 94%,44% 89%,37% 83%,29% 76%,21% 68%,14% 60%,9% 52%,5% 44%,4% 36%,5% 28%,9% 20%,15% 14%,23% 11%,31% 12%,39% 16%,45% 23%,50% 30%,55% 23%,61% 16%,69% 12%,77% 11%,85% 14%,91% 20%,95% 28%,96% 36%,95% 44%,91% 52%,86% 60%,79% 68%,71% 76%,63% 83%,56% 89%);
+  border-radius:0;
+}
+.onet-video-live-preview.shape-enter { animation:onetVideoShapeEnter .24s cubic-bezier(.2,.8,.2,1) both; }
+@keyframes onetVideoShapeEnter { from {opacity:.55;transform:scale(.88)} to {opacity:1;transform:scale(1)} }
+/* Controls are stacked at the bottom: light above delete, camera above send. */
+.onet-video-tools { display:none !important; }
+.onet-video-stage-bottom { align-items:flex-end; }
+.onet-video-control-stack { display:flex;flex-direction:column;align-items:center;gap:12px; }
+.onet-video-stage-bottom .onet-video-camera-switch,
+.onet-video-stage-bottom .onet-video-light-switch {
+  width:38px;height:38px;min-width:38px;min-height:38px;font-size:21px;
+}
+.onet-video-stage-bottom .onet-video-delete,
+.onet-video-stage-bottom .onet-video-send {
+  width:66px;height:66px;min-width:66px;min-height:66px;border-radius:50%;
+}
+.onet-video-stage-bottom .onet-video-delete { color:#fff !important;background:var(--accent) !important; }
+.onet-video-stage-bottom .onet-video-delete svg { stroke:#fff !important; }
