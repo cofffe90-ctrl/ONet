@@ -1301,6 +1301,7 @@ async function loadPrivateChatPhoto(imageElement, filePath) {
 }
 
 function addMessageToScreen(msg, isNew = false) {
+  onetEnsureHeartClip();
   if (!messagesDiv || document.querySelector(`[data-msg-id="${msg.id}"]`)) return;
 
   const exchangeEvent = parsePhotoExchangeEvent(msg.content);
@@ -1460,10 +1461,9 @@ function addMessageToScreen(msg, isNew = false) {
           transcriptButton.textContent = 'Показать текст голосового';
           return;
         }
-        transcriptButton.disabled = true;
-        transcriptButton.textContent = 'Текст пока не сохранён';
-        showOnetToast('Нет расшифровки', 'Этот файл записан до включения автоматического распознавания. Новые голосовые будут сохранять текст во время записи.');
         transcriptButton.disabled = false;
+        transcriptButton.textContent = 'Расшифровка недоступна';
+        showOnetToast('Нет расшифровки', 'На этом iPhone Safari не предоставляет ONet доступ к распознаванию речи. Это ограничение браузера, а не ошибка голосового сообщения.');
       });
       loadVoiceAudio(audio, audioPath);
     } else {
@@ -1528,6 +1528,16 @@ let onetVideoNextStream = null;
 let onetVideoLightOn = false;
 let onetVideoShape = (() => { try { return localStorage.getItem('onet_video_shape_v1') || 'circle'; } catch (_) { return 'circle'; } })();
 const onetVideoShapes = ['circle','square','heart'];
+
+function onetEnsureHeartClip() {
+  if (document.getElementById('onet-heart-clip-defs')) return;
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.id = 'onet-heart-clip-defs';
+  svg.setAttribute('aria-hidden', 'true');
+  svg.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden;pointer-events:none;';
+  svg.innerHTML = '<defs><clipPath id="onet-heart-clip" clipPathUnits="objectBoundingBox"><path d="M .5 .94 C .43 .87 .05 .57 .05 .31 C .05 .14 .18 .04 .32 .07 C .41 .08 .47 .15 .5 .24 C .53 .15 .59 .08 .68 .07 C .82 .04 .95 .14 .95 .31 C .95 .57 .57 .87 .5 .94 Z"/></clipPath></defs>';
+  document.body.appendChild(svg);
+}
 
 function onetVideoShapeChanged(value) {
   onetVideoShape = onetVideoShapes.includes(value) ? value : 'circle';
@@ -1619,6 +1629,7 @@ async function onetVideoToggleLight() {
 }
 
 function onetVideoStage(show) {
+  onetEnsureHeartClip();
   let stage = document.getElementById('onet-video-stage');
   if (!show) { stage?.remove(); return; }
   if (stage) return;
@@ -1736,6 +1747,7 @@ let onetVoiceRecognition = null;
 let onetVoiceTranscript = '';
 let onetVoiceRecognitionAvailable = false;
 let onetVoiceRecognitionFailed = false;
+let onetVoiceRecognitionUnsupported = false;
 let onetVoiceTone = (() => { try { const saved = localStorage.getItem('onet_voice_tone_v1'); return ({normal:'50',low:'10',high:'90'})[saved] || (['10','50','90'].includes(saved) ? saved : '50'); } catch (_) { return '50'; } })();
 let onetVoiceToneToastTimer = null;
 
@@ -1779,8 +1791,15 @@ function onetVoiceSetTone(tone) {
 function onetVoiceStartRecognition() {
   onetVoiceTranscript = '';
   onetVoiceRecognitionFailed = false;
+  onetVoiceRecognitionUnsupported = false;
   const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (!SpeechRecognition) { onetVoiceRecognitionAvailable = false; return; }
+  if (!SpeechRecognition) {
+    onetVoiceRecognitionAvailable = false;
+    onetVoiceRecognitionUnsupported = true;
+    showOnetToast('Распознавание недоступно', 'В установленном Safari нет функции распознавания речи. Само голосовое всё равно запишется и отправится.');
+    return;
+  }
+  onetVoiceRecognitionUnsupported = false;
   try {
     const recognition = new SpeechRecognition();
     onetVoiceRecognition = recognition;
@@ -1801,10 +1820,9 @@ function onetVoiceStartRecognition() {
       if (status && interim) status.title = 'Распознано: ' + interim;
     };
     recognition.onerror = event => {
-      if (['not-allowed','service-not-allowed','audio-capture'].includes(event.error)) {
-        onetVoiceRecognitionFailed = true;
-        onetVoiceRecognitionAvailable = false;
-      }
+      onetVoiceRecognitionFailed = true;
+      onetVoiceRecognitionAvailable = false;
+      console.warn('Speech recognition error:', event.error);
     };
     recognition.onend = () => {
       if (onetVoiceRecorder?.state === 'recording' && !onetVoiceRecognitionFailed && onetVoiceRecognition === recognition) {
