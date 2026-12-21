@@ -1544,7 +1544,13 @@ function onetVideoShapeChanged(value) {
   try { localStorage.setItem('onet_video_shape_v1', onetVideoShape); } catch (_) {}
   const stage = document.getElementById('onet-video-stage');
   const preview = stage?.querySelector('.onet-video-live-preview');
-  if (preview) preview.className = 'onet-video-live-preview shape-' + onetVideoShape;
+  if (preview) {
+    preview.className = 'onet-video-live-preview shape-' + onetVideoShape;
+    preview.classList.remove('shape-change');
+    void preview.offsetWidth;
+    preview.classList.add('shape-change');
+    setTimeout(() => preview.classList.remove('shape-change'), 360);
+  }
   stage?.querySelectorAll('[data-video-shape]').forEach(button => button.classList.toggle('active', button.dataset.videoShape === onetVideoShape));
 }
 
@@ -1557,7 +1563,12 @@ function onetVideoAttachRecorderHandlers(recorder) {
       onetVideoStream = onetVideoNextStream;
       onetVideoNextStream = null;
       const preview = document.querySelector('#onet-video-stage .onet-video-live-preview video');
-      if (preview && onetVideoStream) { preview.srcObject = onetVideoStream; preview.play().catch(()=>{}); }
+      if (preview && onetVideoStream) {
+        preview.srcObject = onetVideoStream;
+        const facing = onetVideoStream.getVideoTracks()[0]?.getSettings?.().facingMode || 'user';
+        preview.style.transform = facing === 'environment' ? 'none' : 'scaleX(-1)';
+        preview.play().catch(()=>{});
+      }
       try {
         const types=['video/mp4','video/webm;codecs=vp8,opus','video/webm'];
         const mime=types.find(type=>MediaRecorder.isTypeSupported(type)) || '';
@@ -1604,7 +1615,11 @@ async function onetVideoSwitchCamera() {
     } else {
       onetVideoStream.getTracks().forEach(track=>track.stop());
       onetVideoStream=stream;
-      if(preview){preview.srcObject=stream;preview.play().catch(()=>{});}
+      if(preview){
+        preview.srcObject=stream;
+        preview.style.transform = next === 'user' ? 'scaleX(-1)' : 'none';
+        preview.play().catch(()=>{});
+      }
     }
   } catch(error) { showOnetToast('Не удалось переключить камеру',error.message || 'Камера недоступна.'); }
 }
@@ -1639,7 +1654,12 @@ function onetVideoStage(show) {
   stage.innerHTML = '<div class="onet-video-stage-top"><span>Видеокружок</span><div class="onet-video-tools"><button type="button" class="onet-video-camera-switch" aria-label="Переключить камеру" title="Переключить камеру">↻</button><button type="button" class="onet-video-light-switch" aria-label="Включить подсветку" title="Подсветка лица">☼</button></div></div><div class="onet-video-live-preview shape-' + onetVideoShape + '"><video autoplay muted playsinline></video></div><div class="onet-video-shape-strip"><button type="button" data-video-shape="circle" aria-label="Круг">◯</button><button type="button" data-video-shape="square" aria-label="Квадрат">□</button><button type="button" data-video-shape="heart" aria-label="Сердце">♡</button></div><div class="onet-video-stage-bottom"><button type="button" class="onet-video-delete" aria-label="Удалить видео"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v5m4-5v5"/></svg></button><span class="onet-video-time"><i></i>0:00</span><button type="button" class="onet-video-send" aria-label="Отправить видео"><svg viewBox="0 0 24 24"><path d="M2.4 3.2a1 1 0 0 1 1.05-.16l18 8a1.05 1.05 0 0 1 0 1.92l-18 8A1 1 0 0 1 2.1 19.9l1.55-6.15 9.05-1.75-9.05-1.75L2.1 4.1a1 1 0 0 1 .3-.9Z"/></svg></button></div>';
   document.body.appendChild(stage);
   const preview = stage.querySelector('video');
-  if (onetVideoStream) { preview.srcObject = onetVideoStream; preview.play().catch(()=>{}); }
+  if (onetVideoStream) {
+    preview.srcObject = onetVideoStream;
+    const facing = onetVideoStream.getVideoTracks()[0]?.getSettings?.().facingMode || 'user';
+    preview.style.transform = facing === 'environment' ? 'none' : 'scaleX(-1)';
+    preview.play().catch(()=>{});
+  }
   stage.querySelector('.onet-video-camera-switch').addEventListener('click', onetVideoSwitchCamera);
   stage.querySelector('.onet-video-light-switch').addEventListener('click', onetVideoToggleLight);
   stage.querySelector('.onet-video-delete').addEventListener('click', () => {
