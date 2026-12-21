@@ -1542,6 +1542,9 @@ let onetVideoChunks = [];
 let onetVideoStartedAt = 0;
 let onetVideoBusy = false;
 let onetVideoCancelled = false;
+let onetVideoSwitching = false;
+let onetVideoNextStream = null;
+let onetVideoLightOn = false;
 let onetVideoShape = (() => { try { return localStorage.getItem('onet_video_shape_v1') || 'circle'; } catch (_) { return 'circle'; } })();
 const onetVideoShapes = ['circle','square','heart'];
 
@@ -1554,6 +1557,86 @@ function onetVideoShapeChanged(value) {
   stage?.querySelectorAll('[data-video-shape]').forEach(button => button.classList.toggle('active', button.dataset.videoShape === onetVideoShape));
 }
 
+function onetVideoAttachRecorderHandlers(recorder) {
+  recorder.addEventListener('dataavailable', event => { if (event.data?.size) onetVideoChunks.push(event.data); });
+  recorder.addEventListener('stop', async () => {
+    if (onetVideoSwitching) {
+      onetVideoSwitching = false;
+      onetVideoStream?.getTracks().forEach(track => track.stop());
+      onetVideoStream = onetVideoNextStream;
+      onetVideoNextStream = null;
+      const preview = document.querySelector('#onet-video-stage .onet-video-live-preview video');
+      if (preview && onetVideoStream) { preview.srcObject = onetVideoStream; preview.play().catch(()=>{}); }
+      try {
+        const types=['video/mp4','video/webm;codecs=vp8,opus','video/webm'];
+        const mime=types.find(type=>MediaRecorder.isTypeSupported(type)) || '';
+        onetVideoRecorder=new MediaRecorder(onetVideoStream,mime?{mimeType:mime}:undefined);
+        onetVideoAttachRecorderHandlers(onetVideoRecorder);
+        onetVideoRecorder.start(250);
+      } catch(error) {
+        onetVideoCancelled=true;
+        showOnetToast('Не удалось продолжить запись',error.message || 'Попробуй ещё раз.');
+        const recorder=onetVideoRecorder;
+        onetVideoRecorder=null;
+        const blob=new Blob(onetVideoChunks,{type:recorder?.mimeType || 'video/mp4'});
+        onetVideoChunks=[];
+        onetVideoStream?.getTracks().forEach(track=>track.stop()); onetVideoStream=null;
+        onetVideoStage(false); onetVideoSetUI(false);
+        if(blob.size>3000) await onetVideoUpload(blob);
+      }
+      return;
+    }
+    const currentRecorder=onetVideoRecorder; onetVideoRecorder=null;
+    const cancelled=onetVideoCancelled; onetVideoCancelled=false;
+    const blob=new Blob(onetVideoChunks,{type:currentRecorder?.mimeType || 'video/mp4'});
+    onetVideoChunks=[];
+    const duration=(Date.now()-onetVideoStartedAt)/1000;
+    onetVideoStream?.getTracks().forEach(track=>track.stop()); onetVideoStream=null;
+    clearInterval(onetVideoTimer); onetVideoTimer=null;
+    onetVideoStage(false);
+    if(cancelled){onetVideoSetUI(false);return;}
+    if(blob.size<3000 || duration<1){onetVideoSetUI(false);showOnetToast('Видеокружок слишком короткий','Запиши видео хотя бы одну секунду.');return;}
+    await onetVideoUpload(blob);
+  });
+}
+async function onetVideoSwitchCamera() {
+  if(!onetVideoStream) return;
+  try {
+    const current=onetVideoStream.getVideoTracks()[0]?.getSettings()?.facingMode || 'user';
+    const next=current==='environment'?'user':'environment';
+    const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:next},width:{ideal:480},height:{ideal:480}},audio:true});
+    const preview=document.querySelector('#onet-video-stage .onet-video-live-preview video');
+    if(onetVideoRecorder?.state==='recording') {
+      onetVideoNextStream=stream;
+      onetVideoSwitching=true;
+      onetVideoRecorder.stop();
+    } else {
+      onetVideoStream.getTracks().forEach(track=>track.stop());
+      onetVideoStream=stream;
+      if(preview){preview.srcObject=stream;preview.play().catch(()=>{});}
+    }
+  } catch(error) { showOnetToast('Не удалось переключить камеру',error.message || 'Камера недоступна.'); }
+}
+async function onetVideoToggleLight() {
+  const button=document.querySelector('.onet-video-light-switch');
+  const track=onetVideoStream?.getVideoTracks()?.[0];
+  const caps=track?.getCapabilities?.() || {};
+  if(caps.torch && track?.applyConstraints) {
+    try {
+      onetVideoLightOn=!onetVideoLightOn;
+      await track.applyConstraints({advanced:[{torch:onetVideoLightOn}]});
+      button?.classList.toggle('active',onetVideoLightOn);
+      button?.setAttribute('aria-label',onetVideoLightOn?'Выключить вспышку':'Включить вспышку');
+      return;
+    } catch(_) { onetVideoLightOn=false; }
+  }
+  onetVideoLightOn=!onetVideoLightOn;
+  document.getElementById('onet-video-stage')?.classList.toggle('ring-light-on',onetVideoLightOn);
+  button?.classList.toggle('active',onetVideoLightOn);
+  button?.setAttribute('aria-label',onetVideoLightOn?'Выключить подсветку':'Включить подсветку');
+  showOnetToast('Подсветка лица',onetVideoLightOn?'Включена экранная подсветка.':'Подсветка выключена.');
+}
+
 function onetVideoStage(show) {
   let stage = document.getElementById('onet-video-stage');
   if (!show) { stage?.remove(); return; }
@@ -1561,10 +1644,12 @@ function onetVideoStage(show) {
   stage = document.createElement('div');
   stage.id = 'onet-video-stage';
   stage.className = 'onet-video-stage';
-  stage.innerHTML = '<div class="onet-video-stage-top"><span>Видеокружок</span></div><div class="onet-video-live-preview shape-' + onetVideoShape + '"><video autoplay muted playsinline></video></div><div class="onet-video-shape-strip"><button type="button" data-video-shape="circle" aria-label="Круг">◯</button><button type="button" data-video-shape="square" aria-label="Квадрат">□</button><button type="button" data-video-shape="heart" aria-label="Сердце">♡</button></div><div class="onet-video-stage-bottom"><button type="button" class="onet-video-delete" aria-label="Удалить видео"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v5m4-5v5"/></svg></button><span class="onet-video-time"><i></i>0:00</span><button type="button" class="onet-video-send" aria-label="Отправить видео"><svg viewBox="0 0 24 24"><path d="M2.4 3.2a1 1 0 0 1 1.05-.16l18 8a1.05 1.05 0 0 1 0 1.92l-18 8A1 1 0 0 1 2.1 19.9l1.55-6.15 9.05-1.75-9.05-1.75L2.1 4.1a1 1 0 0 1 .3-.9Z"/></svg></button></div>';
+  stage.innerHTML = '<div class="onet-video-stage-top"><span>Видеокружок</span><div class="onet-video-tools"><button type="button" class="onet-video-camera-switch" aria-label="Переключить камеру" title="Переключить камеру">↻</button><button type="button" class="onet-video-light-switch" aria-label="Включить подсветку" title="Подсветка лица">☼</button></div></div><div class="onet-video-live-preview shape-' + onetVideoShape + '"><video autoplay muted playsinline></video></div><div class="onet-video-shape-strip"><button type="button" data-video-shape="circle" aria-label="Круг">◯</button><button type="button" data-video-shape="square" aria-label="Квадрат">□</button><button type="button" data-video-shape="heart" aria-label="Сердце">♡</button></div><div class="onet-video-stage-bottom"><button type="button" class="onet-video-delete" aria-label="Удалить видео"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v5m4-5v5"/></svg></button><span class="onet-video-time"><i></i>0:00</span><button type="button" class="onet-video-send" aria-label="Отправить видео"><svg viewBox="0 0 24 24"><path d="M2.4 3.2a1 1 0 0 1 1.05-.16l18 8a1.05 1.05 0 0 1 0 1.92l-18 8A1 1 0 0 1 2.1 19.9l1.55-6.15 9.05-1.75-9.05-1.75L2.1 4.1a1 1 0 0 1 .3-.9Z"/></svg></button></div>';
   document.body.appendChild(stage);
   const preview = stage.querySelector('video');
   if (onetVideoStream) { preview.srcObject = onetVideoStream; preview.play().catch(()=>{}); }
+  stage.querySelector('.onet-video-camera-switch').addEventListener('click', onetVideoSwitchCamera);
+  stage.querySelector('.onet-video-light-switch').addEventListener('click', onetVideoToggleLight);
   stage.querySelector('.onet-video-delete').addEventListener('click', () => {
     onetVideoCancelled = true;
     if (onetVideoRecorder?.state === 'recording') onetVideoRecorder.stop();
@@ -1613,7 +1698,7 @@ async function onetVideoNoteToggle() {
     return;
   }
   try {
-    onetVideoStream = await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:480},height:{ideal:480}},audio:true});
+    onetVideoStream = await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'user'},width:{ideal:480},height:{ideal:480}},audio:true});
     const types = ['video/mp4','video/webm;codecs=vp8,opus','video/webm'];
     const mime = types.find(type => MediaRecorder.isTypeSupported(type)) || '';
     onetVideoChunks = [];
@@ -1621,23 +1706,7 @@ async function onetVideoNoteToggle() {
     onetVideoStartedAt = Date.now();
     onetVideoRecorder.addEventListener('dataavailable', event => { if (event.data?.size) onetVideoChunks.push(event.data); });
     onetVideoCancelled = false;
-    onetVideoRecorder.addEventListener('stop', async () => {
-      const recorder = onetVideoRecorder; onetVideoRecorder = null;
-      const cancelled = onetVideoCancelled; onetVideoCancelled = false;
-      const blob = new Blob(onetVideoChunks, {type:recorder?.mimeType || 'video/mp4'});
-      onetVideoChunks = [];
-      const duration = (Date.now() - onetVideoStartedAt) / 1000;
-      onetVideoStream?.getTracks().forEach(track => track.stop()); onetVideoStream = null;
-      clearInterval(onetVideoTimer); onetVideoTimer = null;
-      onetVideoStage(false);
-      if (cancelled) { onetVideoSetUI(false); return; }
-      if (blob.size < 3000 || duration < 1) {
-        onetVideoSetUI(false);
-        showOnetToast('Видеокружок слишком короткий', 'Запиши видео хотя бы одну секунду.');
-        return;
-      }
-      await onetVideoUpload(blob);
-    });
+    onetVideoAttachRecorderHandlers(onetVideoRecorder);
     onetVideoRecorder.start(250);
     onetVideoSetUI(true);
     onetVideoStage(true);
