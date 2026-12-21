@@ -3350,9 +3350,9 @@ body.dark-theme #input-area:has(.voice-tone-selector:not([hidden])) .voice-cance
 }
 
 
-/* ONet profile avatar: accent frame and orbital dots */
+/* ONet profile avatar: invisible orbit and larger moving dots */
 #screen-profile .profile-avatar-orbit {
-  --orbit-size: 112px;
+  --orbit-size: 124px;
   position: relative;
   width: var(--orbit-size);
   height: var(--orbit-size);
@@ -3361,14 +3361,6 @@ body.dark-theme #input-area:has(.voice-tone-selector:not([hidden])) .voice-cance
   place-items: center;
   margin: 0 0 18px;
   isolation: isolate;
-}
-#screen-profile .profile-avatar-orbit::before {
-  content: "";
-  position: absolute;
-  inset: 5px;
-  border: 1px solid color-mix(in srgb, var(--accent) 16%, transparent);
-  border-radius: 50%;
-  pointer-events: none;
 }
 #screen-profile .profile-avatar {
   position: relative;
@@ -3397,28 +3389,28 @@ body.dark-theme #input-area:has(.voice-tone-selector:not([hidden])) .voice-cance
   content: "";
   position: absolute;
   left: 50%;
-  top: 2px;
-  width: 7px;
-  height: 7px;
+  top: 0;
+  width: 10px;
+  height: 10px;
   border-radius: 50%;
   background: var(--accent);
   transform: translateX(-50%);
   box-shadow:
-    -10px 1px 0 -2px color-mix(in srgb, var(--accent) 72%, transparent),
-    10px 1px 0 -2px color-mix(in srgb, var(--accent) 72%, transparent);
+    -16px 1px 0 -2px color-mix(in srgb, var(--accent) 78%, transparent),
+    16px 1px 0 -2px color-mix(in srgb, var(--accent) 78%, transparent);
 }
 #screen-profile .profile-avatar-orbit-dots.orbit-reverse {
-  animation-direction: reverse;
+  animation-direction: normal;
   animation-duration: 5.2s;
 }
 #screen-profile .profile-avatar-orbit-dots.orbit-reverse::before {
-  width: 6px;
-  height: 6px;
+  width: 9px;
+  height: 9px;
   top: auto;
-  bottom: 2px;
+  bottom: 0;
   box-shadow:
-    -9px -1px 0 -2px color-mix(in srgb, var(--accent) 68%, transparent),
-    9px -1px 0 -2px color-mix(in srgb, var(--accent) 68%, transparent);
+    -16px -1px 0 -2px color-mix(in srgb, var(--accent) 74%, transparent),
+    16px -1px 0 -2px color-mix(in srgb, var(--accent) 74%, transparent);
 }
 @keyframes onetAvatarOrbit {
   from { transform: rotate(0deg); }
