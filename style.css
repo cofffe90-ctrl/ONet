@@ -3013,7 +3013,7 @@ body.dark-theme #input-area:has(.voice-tone-selector:not([hidden])) .voice-cance
 }
 .onet-video-note.shape-circle { clip-path:circle(50% at 50% 50%); border-radius:50%; }
 .onet-video-note.shape-heart {
-  clip-path:path("M 50 91 C 43 84 5 58 5 30 C 5 1 42 -8 50 20 C 58 -8 95 1 95 30 C 95 58 57 84 50 91 Z");
+  clip-path:polygon(50% 92%,43% 86%,10% 56%,2% 40%,2% 27%,7% 14%,17% 7%,29% 7%,40% 14%,50% 28%,60% 14%,71% 7%,83% 7%,93% 14%,98% 27%,98% 40%,90% 56%,57% 86%);
 }
 .onet-video-note.shape-square { clip-path:inset(0 round 5px); }
 .message.video-note-message { min-width:0; max-width:82%; }
