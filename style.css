@@ -3257,17 +3257,24 @@ body.dark-theme #input-area:has(.voice-tone-selector:not([hidden])) .voice-cance
 }
 .onet-video-live-preview.shape-enter { animation:onetVideoShapeEnter .24s cubic-bezier(.2,.8,.2,1) both; }
 @keyframes onetVideoShapeEnter { from {opacity:.55;transform:scale(.88)} to {opacity:1;transform:scale(1)} }
-/* Controls are stacked at the bottom: light above delete, camera above send. */
+/* Controls are stacked at the bottom and aligned by their outer edges. */
 .onet-video-tools { display:none !important; }
 .onet-video-stage-bottom { align-items:flex-end; }
-.onet-video-control-stack { display:flex;flex-direction:column;align-items:center;gap:12px; }
+.onet-video-control-stack {
+  display:flex;
+  flex-direction:column;
+  gap:10px;
+}
+.onet-video-stage-bottom .onet-video-control-stack:first-child { align-items:flex-start; }
+.onet-video-stage-bottom .onet-video-control-stack:last-child { align-items:flex-end; }
 .onet-video-stage-bottom .onet-video-camera-switch,
 .onet-video-stage-bottom .onet-video-light-switch {
-  width:38px;height:38px;min-width:38px;min-height:38px;font-size:21px;
+  width:46px;height:46px;min-width:46px;min-height:46px;
+  font-size:24px;
 }
 .onet-video-stage-bottom .onet-video-delete,
 .onet-video-stage-bottom .onet-video-send {
-  width:66px;height:66px;min-width:66px;min-height:66px;border-radius:50%;
+  width:68px;height:68px;min-width:68px;min-height:68px;border-radius:50%;
 }
 .onet-video-stage-bottom .onet-video-delete { color:#fff !important;background:var(--accent) !important; }
 .onet-video-stage-bottom .onet-video-delete svg { stroke:#fff !important; }
