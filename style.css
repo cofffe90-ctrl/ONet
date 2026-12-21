@@ -3352,7 +3352,7 @@ body.dark-theme #input-area:has(.voice-tone-selector:not([hidden])) .voice-cance
 
 /* ONet profile avatar: larger invisible orbit with dots following a curved path */
 #screen-profile .profile-avatar-orbit {
-  --orbit-size: 124px;
+  --orbit-size: 148px;
   position: relative;
   width: var(--orbit-size);
   height: var(--orbit-size);
@@ -3371,7 +3371,8 @@ body.dark-theme #input-area:has(.voice-tone-selector:not([hidden])) .voice-cance
   min-height: 108px;
   flex: 0 0 108px;
   margin: 0;
-  border: 3px solid var(--accent);
+  font-size: 48px;
+  border: 3.5px solid var(--accent);
   background: var(--accent-light);
   box-shadow: 0 3px 14px color-mix(in srgb, var(--accent) 18%, transparent),
               0 0 0 3px color-mix(in srgb, var(--accent) 9%, transparent);
@@ -3388,29 +3389,25 @@ body.dark-theme #input-area:has(.voice-tone-selector:not([hidden])) .voice-cance
 #screen-profile .profile-avatar-orbit-dots::before {
   content: "";
   position: absolute;
-  left: 50%;
-  top: 0;
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  background: var(--accent);
-  transform: translateX(-50%);
-  box-shadow:
-    -25px 3px 0 -2px color-mix(in srgb, var(--accent) 78%, transparent),
-    25px 3px 0 -2px color-mix(in srgb, var(--accent) 78%, transparent);
+  inset: 0;
+  background:
+    radial-gradient(circle 7.5px at 50% 7.5px, var(--accent) 98%, transparent 100%),
+    radial-gradient(circle 5.5px at calc(50% - 22px) 7.5px, color-mix(in srgb, var(--accent) 88%, transparent) 98%, transparent 100%),
+    radial-gradient(circle 5.5px at calc(50% + 22px) 7.5px, color-mix(in srgb, var(--accent) 88%, transparent) 98%, transparent 100%),
+    radial-gradient(circle 3.8px at calc(50% - 41px) 7.5px, color-mix(in srgb, var(--accent) 70%, transparent) 98%, transparent 100%),
+    radial-gradient(circle 3.8px at calc(50% + 41px) 7.5px, color-mix(in srgb, var(--accent) 70%, transparent) 98%, transparent 100%);
 }
 #screen-profile .profile-avatar-orbit-dots.orbit-reverse {
   animation-direction: normal;
   animation-duration: 5.2s;
 }
 #screen-profile .profile-avatar-orbit-dots.orbit-reverse::before {
-  width: 11px;
-  height: 11px;
-  top: auto;
-  bottom: 0;
-  box-shadow:
-    -25px -3px 0 -2px color-mix(in srgb, var(--accent) 74%, transparent),
-    25px -3px 0 -2px color-mix(in srgb, var(--accent) 74%, transparent);
+  background:
+    radial-gradient(circle 7px at 50% calc(100% - 7.5px), var(--accent) 98%, transparent 100%),
+    radial-gradient(circle 5px at calc(50% - 22px) calc(100% - 7.5px), color-mix(in srgb, var(--accent) 88%, transparent) 98%, transparent 100%),
+    radial-gradient(circle 5px at calc(50% + 22px) calc(100% - 7.5px), color-mix(in srgb, var(--accent) 88%, transparent) 98%, transparent 100%),
+    radial-gradient(circle 3.5px at calc(50% - 41px) calc(100% - 7.5px), color-mix(in srgb, var(--accent) 70%, transparent) 98%, transparent 100%),
+    radial-gradient(circle 3.5px at calc(50% + 41px) calc(100% - 7.5px), color-mix(in srgb, var(--accent) 70%, transparent) 98%, transparent 100%);
 }
 @keyframes onetAvatarOrbit {
   from { transform: rotate(0deg); }
