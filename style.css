@@ -1067,11 +1067,11 @@ html, body, #app, .screen, .header, .chat-item, .chat-content,
 }
 
 #screen-profile .profile-avatar {
-  width: 80px;
-  height: 80px;
-  min-width: 80px;
-  min-height: 80px;
-  flex: 0 0 80px;
+  width: 92px;
+  height: 92px;
+  min-width: 92px;
+  min-height: 92px;
+  flex: 0 0 92px;
   font-size: 40px;
   margin: 0 0 18px;
 }
@@ -3350,9 +3350,9 @@ body.dark-theme #input-area:has(.voice-tone-selector:not([hidden])) .voice-cance
 }
 
 
-/* ONet profile avatar: invisible orbit and larger moving dots */
+/* ONet profile avatar: larger invisible orbit with dots following a curved path */
 #screen-profile .profile-avatar-orbit {
-  --orbit-size: 124px;
+  --orbit-size: 148px;
   position: relative;
   width: var(--orbit-size);
   height: var(--orbit-size);
@@ -3390,27 +3390,27 @@ body.dark-theme #input-area:has(.voice-tone-selector:not([hidden])) .voice-cance
   position: absolute;
   left: 50%;
   top: 0;
-  width: 10px;
-  height: 10px;
+  width: 12px;
+  height: 12px;
   border-radius: 50%;
   background: var(--accent);
   transform: translateX(-50%);
   box-shadow:
-    -16px 1px 0 -2px color-mix(in srgb, var(--accent) 78%, transparent),
-    16px 1px 0 -2px color-mix(in srgb, var(--accent) 78%, transparent);
+    -23px 4px 0 -2px color-mix(in srgb, var(--accent) 78%, transparent),
+    23px 4px 0 -2px color-mix(in srgb, var(--accent) 78%, transparent);
 }
 #screen-profile .profile-avatar-orbit-dots.orbit-reverse {
   animation-direction: normal;
   animation-duration: 5.2s;
 }
 #screen-profile .profile-avatar-orbit-dots.orbit-reverse::before {
-  width: 9px;
-  height: 9px;
+  width: 11px;
+  height: 11px;
   top: auto;
   bottom: 0;
   box-shadow:
-    -16px -1px 0 -2px color-mix(in srgb, var(--accent) 74%, transparent),
-    16px -1px 0 -2px color-mix(in srgb, var(--accent) 74%, transparent);
+    -23px -4px 0 -2px color-mix(in srgb, var(--accent) 74%, transparent),
+    23px -4px 0 -2px color-mix(in srgb, var(--accent) 74%, transparent);
 }
 @keyframes onetAvatarOrbit {
   from { transform: rotate(0deg); }
