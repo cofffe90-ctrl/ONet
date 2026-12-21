@@ -3038,3 +3038,6 @@ body.dark-theme #input-area:has(.voice-tone-selector:not([hidden])) .voice-cance
 
 /* Keep message quote and voice transcript visually related. */
 .message.audio-message .reply-quote { max-width:100%; }
+
+#input-area:has(.voice-tone-selector:not([hidden])) #video-note-btn,
+#input-area:has(.voice-tone-selector:not([hidden])) #video-shape-select { display:none !important; }
