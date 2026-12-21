@@ -3018,3 +3018,23 @@ body.dark-theme #input-area:has(.voice-tone-selector:not([hidden])) .voice-cance
 .onet-video-note.shape-square { clip-path:inset(0 round 5px); }
 .message.video-note-message { min-width:0; max-width:82%; }
 @media(max-width:390px) { #video-shape-select {max-width:65px;min-width:55px;font-size:10px;} #video-note-btn {flex-basis:38px;width:38px;height:38px;} }
+
+
+/* Expandable voice transcript */
+.voice-transcript-wrap { width:min(245px,70vw); max-width:100%; margin-top:5px; }
+.voice-transcript-toggle {
+  border:0; padding:5px 2px; color:var(--accent); background:transparent;
+  font-size:11px; font-weight:650; cursor:pointer; text-align:left;
+}
+.voice-transcript-toggle:disabled { opacity:.6; }
+.voice-transcript-text {
+  margin-top:4px; padding:10px 12px; border-left:3px solid var(--accent);
+  border-radius:11px; background:rgba(125,125,125,.13); color:var(--text);
+  font-size:12px; line-height:1.45; white-space:pre-wrap; overflow-wrap:anywhere;
+  animation:voiceTranscriptIn .22s ease both;
+}
+.voice-transcript-text[hidden] { display:none; }
+@keyframes voiceTranscriptIn { from {opacity:0;transform:translateY(-4px)} to {opacity:1;transform:translateY(0)} }
+
+/* Keep message quote and voice transcript visually related. */
+.message.audio-message .reply-quote { max-width:100%; }
