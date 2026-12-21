@@ -1616,8 +1616,24 @@ async function onetVideoToggleLight() {
 function onetVideoStage(show) {
   onetEnsureHeartClip();
   let stage = document.getElementById('onet-video-stage');
-  if (!show) { stage?.remove(); return; }
-  if (stage) return;
+  if (!show) {
+    if (!stage || stage.classList.contains('is-closing')) return;
+    stage.classList.add('is-closing');
+    stage.setAttribute('aria-hidden', 'true');
+    stage.style.pointerEvents = 'none';
+    const removeStage = () => {
+      if (stage.isConnected) stage.remove();
+    };
+    stage.addEventListener('animationend', event => {
+      if (event.target === stage && stage.classList.contains('is-closing')) removeStage();
+    }, { once: true });
+    window.setTimeout(removeStage, 480);
+    return;
+  }
+  if (stage) {
+    if (stage.classList.contains('is-closing')) stage.remove();
+    else return;
+  }
   stage = document.createElement('div');
   stage.id = 'onet-video-stage';
   stage.className = 'onet-video-stage';
