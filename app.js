@@ -1322,7 +1322,8 @@ function addMessageToScreen(msg, isNew = false) {
     msgElement.textContent = msg.content || '';
   } else {
     const photoPath = getPhotoPath(msg.content);
-    const audioPath = getAudioPath(msg.content);\n    const videoNotePath = getVideoNotePath(msg.content);\n    const videoNotePath = getVideoNotePath(msg.content);
+    const audioPath = getAudioPath(msg.content);
+    const videoNotePath = getVideoNotePath(msg.content);
 
     msgElement.classList.add('message');
 
