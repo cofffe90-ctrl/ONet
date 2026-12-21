@@ -3076,7 +3076,7 @@ body.dark-theme #input-area:has(.voice-tone-selector:not([hidden])) .voice-cance
 .onet-video-live-preview video { width:100%;height:100%;object-fit:cover; transform:scaleX(-1); }
 .onet-video-live-preview.shape-circle { clip-path:circle(50% at 50% 50%);border-radius:50%; }
 .onet-video-live-preview.shape-square { clip-path:inset(0 round 5px); }
-.onet-video-live-preview.shape-heart { clip-path:path("M 50 91 C 43 84 5 54 5 30 C 5 12 18 3 31 5 C 40 6 47 13 50 22 C 53 13 60 6 69 5 C 82 3 95 12 95 30 C 95 54 57 84 50 91 Z"); }
+ .onet-video-live-preview.shape-heart { clip-path:polygon(50% 94%,44% 89%,37% 83%,29% 76%,21% 68%,14% 60%,9% 52%,5% 44%,4% 36%,5% 28%,9% 20%,15% 14%,23% 11%,31% 12%,39% 16%,45% 23%,50% 30%,55% 23%,61% 16%,69% 12%,77% 11%,85% 14%,91% 20%,95% 28%,96% 36%,95% 44%,91% 52%,86% 60%,79% 68%,71% 76%,63% 83%,56% 89%); }
 .onet-video-shape-strip { display:flex;align-items:center;justify-content:center;gap:22px; }
 .onet-video-shape-strip button { width:48px;height:48px;border:1px solid rgba(255,255,255,.42);border-radius:50%;background:transparent;color:#fff;font-size:27px; }
 .onet-video-shape-strip button.active { background:rgba(255,255,255,.2);border-color:#fff;transform:scale(1.12); }
@@ -3090,5 +3090,18 @@ body.dark-theme #input-area:has(.voice-tone-selector:not([hidden])) .voice-cance
 .onet-video-time i { width:9px;height:9px;border-radius:50%;background:#ef4655;animation:voiceDotPulse 1s infinite; }
 @keyframes onetVideoStageIn { from {opacity:0} to {opacity:1} }
 .onet-video-note.shape-heart {
-  clip-path:path("M 50 91 C 43 84 5 54 5 30 C 5 12 18 3 31 5 C 40 6 47 13 50 22 C 53 13 60 6 69 5 C 82 3 95 12 95 30 C 95 54 57 84 50 91 Z");
+  clip-path:polygon(50% 94%,44% 89%,37% 83%,29% 76%,21% 68%,14% 60%,9% 52%,5% 44%,4% 36%,5% 28%,9% 20%,15% 14%,23% 11%,31% 12%,39% 16%,45% 23%,50% 30%,55% 23%,61% 16%,69% 12%,77% 11%,85% 14%,91% 20%,95% 28%,96% 36%,95% 44%,91% 52%,86% 60%,79% 68%,71% 76%,63% 83%,56% 89%);
 }
+
+/* Voice recording has only delete, timer and send controls. */
+#voice-record-btn { order:4; }
+.voice-send-btn {
+  order:4; flex:0 0 45px; width:45px; height:45px; margin:0 0 0 auto; border:0;
+  border-radius:50%; display:grid;place-items:center;background:var(--accent);color:#fff;
+  animation:voiceControlIn .22s ease both;
+}
+.voice-send-btn[hidden] { display:none !important; }
+.voice-send-btn svg { width:21px;height:21px;fill:currentColor; }
+#input-area:has(.voice-tone-selector:not([hidden])) .voice-recording-indicator { order:2; }
+#input-area:has(.voice-tone-selector:not([hidden])) .voice-cancel-btn { order:1; }
+#input-area:has(.voice-tone-selector:not([hidden])) .voice-send-btn { order:3; margin-left:auto; }
