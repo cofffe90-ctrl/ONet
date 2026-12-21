@@ -3140,3 +3140,44 @@ body.dark-theme #input-area:has(.voice-tone-selector:not([hidden])) .voice-cance
   pointer-events:none;filter:drop-shadow(0 0 18px #fff);
 }
 .onet-video-live-preview { position:relative; }
+
+/* Final theme-consistent video controls. All controls use the selected ONet accent. */
+.onet-video-camera-switch,.onet-video-light-switch {
+  background:var(--accent) !important;
+  color:#fff !important;
+  border:1px solid color-mix(in srgb,var(--accent) 78%,white) !important;
+  box-shadow:0 3px 12px color-mix(in srgb,var(--accent) 32%,transparent);
+}
+.onet-video-light-switch.active {
+  background:var(--accent-light) !important;
+  color:var(--accent) !important;
+  box-shadow:0 0 0 3px var(--accent),0 0 24px color-mix(in srgb,var(--accent) 60%,transparent) !important;
+}
+.onet-video-shape-strip button {
+  background:var(--accent-light) !important;
+  color:var(--accent) !important;
+  border:1.5px solid var(--accent) !important;
+}
+.onet-video-shape-strip button.active {
+  background:var(--accent) !important;
+  color:#fff !important;
+  border-color:var(--accent) !important;
+}
+.onet-video-delete {
+  background:var(--accent-light) !important;
+  color:var(--accent) !important;
+}
+.onet-video-send {
+  background:var(--accent) !important;
+  color:#fff !important;
+}
+#input-area #video-note-btn.is-recording { background:var(--accent) !important; }
+.onet-video-stage.ring-light-on .onet-video-live-preview {
+  box-shadow:0 0 0 8px #fff,0 0 24px 12px rgba(255,255,255,.92),0 0 50px 24px rgba(255,255,255,.5);
+}
+/* Smooth, symmetrical heart silhouette shared by preview and sent clip. */
+.onet-video-live-preview.shape-heart,
+.onet-video-note.shape-heart {
+  clip-path:url(#onet-heart-clip) !important;
+  -webkit-clip-path:url(#onet-heart-clip) !important;
+}
