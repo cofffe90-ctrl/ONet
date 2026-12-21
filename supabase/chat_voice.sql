@@ -11,7 +11,7 @@ values (
 )
 on conflict (id) do update set
   public = false,
-  file_size_limit = 26214400,
+  file_size_limit = 104857600,
   allowed_mime_types = excluded.allowed_mime_types;
 
 drop policy if exists "ONet voice: authenticated can read" on storage.objects;
@@ -34,3 +34,15 @@ using (
   bucket_id = 'chat-voice'
   and (storage.foldername(name))[2] = auth.uid()::text
 );
+
+
+-- Поле формы видеозаметки (круг, сердце или квадрат).
+alter table public.messages
+  add column if not exists video_shape text not null default 'circle';
+
+alter table public.messages
+  drop constraint if exists messages_video_shape_check;
+
+alter table public.messages
+  add constraint messages_video_shape_check
+  check (video_shape in ('circle', 'heart', 'square'));
