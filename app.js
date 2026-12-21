@@ -1514,7 +1514,13 @@ function onetVideoShapeChanged(value) {
   try { localStorage.setItem('onet_video_shape_v1', onetVideoShape); } catch (_) {}
   const stage = document.getElementById('onet-video-stage');
   const preview = stage?.querySelector('.onet-video-live-preview');
-  if (preview) preview.className = 'onet-video-live-preview shape-' + onetVideoShape;
+  if (preview) {
+    preview.className = 'onet-video-live-preview shape-' + onetVideoShape;
+    preview.classList.remove('shape-enter');
+    void preview.offsetWidth;
+    preview.classList.add('shape-enter');
+    window.setTimeout(() => preview.classList.remove('shape-enter'), 260);
+  }
   stage?.querySelectorAll('[data-video-shape]').forEach(button => button.classList.toggle('active', button.dataset.videoShape === onetVideoShape));
 }
 
@@ -1615,7 +1621,7 @@ function onetVideoStage(show) {
   stage = document.createElement('div');
   stage.id = 'onet-video-stage';
   stage.className = 'onet-video-stage';
-  stage.innerHTML = '<div class="onet-video-stage-top"><span>Видеокружок</span></div><div class="onet-video-live-preview shape-' + onetVideoShape + '"><video autoplay muted playsinline></video></div><div class="onet-video-shape-strip"><button type="button" data-video-shape="circle" aria-label="Круг">◯</button><button type="button" data-video-shape="square" aria-label="Квадрат">□</button><button type="button" data-video-shape="heart" aria-label="Сердце">♡</button></div><div class="onet-video-stage-bottom"><div class="onet-video-control-stack"><button type="button" class="onet-video-light-switch" aria-label="Включить подсветку" title="Подсветка лица">☼</button><button type="button" class="onet-video-delete" aria-label="Удалить видео"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v5m4-5v5"/></svg></button></div><span class="onet-video-time"><i></i>0:00</span><div class="onet-video-control-stack"><button type="button" class="onet-video-camera-switch" aria-label="Переключить камеру" title="Переключить камеру">↻</button><button type="button" class="onet-video-send" aria-label="Отправить видео"><svg viewBox="0 0 24 24"><path d="M2.4 3.2a1 1 0 0 1 1.05-.16l18 8a1.05 1.05 0 0 1 0 1.92l-18 8A1 1 0 0 1 2.1 19.9l1.55-6.15 9.05-1.75-9.05-1.75L2.1 4.1a1 1 0 0 1 .3-.9Z"/></svg></button></div></div>';
+  stage.innerHTML = '<div class="onet-video-stage-top"></div><div class="onet-video-live-preview shape-' + onetVideoShape + '"><video autoplay muted playsinline></video></div><div class="onet-video-shape-strip"><button type="button" data-video-shape="circle" aria-label="Круг">◯</button><button type="button" data-video-shape="square" aria-label="Квадрат">□</button><button type="button" data-video-shape="heart" aria-label="Сердце">♡</button></div><div class="onet-video-stage-bottom"><div class="onet-video-control-stack"><button type="button" class="onet-video-light-switch" aria-label="Включить подсветку" title="Подсветка лица">☼</button><button type="button" class="onet-video-delete" aria-label="Удалить видео"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v5m4-5v5"/></svg></button></div><span class="onet-video-time"><i></i>0:00</span><div class="onet-video-control-stack"><button type="button" class="onet-video-camera-switch" aria-label="Переключить камеру" title="Переключить камеру">↻</button><button type="button" class="onet-video-send" aria-label="Отправить видео"><svg viewBox="0 0 24 24"><path d="M2.4 3.2a1 1 0 0 1 1.05-.16l18 8a1.05 1.05 0 0 1 0 1.92l-18 8A1 1 0 0 1 2.1 19.9l1.55-6.15 9.05-1.75-9.05-1.75L2.1 4.1a1 1 0 0 1 .3-.9Z"/></svg></button></div></div>';
   document.body.appendChild(stage);
   const preview = stage.querySelector('video');
   if (onetVideoStream) {
