@@ -49,7 +49,29 @@ Deno.serve(async (req) => {
     const result = await response.json();
     if (!response.ok) throw new Error(result?.error?.message || "Сервис распознавания временно недоступен.");
 
-    return new Response(JSON.stringify({ text: String(result.text || "") }), {
+    const recognizedText = String(result.text || "").trim();
+    if (!recognizedText) throw new Error("В голосовом не удалось распознать речь.");
+
+    const translationResponse = await fetch("https://api.openai.com/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        Authorization: "Bearer " + openAiKey,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        model: "gpt-4o-mini",
+        messages: [
+          { role: "system", content: "Переведи текст голосового сообщения на русский язык. Если текст уже на русском, верни его без изменений. Сохраняй смысл и не добавляй пояснений." },
+          { role: "user", content: recognizedText },
+        ],
+        temperature: 0.1,
+      }),
+    });
+    const translation = await translationResponse.json();
+    if (!translationResponse.ok) throw new Error(translation?.error?.message || "Не удалось перевести распознанный текст.");
+    const translatedText = String(translation?.choices?.[0]?.message?.content || recognizedText).trim();
+
+    return new Response(JSON.stringify({ text: translatedText }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   } catch (error) {
