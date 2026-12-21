@@ -1764,6 +1764,16 @@ function onetVoiceSetButton(recording, busy = false) {
       button.insertAdjacentElement('afterend', cancel);
     }
     cancel.hidden = false;
+    let voiceSend = document.getElementById('voice-send-btn');
+    if (!voiceSend) {
+      voiceSend = document.createElement('button');
+      voiceSend.type = 'button'; voiceSend.id = 'voice-send-btn'; voiceSend.className = 'voice-send-btn';
+      voiceSend.setAttribute('aria-label', 'Отправить голосовое'); voiceSend.title = 'Отправить голосовое';
+      voiceSend.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.4 3.2a1 1 0 0 1 1.05-.16l18 8a1.05 1.05 0 0 1 0 1.92l-18 8A1 1 0 0 1 2.1 19.9l1.55-6.15 9.05-1.75-9.05-1.75L2.1 4.1a1 1 0 0 1 .3-.9Z"/></svg>';
+      voiceSend.addEventListener('click', () => { if (onetVoiceRecorder?.state === 'recording') onetVoiceRecorder.stop(); });
+      area.appendChild(voiceSend);
+    }
+    voiceSend.hidden = false;
     if (!tones) {
       tones = document.createElement('div');
       tones.id = 'voice-tone-selector'; tones.className = 'voice-tone-selector';
@@ -1788,12 +1798,15 @@ function onetVoiceSetButton(recording, busy = false) {
       update(); clearInterval(onetVoiceTimer); onetVoiceTimer = setInterval(update,250);
     } else if (indicator) {
       indicator.classList.add('is-uploading');
+      const voiceSend = document.getElementById('voice-send-btn');
+      if (voiceSend) { voiceSend.disabled = true; voiceSend.style.opacity = '.5'; }
       const time = indicator.querySelector('.voice-recording-time'); if (time) time.textContent = '…';
     }
   } else {
     clearInterval(onetVoiceTimer); onetVoiceTimer = null;
     if (indicator) indicator.remove();
     if (cancel) cancel.remove();
+    document.getElementById('voice-send-btn')?.remove();
     if (tones) tones.remove();
     if (input) input.hidden = false;
     if (attach) attach.classList.remove('voice-ui-hidden');
