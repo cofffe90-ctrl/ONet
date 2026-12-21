@@ -1473,8 +1473,15 @@ function addMessageToScreen(msg, isNew = false) {
           transcriptButton.textContent = 'Скрыть текст';
         } catch(error) {
           console.error('Распознавание голосового:', error);
+          let detail = error?.message || 'Неизвестная ошибка сервера.';
+          try {
+            if (error?.context && typeof error.context.json === 'function') {
+              const payload = await error.context.json();
+              if (payload?.error) detail = String(payload.error);
+            }
+          } catch (_) {}
           transcriptButton.textContent = 'Не удалось распознать — повторить';
-          showOnetToast('Не удалось получить текст', error.message || 'Проверь настройку voice-translate в Supabase.');
+          showOnetToast('Не удалось получить текст', detail);
         } finally { transcriptButton.disabled = false; }
       });
       loadVoiceAudio(audio, audioPath);
