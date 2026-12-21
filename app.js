@@ -1498,6 +1498,12 @@ function formatMessageTime(createdAt) {
   if (Number.isNaN(date.getTime())) return '';
   return date.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
 }
+function getCachedVoiceTranscript(content) {
+  const path = getAudioPath(content);
+  if (!path) return '';
+  try { return localStorage.getItem('onet_voice_transcript_' + path) || ''; } catch (_) { return ''; }
+}
+
 function formatReplyPreview(target) {
   const usernameParts = String(target?.username || 'Пользователь').split(':').map(function(part) { return part.trim(); }).filter(Boolean);
   const username = usernameParts[usernameParts.length - 1] || 'Пользователь';
@@ -2242,7 +2248,12 @@ function setReply(msg) {
     box.classList.add('reply-box-enter');
   }
   if (nameEl) nameEl.innerText = msg.username;
-  if (textEl) textEl.innerText = isPhotoMessage(msg.content) ? 'Фото' : msg.content;
+  if (textEl) {
+    const transcript = getCachedVoiceTranscript(msg.content);
+    textEl.innerText = isPhotoMessage(msg.content) ? 'Фото' :
+      getAudioPath(msg.content) ? (transcript ? 'Голосовое: ' + transcript : 'Голосовое сообщение') :
+      getVideoNotePath(msg.content) ? 'Видеокружок' : msg.content;
+  }
   if (messageInput) messageInput.focus();
 }
 
