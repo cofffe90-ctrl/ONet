@@ -3212,3 +3212,37 @@ body.dark-theme #input-area:has(.voice-tone-selector:not([hidden])) .voice-cance
   filter:brightness(1.18) contrast(1.03);transition:filter .25s ease;
 }
 #onet-video-stage:not(.ring-light-on) .onet-video-live-preview video { filter:none; }
+
+/* True shape morphing: matching polygon points let the outline itself animate. */
+.onet-video-live-preview {
+  transition:clip-path .52s cubic-bezier(.22,.8,.24,1),-webkit-clip-path .52s cubic-bezier(.22,.8,.24,1),border-radius .52s cubic-bezier(.22,.8,.24,1);
+  will-change:clip-path;
+}
+.onet-video-live-preview.shape-circle {
+  clip-path:polygon(50% 0%,60% 2%,69% 5%,77% 11%,84% 17%,90% 25%,95% 34%,98% 43%,100% 50%,98% 60%,95% 69%,90% 77%,84% 84%,77% 90%,69% 95%,60% 98%,50% 100%,40% 98%,31% 95%,23% 90%,16% 84%,10% 77%,5% 69%,2% 60%,0% 50%,2% 40%,5% 31%,10% 23%,16% 16%,23% 10%,31% 5%,40% 2%);
+  border-radius:0 !important;
+}
+.onet-video-live-preview.shape-square {
+  clip-path:polygon(0% 0%,12.5% 0%,25% 0%,37.5% 0%,50% 0%,62.5% 0%,75% 0%,87.5% 0%,100% 0%,100% 12.5%,100% 25%,100% 37.5%,100% 50%,100% 62.5%,100% 75%,100% 87.5%,100% 100%,87.5% 100%,75% 100%,62.5% 100%,50% 100%,37.5% 100%,25% 100%,12.5% 100%,0% 100%,0% 87.5%,0% 75%,0% 62.5%,0% 50%,0% 37.5%,0% 25%,0% 12.5%);
+  border-radius:0 !important;
+}
+.onet-video-live-preview.shape-heart {
+  clip-path:polygon(50% 96%,44% 90%,38% 84%,31% 78%,24% 71%,17% 64%,11% 56%,6% 48%,3% 40%,3% 32%,5% 24%,10% 17%,17% 12%,25% 10%,33% 11%,40% 15%,46% 22%,50% 29%,54% 22%,60% 15%,67% 11%,75% 10%,83% 12%,90% 17%,95% 24%,97% 32%,97% 40%,94% 48%,89% 56%,83% 64%,76% 71%,69% 78%,62% 84%,56% 90%);
+  border-radius:0 !important;
+}
+/* Long-press reactions and action sheet enter/leave smoothly. */
+.message-action-sheet {
+  opacity:0;transform:translateY(9px) scale(.96);transform-origin:top left;
+  transition:opacity .19s ease,transform .22s cubic-bezier(.2,.8,.2,1);
+}
+.message-action-sheet.visible { opacity:1;transform:translateY(0) scale(1); }
+.message-action-sheet.closing { opacity:0;transform:translateY(6px) scale(.96);pointer-events:none; }
+.message-reaction-picker {
+  opacity:1;transform:translateY(0) scale(1);transform-origin:center bottom;
+  transition:opacity .18s ease,transform .22s cubic-bezier(.2,.8,.2,1);
+}
+.message-reaction-picker.entering { opacity:0;transform:translateY(9px) scale(.88); }
+.message-reaction-picker.closing { opacity:0;transform:translateY(6px) scale(.9);pointer-events:none; }
+@media (prefers-reduced-motion: reduce) {
+  .onet-video-live-preview,.message-action-sheet,.message-reaction-picker { transition:none !important; }
+}
