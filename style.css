@@ -3352,7 +3352,7 @@ body.dark-theme #input-area:has(.voice-tone-selector:not([hidden])) .voice-cance
 
 /* ONet profile avatar: larger invisible orbit with dots following a curved path */
 #screen-profile .profile-avatar-orbit {
-  --orbit-size: 148px;
+  --orbit-size: 124px;
   position: relative;
   width: var(--orbit-size);
   height: var(--orbit-size);
@@ -3396,8 +3396,8 @@ body.dark-theme #input-area:has(.voice-tone-selector:not([hidden])) .voice-cance
   background: var(--accent);
   transform: translateX(-50%);
   box-shadow:
-    -23px 4px 0 -2px color-mix(in srgb, var(--accent) 78%, transparent),
-    23px 4px 0 -2px color-mix(in srgb, var(--accent) 78%, transparent);
+    -18px 3px 0 -2px color-mix(in srgb, var(--accent) 78%, transparent),
+    18px 3px 0 -2px color-mix(in srgb, var(--accent) 78%, transparent);
 }
 #screen-profile .profile-avatar-orbit-dots.orbit-reverse {
   animation-direction: normal;
@@ -3409,8 +3409,8 @@ body.dark-theme #input-area:has(.voice-tone-selector:not([hidden])) .voice-cance
   top: auto;
   bottom: 0;
   box-shadow:
-    -23px -4px 0 -2px color-mix(in srgb, var(--accent) 74%, transparent),
-    23px -4px 0 -2px color-mix(in srgb, var(--accent) 74%, transparent);
+    -18px -3px 0 -2px color-mix(in srgb, var(--accent) 74%, transparent),
+    18px -3px 0 -2px color-mix(in srgb, var(--accent) 74%, transparent);
 }
 @keyframes onetAvatarOrbit {
   from { transform: rotate(0deg); }
