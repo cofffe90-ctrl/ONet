@@ -1435,36 +1435,6 @@ function addMessageToScreen(msg, isNew = false) {
         audio.currentTime = Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width)) * audio.duration;
       });
       msgElement.appendChild(player);
-      const transcriptWrap = document.createElement('div');
-      transcriptWrap.className = 'voice-transcript-wrap';
-      const transcriptButton = document.createElement('button');
-      transcriptButton.type = 'button';
-      transcriptButton.className = 'voice-transcript-toggle';
-      transcriptButton.textContent = 'Показать текст голосового';
-      const transcriptText = document.createElement('div');
-      transcriptText.className = 'voice-transcript-text';
-      transcriptText.hidden = true;
-      transcriptWrap.append(transcriptButton, transcriptText);
-      player.insertAdjacentElement('afterend', transcriptWrap);
-      const transcriptCacheKey = 'onet_voice_transcript_' + audioPath;
-      let cachedTranscript = String(msg.voice_transcript || '');
-      if (!cachedTranscript) { try { cachedTranscript = localStorage.getItem(transcriptCacheKey) || ''; } catch (_) {} }
-      if (cachedTranscript) transcriptText.textContent = cachedTranscript;
-      transcriptButton.addEventListener('click', async () => {
-        if (transcriptText.hidden && cachedTranscript) {
-          transcriptText.hidden = false;
-          transcriptButton.textContent = 'Скрыть текст';
-          return;
-        }
-        if (!transcriptText.hidden) {
-          transcriptText.hidden = true;
-          transcriptButton.textContent = 'Показать текст голосового';
-          return;
-        }
-        transcriptButton.disabled = false;
-        transcriptButton.textContent = 'Расшифровка недоступна';
-        showOnetToast('Нет расшифровки', 'На этом iPhone Safari не предоставляет ONet доступ к распознаванию речи. Это ограничение браузера, а не ошибка голосового сообщения.');
-      });
       loadVoiceAudio(audio, audioPath);
     } else {
       const textContent = document.createElement('div');
@@ -1544,13 +1514,7 @@ function onetVideoShapeChanged(value) {
   try { localStorage.setItem('onet_video_shape_v1', onetVideoShape); } catch (_) {}
   const stage = document.getElementById('onet-video-stage');
   const preview = stage?.querySelector('.onet-video-live-preview');
-  if (preview) {
-    preview.className = 'onet-video-live-preview shape-' + onetVideoShape;
-    preview.classList.remove('shape-change');
-    void preview.offsetWidth;
-    preview.classList.add('shape-change');
-    setTimeout(() => preview.classList.remove('shape-change'), 360);
-  }
+  if (preview) preview.className = 'onet-video-live-preview shape-' + onetVideoShape;
   stage?.querySelectorAll('[data-video-shape]').forEach(button => button.classList.toggle('active', button.dataset.videoShape === onetVideoShape));
 }
 
@@ -1869,7 +1833,6 @@ function onetVoiceStopRecognition() {
 function onetVoiceCancelRecording() {
   if (!onetVoiceRecorder || onetVoiceRecorder.state !== 'recording') return;
   onetVoiceCancelled = true;
-  onetVoiceStopRecognition();
   onetVoiceRecorder.stop();
 }
 function onetVoiceSetButton(recording, busy = false) {
@@ -1955,7 +1918,6 @@ function onetVoiceSetButton(recording, busy = false) {
 async function onetVoiceToggleRecording() {
   if (onetVoiceBusy) return;
   if (onetVoiceRecorder && onetVoiceRecorder.state === 'recording') {
-    onetVoiceStopRecognition();
     onetVoiceRecorder.stop();
     return;
   }
@@ -1978,7 +1940,7 @@ async function onetVoiceToggleRecording() {
     onetVoiceRecorder.addEventListener('stop', async () => {
       const recorder = onetVoiceRecorder;
       onetVoiceRecorder = null;
-      const transcript = onetVoiceStopRecognition();
+      const transcript = '';
       onetVoiceStream?.getTracks().forEach(track => track.stop());
       onetVoiceStream = null;
       const cancelled = onetVoiceCancelled; onetVoiceCancelled = false;
@@ -1995,7 +1957,7 @@ async function onetVoiceToggleRecording() {
       await onetVoiceUpload(blob, transcript);
     });
     onetVoiceRecorder.start(250);
-    onetVoiceStartRecognition();
+    onetVoiceTranscript = '';
     onetVoiceSetButton(true);
   } catch (error) {
     console.error('Запись голосового:', error);
@@ -2477,13 +2439,21 @@ function openMessageActions(element, messageId) {
 }
 
 function closeMessageActions() {
-  document.querySelector('.message-action-sheet')?.remove();
+  const sheet = document.querySelector('.message-action-sheet');
+  if (sheet && !sheet.classList.contains('closing')) {
+    sheet.classList.add('closing');
+    window.setTimeout(() => sheet.remove(), 170);
+  }
   activeMessageForMenu = null;
 }
 
 function closeMessageOverlays() {
   closeMessageActions();
-  document.querySelector('.message-reaction-picker')?.remove();
+  const picker = document.querySelector('.message-reaction-picker');
+  if (picker && !picker.classList.contains('closing')) {
+    picker.classList.add('closing');
+    window.setTimeout(() => picker.remove(), 170);
+  }
 }
 
 // Любое прокручивание или уход из чата закрывает меню и выбор реакций.
@@ -2612,7 +2582,7 @@ async function openReactionPicker(msg, messageElement = null) {
   const existing = document.querySelector('.message-reaction-picker');
   existing?.remove();
   const picker = document.createElement('div');
-  picker.className = 'message-reaction-picker';
+  picker.className = 'message-reaction-picker entering';
   REACTION_CHOICES.forEach(emoji => {
     const button = document.createElement('button');
     button.type = 'button';
@@ -2648,9 +2618,11 @@ async function openReactionPicker(msg, messageElement = null) {
   const maxLeft = Math.max(8, window.innerWidth - pickerWidth - 8);
   const anchorLeft = rect ? rect.left + (rect.width - pickerWidth) / 2 : 8;
   picker.style.left = Math.max(8, Math.min(anchorLeft, maxLeft)) + 'px';
+  requestAnimationFrame(() => picker.classList.remove('entering'));
   const dismissPicker = event => {
     if (!picker.contains(event.target)) {
-      picker.remove();
+      picker.classList.add('closing');
+      window.setTimeout(() => picker.remove(), 170);
       document.removeEventListener('pointerdown', dismissPicker, true);
     }
   };
