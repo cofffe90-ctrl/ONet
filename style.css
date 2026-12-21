@@ -3105,3 +3105,38 @@ body.dark-theme #input-area:has(.voice-tone-selector:not([hidden])) .voice-cance
 #input-area:has(.voice-tone-selector:not([hidden])) .voice-recording-indicator { order:2; }
 #input-area:has(.voice-tone-selector:not([hidden])) .voice-cancel-btn { order:1; }
 #input-area:has(.voice-tone-selector:not([hidden])) .voice-send-btn { order:3; margin-left:auto; }
+
+/* Restore the three voice-tone presets in the recording composer. */
+#input-area:has(.voice-tone-selector:not([hidden])) .voice-tone-selector {
+  display:flex !important;
+  visibility:visible !important;
+  opacity:1 !important;
+  order:3 !important;
+  flex:0 1 144px !important;
+  min-width:112px !important;
+  max-width:144px !important;
+}
+#input-area:has(.voice-tone-selector:not([hidden])) .voice-tone-option {
+  display:block !important;
+  visibility:visible !important;
+  opacity:1 !important;
+}
+#input-area:has(.voice-tone-selector:not([hidden])) .voice-cancel-btn { order:1 !important; }
+#input-area:has(.voice-tone-selector:not([hidden])) .voice-recording-indicator { order:2 !important; }
+#input-area:has(.voice-tone-selector:not([hidden])) .voice-send-btn { order:4 !important; flex:0 0 43px !important; }
+#input-area:has(.voice-tone-selector:not([hidden])) #voice-record-btn { display:none !important; }
+.onet-video-tools { display:flex;align-items:center;gap:10px; }
+.onet-video-camera-switch,.onet-video-light-switch {
+  width:44px;height:44px;border:0;border-radius:50%;background:rgba(255,255,255,.17);
+  color:#fff;font-size:25px;display:grid;place-items:center;
+}
+.onet-video-camera-switch { font-size:28px; }
+.onet-video-light-switch.active { color:#222;background:#fff;box-shadow:0 0 22px 9px rgba(255,255,255,.75); }
+.onet-video-stage.ring-light-on .onet-video-live-preview {
+  box-shadow:0 0 0 8px rgba(255,255,255,.98),0 0 26px 13px rgba(255,255,255,.9),0 0 55px 25px rgba(255,255,255,.45);
+}
+.onet-video-stage.ring-light-on .onet-video-live-preview::after {
+  content:"";position:absolute;inset:-9px;border:8px solid rgba(255,255,255,.95);border-radius:inherit;
+  pointer-events:none;filter:drop-shadow(0 0 18px #fff);
+}
+.onet-video-live-preview { position:relative; }
