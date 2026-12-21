@@ -1518,12 +1518,6 @@ function getCachedVoiceTranscript(content) {
   try { return localStorage.getItem('onet_voice_transcript_' + path) || ''; } catch (_) { return ''; }
 }
 
-function getCachedVoiceTranscript(content) {
-  const path = getAudioPath(content);
-  if (!path) return '';
-  try { return localStorage.getItem('onet_voice_transcript_' + path) || ''; } catch (_) { return ''; }
-}
-
 function formatReplyPreview(target) {
   const usernameParts = String(target?.username || 'Пользователь').split(':').map(function(part) { return part.trim(); }).filter(Boolean);
   const username = usernameParts[usernameParts.length - 1] || 'Пользователь';
