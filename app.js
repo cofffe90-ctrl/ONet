@@ -39,8 +39,7 @@ const PERSONAL_PALETTE = [
 
 function setThemeChecks(theme) {
   ['winter','day','personal','dark'].forEach(name => {
-    const el = document.getElementById('check-' + name);
-    if (el) el.classList.toggle('active', name === theme);
+    document.querySelectorAll('#check-' + name).forEach(el => el.classList.toggle('active', name === theme));
   });
 }
 
@@ -185,9 +184,36 @@ window.closePersonalTheme = function() {
   applyTheme('personal', pendingCustomColor);
 };
 
+window.setChatWallpaper = function(type) {
+  const allowed = ['none', 'stripes', 'circles'];
+  const wallpaper = allowed.includes(type) ? type : 'none';
+  localStorage.setItem('onet_chat_wallpaper', wallpaper);
+  document.body.dataset.chatWallpaper = wallpaper;
+  allowed.forEach(name => {
+    document.querySelectorAll('#check-wallpaper-' + name).forEach(el => el.classList.toggle('active', name === wallpaper));
+  });
+};
+
+window.openAppearanceSettings = function() {
+  const screen = document.getElementById('screen-appearance');
+  if (!screen) return;
+  screen.classList.remove('enter-from-left', 'enter-from-right');
+  screen.classList.add('active', 'enter-from-right');
+  document.getElementById('screen-profile')?.classList.remove('active');
+  window.setTimeout(() => screen.classList.remove('enter-from-right'), 360);
+};
+
+window.closeAppearanceSettings = function() {
+  const screen = document.getElementById('screen-appearance');
+  screen?.classList.remove('active');
+  document.getElementById('screen-profile')?.classList.add('active', 'enter-from-left');
+  window.setTimeout(() => document.getElementById('screen-profile')?.classList.remove('enter-from-left'), 360);
+};
+
 (function initTheme() {
   const theme = localStorage.getItem('airnet_theme') || 'personal';
   applyTheme(theme, localStorage.getItem('airnet_custom_color') || '#B1DD8D');
+  setChatWallpaper(localStorage.getItem('onet_chat_wallpaper') || 'none');
 })();
 
 // ================= ПРОФИЛЬ =================
@@ -254,16 +280,9 @@ async function initProfile() {
   if (nameEl) nameEl.innerText = myProfile.name;
   if (nameInput) nameInput.value = myProfile.name;
 
-  const themeSection = document.querySelector('.theme-section');
+  const notificationsSection = document.querySelector('.appearance-notifications');
 
-  if (themeSection && !document.getElementById('notify-item')) {
-    const separator = document.createElement('div');
-    separator.className = 'notify-divider';
-
-    const notifyHeading = document.createElement('h3');
-    notifyHeading.className = 'notify-heading';
-    notifyHeading.textContent = 'Уведомления';
-
+  if (notificationsSection && !document.getElementById('notify-item')) {
     const notifyItem = document.createElement('div');
     notifyItem.id = 'notify-item';
     notifyItem.className = 'theme-item no-bottom-line';
@@ -283,7 +302,7 @@ async function initProfile() {
       }
     });
 
-    themeSection.append(separator, notifyHeading, notifyItem);
+    notificationsSection.append(notifyItem);
     updateNotificationCheckbox();
   }
 
