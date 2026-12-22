@@ -184,6 +184,63 @@ window.closePersonalTheme = function() {
   applyTheme('personal', pendingCustomColor);
 };
 
+window.openPrivacySettings = function() {
+  const screen = document.getElementById('screen-privacy');
+  if (!screen) return;
+  screen.classList.remove('enter-from-left', 'enter-from-right');
+  screen.classList.add('active', 'enter-from-right');
+  document.getElementById('screen-profile')?.classList.remove('active');
+  window.setTimeout(() => screen.classList.remove('enter-from-right'), 360);
+};
+window.closePrivacySettings = function() {
+  document.getElementById('screen-privacy')?.classList.remove('active');
+  const profile = document.getElementById('screen-profile');
+  profile?.classList.add('active', 'enter-from-left');
+  window.setTimeout(() => profile?.classList.remove('enter-from-left'), 360);
+};
+
+function renderProfileAvatar(url) {
+  const avatar = document.getElementById('profile-avatar-button');
+  if (!avatar) return;
+  if (url) {
+    avatar.textContent = '';
+    avatar.style.backgroundImage = 'url("' + url.replace(/"/g, '%22') + '")';
+    avatar.classList.add('has-photo');
+  } else {
+    avatar.textContent = '👤';
+    avatar.style.backgroundImage = '';
+    avatar.classList.remove('has-photo');
+  }
+}
+async function uploadProfileAvatar(file) {
+  if (!file || !file.type.startsWith('image/')) return;
+  if (file.size > 8 * 1024 * 1024) {
+    showOnetToast('Слишком большое фото', 'Выбери изображение до 8 МБ.');
+    return;
+  }
+  try {
+    const { data: authData, error: authError } = await db.auth.getUser();
+    if (authError || !authData?.user?.id) throw authError || new Error('Войди в аккаунт заново.');
+    const userId = authData.user.id;
+    const ext = (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
+    const path = userId + '/' + Date.now() + '.' + ext;
+    const { error: uploadError } = await db.storage.from('avatars').upload(path, file, { upsert: true, contentType: file.type });
+    if (uploadError) throw uploadError;
+    const { data } = db.storage.from('avatars').getPublicUrl(path);
+    const avatarUrl = data?.publicUrl;
+    if (!avatarUrl) throw new Error('Не удалось получить ссылку на фото.');
+    const { error: updateError } = await db.from('profiles').update({ avatar_url: avatarUrl }).eq('user_id', userId);
+    if (updateError) throw updateError;
+    myProfile.avatar_url = avatarUrl;
+    localStorage.setItem('airnet_profile_v1', JSON.stringify(myProfile));
+    renderProfileAvatar(avatarUrl);
+    showOnetToast('Аватар обновлён', 'Теперь фотография сохранена в профиле.');
+  } catch (error) {
+    console.error('Загрузка аватара:', error);
+    showOnetToast('Не удалось сменить аватар', error.message || 'Проверь настройки хранилища Supabase.');
+  }
+}
+
 window.setChatWallpaper = function(type) {
   const allowed = ['none', 'stripes', 'circles'];
   const wallpaper = allowed.includes(type) ? type : 'none';
@@ -279,8 +336,18 @@ async function initProfile() {
   if (idEl) idEl.innerText = myProfile.id;
   if (nameEl) nameEl.innerText = myProfile.name;
   if (nameInput) nameInput.value = myProfile.name;
+  renderProfileAvatar(myProfile.avatar_url || '');
+  const avatarInput = document.getElementById('avatar-file-input');
+  if (avatarInput && avatarInput.dataset.bound !== 'true') {
+    avatarInput.dataset.bound = 'true';
+    avatarInput.addEventListener('change', event => {
+      const file = event.target.files?.[0];
+      if (file) uploadProfileAvatar(file);
+      event.target.value = '';
+    });
+  }
 
-  const notificationsSection = document.querySelector('.appearance-notifications');
+  const notificationsSection = document.querySelector('#screen-privacy .appearance-notifications');
 
   if (notificationsSection && !document.getElementById('notify-item')) {
     const notifyItem = document.createElement('div');
@@ -312,11 +379,12 @@ async function initProfile() {
 
     const { data: profile } = await db
       .from('profiles')
-      .select('username, is_public')
+      .select('username, is_public, avatar_url')
       .eq('user_id', myProfile.user_id)
       .maybeSingle();
 
     if (profile) bindPublicProfileSwitch(profile.is_public === true);
+    renderProfileAvatar(profile?.avatar_url || myProfile.avatar_url || '');
     else bindPublicProfileSwitch(false);
 
     if (profile?.username) {
