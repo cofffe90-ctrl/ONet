@@ -3352,7 +3352,7 @@ body.dark-theme #input-area:has(.voice-tone-selector:not([hidden])) .voice-cance
 
 /* ONet profile avatar: balanced circular orbit with evenly spaced dot clusters */
 #screen-profile .profile-avatar-orbit {
-  --orbit-size: 160px;
+  --orbit-size: 172px;
   position: relative;
   width: var(--orbit-size);
   height: var(--orbit-size);
@@ -3408,9 +3408,9 @@ body.dark-theme #input-area:has(.voice-tone-selector:not([hidden])) .voice-cance
   filter: drop-shadow(0 1px 2px color-mix(in srgb, var(--accent) 16%, transparent));
 }
 #screen-profile .profile-avatar-orbit-track.orbit-inner {
-  width: 118px;
-  height: 118px;
-  margin: -59px 0 0 -59px;
+  width: 148px;
+  height: 148px;
+  margin: -74px 0 0 -74px;
   animation: onetAvatarOrbitClockwise 7s linear infinite;
 }
 #screen-profile .profile-avatar-orbit-track.orbit-outer {
