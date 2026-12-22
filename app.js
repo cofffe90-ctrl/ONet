@@ -1495,14 +1495,6 @@ function addMessageToScreen(msg, isNew = false) {
 
     const sender = document.createElement('div');
     sender.className = 'sender';
-    if (msg.avatar_url) {
-      const senderAvatar = document.createElement('img');
-      senderAvatar.className = 'message-sender-avatar';
-      senderAvatar.src = msg.avatar_url;
-      senderAvatar.alt = '';
-      senderAvatar.loading = 'lazy';
-      sender.appendChild(senderAvatar);
-    }
     const senderName = document.createElement('span');
     senderName.textContent = msg.username || 'Пользователь';
     sender.appendChild(senderName);
