@@ -1469,6 +1469,25 @@ function addMessageToScreen(msg, isNew = false) {
   }
 
   messagesDiv.appendChild(msgElement);
+
+  // Запускаем анимацию после добавления элемента в DOM, чтобы Safari
+  // гарантированно проигрывал её для входящих и исходящих сообщений.
+  if (typeof msgElement.animate === 'function') {
+    msgElement.style.animation = 'none';
+    msgElement.animate(
+      [
+        { opacity: 0, transform: 'translate3d(0, 20px, 0) scale(0.965)', filter: 'blur(3px)' },
+        { opacity: 1, transform: 'translate3d(0, -2px, 0) scale(1.008)', filter: 'blur(0)' },
+        { opacity: 1, transform: 'translate3d(0, 0, 0) scale(1)', filter: 'blur(0)' }
+      ],
+      {
+        duration: msgElement.classList.contains('system') ? 560 : 720,
+        easing: 'cubic-bezier(0.16, 1, 0.3, 1)',
+        fill: 'both'
+      }
+    );
+  }
+
   messagesDiv.scrollTop = messagesDiv.scrollHeight;
 }
 
