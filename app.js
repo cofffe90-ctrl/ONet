@@ -1705,7 +1705,7 @@ async function onetVideoNoteToggle() {
     onetVideoRecorder.addEventListener('dataavailable', event => { if (event.data?.size) onetVideoChunks.push(event.data); });
     onetVideoCancelled = false;
     onetVideoAttachRecorderHandlers(onetVideoRecorder);
-    onetVideoRecorder.start(250);
+    onetVideoRecorder.start();
     onetVideoSetUI(true);
     onetVideoStage(true);
   } catch(error) {
