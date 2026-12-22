@@ -3201,11 +3201,12 @@ window.stopSnow = function() {
   document.querySelectorAll('.snowflake').forEach(flake => flake.remove());
 };
 
-window.startSnow = function() {
+window.startSnow = function(count = 34) {
   window.stopSnow();
   const generation = onetSnowGeneration;
+  const total = Math.max(24, Math.min(42, Number(count) || 34));
 
-  function spawnNextFlake() {
+  function spawnFlake(initialPhase = null) {
     if (
       generation !== onetSnowGeneration ||
       localStorage.getItem('airnet_theme') !== 'winter'
@@ -3221,15 +3222,27 @@ window.startSnow = function() {
 
     const duration = 17 + Math.random() * 11;
     flake.style.animationDuration = duration.toFixed(2) + 's';
-    flake.addEventListener('animationend', () => flake.remove(), { once: true });
-    document.body.appendChild(flake);
+    if (initialPhase !== null) {
+      flake.style.animationDelay = (-initialPhase * duration).toFixed(2) + 's';
+    }
 
-    // Интервал случайный: снежинки появляются постоянно, а не группами или волнами.
-    const nextDelay = 360 + Math.random() * 620;
-    onetSnowSpawnTimer = setTimeout(spawnNextFlake, nextDelay);
+    flake.addEventListener('animationend', () => {
+      flake.remove();
+      if (
+        generation === onetSnowGeneration &&
+        localStorage.getItem('airnet_theme') === 'winter'
+      ) {
+        spawnFlake();
+      }
+    }, { once: true });
+    document.body.appendChild(flake);
   }
 
-  spawnNextFlake();
+  // Сразу создаём весь объём снега и равномерно распределяем его по высоте.
+  // После этого каждая ушедшая снежинка заменяется одной новой.
+  for (let i = 0; i < total; i++) {
+    spawnFlake((i + Math.random() * 0.7) / total);
+  }
 };
 
 // ===== ПАЛИТРА ПО СКРИНШОТУ IPHONE =====
