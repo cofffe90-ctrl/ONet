@@ -275,7 +275,7 @@ async function uploadProfileAvatar(file) {
 }
 
 window.setChatWallpaper = function(type) {
-  const allowed = ['none', 'stripes', 'circles'];
+  const allowed = ['none', 'stripes', 'circles', 'stars'];
   const wallpaper = allowed.includes(type) ? type : 'none';
   localStorage.setItem('onet_chat_wallpaper', wallpaper);
   document.body.dataset.chatWallpaper = wallpaper;
