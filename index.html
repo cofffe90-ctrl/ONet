@@ -89,25 +89,9 @@
           <button id="save-name-btn">Сохранить</button>
         </div>
 
-        <div class="theme-section">
-          <h3>Оформление</h3>
-          <div class="theme-item" onclick="setTheme('winter')">
-            <span>Зимнее</span>
-            <div class="theme-checkbox" id="check-winter"></div>
-          </div>
-          <div class="theme-item" onclick="setTheme('day')">
-            <span>Цвет дня</span>
-            <div class="theme-checkbox" id="check-day"></div>
-          </div>
-          <div class="theme-item" onclick="setTheme('personal')">
-            <span>Персональное</span>
-            <div class="theme-checkbox" id="check-personal"></div>
-          </div>
-          <div class="theme-item" onclick="setTheme('dark')">
-            <span>Тёмное</span>
-            <div class="theme-checkbox" id="check-dark"></div>
-          </div>
-        </div>
+        <button class="profile-category-button" type="button" onclick="openAppearanceSettings()">
+          <span>Оформление</span><span class="profile-category-chevron" aria-hidden="true">›</span>
+        </button>
 
         <div class="public-profile-section">
           <h3>Профиль</h3>
@@ -116,6 +100,32 @@
             <div class="theme-checkbox" id="check-public-profile"></div>
           </div>
         </div>
+      </div>
+    </div>
+
+    <div id="screen-appearance" class="screen">
+      <div class="header appearance-header">
+        <button class="appearance-back" type="button" onclick="closeAppearanceSettings()" aria-label="Назад">‹</button>
+        <span>Оформление</span>
+        <span class="appearance-header-spacer"></span>
+      </div>
+      <div class="appearance-content">
+        <section class="appearance-section">
+          <h3>Тема</h3>
+          <div class="appearance-choice" onclick="setTheme('dark')"><span>Тёмное</span><div class="theme-checkbox" id="check-dark"></div></div>
+          <div class="appearance-choice" onclick="setTheme('day')"><span>Цвет дня</span><div class="theme-checkbox" id="check-day"></div></div>
+          <div class="appearance-choice" onclick="setTheme('winter')"><span>Зимняя</span><div class="theme-checkbox" id="check-winter"></div></div>
+          <div class="appearance-choice" onclick="setTheme('personal')"><span>Персональная</span><div class="theme-checkbox" id="check-personal"></div></div>
+        </section>
+        <section class="appearance-section">
+          <h3>Обои</h3>
+          <div class="appearance-choice" onclick="setChatWallpaper('none')"><span>Пустота</span><div class="theme-checkbox" id="check-wallpaper-none"></div></div>
+          <div class="appearance-choice" onclick="setChatWallpaper('stripes')"><span>Полоски</span><div class="theme-checkbox" id="check-wallpaper-stripes"></div></div>
+          <div class="appearance-choice" onclick="setChatWallpaper('circles')"><span>Кружки</span><div class="theme-checkbox" id="check-wallpaper-circles"></div></div>
+        </section>
+        <section class="appearance-section appearance-notifications">
+          <h3>Уведомления</h3>
+        </section>
       </div>
     </div>
 
