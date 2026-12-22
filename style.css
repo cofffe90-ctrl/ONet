@@ -113,6 +113,17 @@ body {
   margin-top: 2px;
 }
 
+.chat-header .status.is-typing {
+  opacity: 1;
+  font-weight: 600;
+  animation: onetTypingPulse 1.15s ease-in-out infinite;
+}
+
+@keyframes onetTypingPulse {
+  0%, 100% { opacity: 0.72; }
+  50% { opacity: 1; }
+}
+
 /* Список чатов */
 .chat-list {
   flex: 1;
