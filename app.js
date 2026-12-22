@@ -13,7 +13,94 @@ let currentPartnerName = '';
 let chatLoadSequence = 0;
 let lastMessageId = 0;
 let statusInterval = null;
+let typingChannel = null;
+let typingStopTimer = null;
+let typingLastSentAt = 0;
+let remoteTypingTimer = null;
 const photoExchangeStates = new Map();
+
+function showRemoteTyping(isTyping) {
+  const statusEl = document.getElementById('chat-status');
+  if (!statusEl) return;
+
+  clearTimeout(remoteTypingTimer);
+  if (isTyping) {
+    statusEl.dataset.typing = 'true';
+    statusEl.textContent = 'печатает…';
+    statusEl.classList.add('is-typing');
+    remoteTypingTimer = setTimeout(() => showRemoteTyping(false), 4200);
+  } else {
+    statusEl.dataset.typing = 'false';
+    statusEl.classList.remove('is-typing');
+    if (currentPartnerId && document.getElementById('screen-chat-room')?.classList.contains('active')) {
+      updateChatStatus(currentPartnerId);
+    } else {
+      statusEl.textContent = '';
+    }
+  }
+}
+
+function closeTypingChannel() {
+  clearTimeout(typingStopTimer);
+  clearTimeout(remoteTypingTimer);
+  if (typingChannel) {
+    const oldChannel = typingChannel;
+    typingChannel = null;
+    db.removeChannel(oldChannel);
+  }
+  const statusEl = document.getElementById('chat-status');
+  if (statusEl) {
+    statusEl.dataset.typing = 'false';
+    statusEl.classList.remove('is-typing');
+  }
+}
+
+function sendTypingState(isTyping) {
+  if (!typingChannel) return;
+  typingChannel.send({
+    type: 'broadcast',
+    event: 'typing',
+    payload: { senderId: String(myProfile?.id || ''), typing: Boolean(isTyping) }
+  }).catch(error => console.warn('ONet typing broadcast:', error));
+}
+
+function handleTypingInput() {
+  if (!typingChannel || !messageInput) return;
+  const hasText = Boolean(messageInput.value.trim());
+  clearTimeout(typingStopTimer);
+
+  if (!hasText) {
+    sendTypingState(false);
+    return;
+  }
+
+  const now = Date.now();
+  if (now - typingLastSentAt > 1200) {
+    typingLastSentAt = now;
+    sendTypingState(true);
+  }
+
+  typingStopTimer = setTimeout(() => sendTypingState(false), 2300);
+}
+
+function openTypingChannel(chatId) {
+  closeTypingChannel();
+  if (!chatId || chatId === 'global' || !myProfile?.id) return;
+
+  const channel = db.channel('onet-chat-typing-' + String(chatId));
+  channel.on('broadcast', { event: 'typing' }, ({ payload }) => {
+    if (!payload || String(payload.senderId) === String(myProfile?.id)) return;
+    if (String(currentChatId) !== String(chatId)) return;
+    showRemoteTyping(payload.typing === true);
+  });
+  typingChannel = channel;
+  channel.subscribe(status => {
+    if (status === 'SUBSCRIBED' && messageInput?.value.trim()) handleTypingInput();
+    if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+      console.warn('ONet typing channel:', status);
+    }
+  });
+}
 
 // ================= PUSH-УВЕДОМЛЕНИЯ =================
 const ONET_VAPID_PUBLIC_KEY = 'BE36cJfTjSkcQAc8IBTJQ7aaprqQfplC6wnRZLyNpmbyvnQt4JHHPwR4mzFqZ-IKO4f8r-kuQbrFIiyILrTjAJ8';
@@ -513,6 +600,7 @@ window.switchTab = function(tab) {
 };
 
 window.openGlobalChat = async function() {
+  closeTypingChannel();
   currentChatId = 'global';
   currentPartnerId = null;
   currentPartnerName = '';
@@ -535,6 +623,7 @@ window.openGlobalChat = async function() {
 };
 
 window.openPersonalChat = async function(chatId, partnerName, partnerId) {
+  closeTypingChannel();
   const openingChatId = String(chatId);
   const openingPartnerId = String(partnerId || '');
   currentChatId = openingChatId;
@@ -559,6 +648,7 @@ window.openPersonalChat = async function(chatId, partnerName, partnerId) {
 
   // Не запускаем запросы для чата, из которого пользователь уже ушёл.
   if (String(currentChatId) !== openingChatId) return;
+  openTypingChannel(openingChatId);
   updateChatStatus(openingPartnerId);
   statusInterval = setInterval(() => {
     if (String(currentChatId) === openingChatId) updateChatStatus(openingPartnerId);
@@ -2266,6 +2356,8 @@ async function sendMessage() {
 
     if (!error && data) {
       messageInput.value = '';
+      clearTimeout(typingStopTimer);
+      sendTypingState(false);
       onetComposerRefresh();
       messageCount++;
       updateTitle();
@@ -2878,6 +2970,7 @@ window.onload = () => {
   document.getElementById('video-note-btn')?.addEventListener('click', onetVideoNoteToggle);
   onetComposerRefresh();
   messageInput?.addEventListener('input', onetComposerRefresh);
+  messageInput?.addEventListener('input', handleTypingInput);
 
   if (attachBtn && attachmentMenu) {
     attachBtn.addEventListener('click', event => {
@@ -3006,6 +3099,7 @@ async function updateChatStatus(partnerId) {
     if (error) throw error;
     if (statusEl.dataset.partnerId !== String(partnerId) ||
         !document.getElementById('screen-chat-room')?.classList.contains('active')) return;
+    if (statusEl.dataset.typing === 'true') return;
 
     if (!data?.last_seen) {
       statusEl.textContent = 'не в сети';
