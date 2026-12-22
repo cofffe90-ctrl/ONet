@@ -254,6 +254,24 @@ Deno.serve(async (request: Request) => {
   }
 
   if (!subscriptions?.length) {
+    // Диагностика self-test: показываем, какой UUID реально пришёл из access token.
+    // Это позволяет отличить неверный аккаунт от отсутствующей записи в таблице.
+    if (isSelfTest) {
+      console.error("Push self-test: no subscriptions for authenticated caller", {
+        caller_user_id: caller.id,
+        recipient_user_id: recipientUserId,
+        subscription_count: subscriptions?.length ?? 0,
+      });
+      return jsonResponse({
+        sent: 0,
+        reason: "Подписок не найдено для авторизованного UUID: " + caller.id,
+        diagnostic: {
+          authenticated_user_id: caller.id,
+          recipient_user_id: recipientUserId,
+          subscription_count: subscriptions?.length ?? 0,
+        },
+      });
+    }
     return jsonResponse({ sent: 0, reason: "Recipient has no enabled devices." });
   }
 
