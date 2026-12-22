@@ -1378,11 +1378,18 @@ function addMessageToScreen(msg, isNew = false) {
       const video = document.createElement('video');
       video.className = 'onet-video-note shape-' + (msg.video_shape || 'circle');
       video.controls = false;
-      video.loop = true;
+      video.loop = false;
       video.playsInline = true;
       video.preload = 'metadata';
       video.setAttribute('aria-label', 'Видеокружок');
-      video.addEventListener('click', () => { if (video.paused) video.play().catch(() => {}); else video.pause(); });
+      video.addEventListener('click', () => {
+        if (video.paused) {
+          if (video.ended) video.currentTime = 0;
+          video.play().catch(() => {});
+        } else {
+          video.pause();
+        }
+      });
       msgElement.appendChild(video);
       db.storage.from('chat-voice').createSignedUrl(videoNotePath, 86400).then(({data,error}) => {
         if (!error && data?.signedUrl) video.src = data.signedUrl;
@@ -2527,7 +2534,7 @@ async function deleteOwnMessage(msg) {
       element.remove();
       messageCount = Math.max(0, messageCount - 1);
       updateTitle();
-    }, 190);
+    }, 300);
   } catch (error) {
     console.error('Удаление сообщения:', error);
     showOnetToast('Не удалось удалить', error.message || 'Проверьте права удаления в Supabase.');
