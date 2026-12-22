@@ -1544,7 +1544,7 @@ function onetVideoAttachRecorderHandlers(recorder) {
         const mime=types.find(type=>MediaRecorder.isTypeSupported(type)) || '';
         onetVideoRecorder=new MediaRecorder(onetVideoStream,mime?{mimeType:mime}:undefined);
         onetVideoAttachRecorderHandlers(onetVideoRecorder);
-        onetVideoRecorder.start(250);
+        onetVideoRecorder.start();
       } catch(error) {
         onetVideoCancelled=true;
         showOnetToast('Не удалось продолжить запись',error.message || 'Попробуй ещё раз.');
