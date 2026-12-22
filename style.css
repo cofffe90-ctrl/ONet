@@ -3750,3 +3750,14 @@ body.dark-theme[data-chat-wallpaper="circles"] #messages {
   flex: 0 0 54px;
   border-width: 2px;
 }
+
+
+/* Обои со звёздочками — такой же редкий узор, как кружки */
+body[data-chat-wallpaper="stars"] #messages {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='34' height='34' viewBox='0 0 34 34'%3E%3Cpath d='M17 7.5 L19.2 14.8 L26.5 17 L19.2 19.2 L17 26.5 L14.8 19.2 L7.5 17 L14.8 14.8 Z' fill='%23737D87' fill-opacity='.16'/%3E%3C/svg%3E");
+  background-size: 34px 34px;
+}
+body.dark-theme[data-chat-wallpaper="stars"] #messages {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='34' height='34' viewBox='0 0 34 34'%3E%3Cpath d='M17 7.5 L19.2 14.8 L26.5 17 L19.2 19.2 L17 26.5 L14.8 19.2 L7.5 17 L14.8 14.8 Z' fill='%23DCE1EB' fill-opacity='.17'/%3E%3C/svg%3E");
+  background-size: 34px 34px;
+}
