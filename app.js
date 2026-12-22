@@ -3349,7 +3349,29 @@ async function sendLoginPushTest() {
       body: { action: 'self-test' }
     });
 
-    if (error) throw error;
+    if (error) {
+      let details = error?.message || 'Неизвестная ошибка Supabase.';
+      try {
+        const response = error?.context;
+        if (response && typeof response.clone === 'function') {
+          const raw = await response.clone().text();
+          if (raw) {
+            try {
+              const parsed = JSON.parse(raw);
+              details = parsed.database_error || parsed.error || parsed.message || raw;
+              if (parsed.database_code) details += ' (код: ' + parsed.database_code + ')';
+              if (parsed.database_details) details += ' — ' + parsed.database_details;
+              if (parsed.database_hint) details += ' Подсказка: ' + parsed.database_hint;
+            } catch {
+              details = raw;
+            }
+          }
+        }
+      } catch (readError) {
+        console.warn('Could not read send-push error response:', readError);
+      }
+      throw new Error(details);
+    }
 
     console.info('ONet login push test result:', data);
     if (Number(data?.sent) > 0) {
