@@ -3667,3 +3667,39 @@ body.dark-theme[data-chat-wallpaper="circles"] #messages {
 #screen-appearance, #screen-privacy {
   will-change: transform;
 }
+
+
+/* Профиль: изменение аватара под сохранением имени и тонкий разделитель настроек */
+#screen-profile .change-avatar-button {
+  display: flex;
+  width: 100%;
+  min-height: 39px;
+  margin: 0;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--accent);
+  color: #fff;
+  font: inherit;
+  font-size: 1em;
+  font-weight: 600;
+}
+#screen-profile .profile-settings-divider {
+  width: min(100%, 290px);
+  height: 1px;
+  flex: 0 0 1px;
+  margin: 20px 0 12px;
+  background: color-mix(in srgb, var(--text) 17%, transparent);
+}
+#screen-profile .profile-category-button {
+  width: min(100%, 290px);
+  max-width: 290px;
+}
+
+/* Аватары в списке чатов: только статичная рамка цвета текущей темы */
+#screen-chats .chat-avatar {
+  box-sizing: border-box;
+  border: 3px solid var(--accent);
+  box-shadow: none;
+  transition: border-color .5s ease, background-color .5s ease;
+}
