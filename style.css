@@ -3555,13 +3555,21 @@ body.dark-theme[data-chat-wallpaper="circles"] #messages {
 #screen-privacy .appearance-section h3 { margin-bottom: 12px; }
 #screen-privacy { z-index: 4; }
 
-/* Diagonal, slightly bolder chat wallpaper stripes */
+/* Diagonal wallpaper stripes: three times thicker */
 body[data-chat-wallpaper="stripes"] #messages {
-  background-image: repeating-linear-gradient(135deg, transparent 0 27px, rgba(115,125,135,.13) 27px 31px) !important;
+  background-image: repeating-linear-gradient(135deg, transparent 0 27px, rgba(115,125,135,.13) 27px 39px) !important;
   background-size: auto !important;
 }
 body.dark-theme[data-chat-wallpaper="stripes"] #messages {
-  background-image: repeating-linear-gradient(135deg, transparent 0 27px, rgba(220,225,235,.10) 27px 31px) !important;
+  background-image: repeating-linear-gradient(135deg, transparent 0 27px, rgba(220,225,235,.10) 27px 39px) !important;
+}
+
+/* Category button labels stay white in light themes */
+body:not(.dark-theme) #screen-profile .profile-category-button {
+  color: #fff !important;
+}
+body.dark-theme #screen-profile .profile-category-button {
+  color: var(--text) !important;
 }
 /* Irregular scattered circles: varied diameters and staggered spacing */
 body[data-chat-wallpaper="circles"] #messages {
