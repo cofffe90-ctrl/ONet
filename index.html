@@ -82,9 +82,6 @@
           <button class="profile-avatar" id="profile-avatar-button" type="button" onclick="document.getElementById('avatar-file-input').click()" aria-label="Изменить аватар">👤</button>
           <input id="avatar-file-input" type="file" accept="image/*" hidden>
         </div>
-        <button class="change-avatar-button" type="button" onclick="document.getElementById('avatar-file-input').click()">
-          <span aria-hidden="true">✎</span> Изменить аватар
-        </button>
         <h2 id="profile-display-name">Загрузка...</h2>
         <div class="profile-stats">
           <p>ID: <strong id="profile-id">....</strong></p>
@@ -94,7 +91,9 @@
           <label>Изменить имя:</label>
           <input type="text" id="profile-name-input" placeholder="Введите имя">
           <button id="save-name-btn">Сохранить</button>
+          <button class="change-avatar-button" type="button" onclick="document.getElementById('avatar-file-input').click()">Изменить аватар</button>
         </div>
+        <div class="profile-settings-divider" aria-hidden="true"></div>
 
         <button class="profile-category-button" type="button" onclick="openAppearanceSettings()">
           <span>Оформление</span><span class="profile-category-chevron" aria-hidden="true">›</span>
