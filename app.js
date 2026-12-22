@@ -383,9 +383,13 @@ async function initProfile() {
       .eq('user_id', myProfile.user_id)
       .maybeSingle();
 
-    if (profile) bindPublicProfileSwitch(profile.is_public === true);
+    if (profile) {
+      bindPublicProfileSwitch(profile.is_public === true);
+      myProfile.avatar_url = profile.avatar_url || '';
+    } else {
+      bindPublicProfileSwitch(false);
+    }
     renderProfileAvatar(profile?.avatar_url || myProfile.avatar_url || '');
-    else bindPublicProfileSwitch(false);
 
     if (profile?.username) {
       myProfile.name = profile.username;
@@ -592,7 +596,7 @@ async function loadChatList() {
       const partnerId = chat.user1_id === myProfile.id ? chat.user2_id : chat.user1_id;
 
       const { data: partnerProfile } = await db.from('profiles')
-        .select('username')
+        .select('username, avatar_url')
         .eq('short_id', partnerId)
         .maybeSingle();
 
@@ -624,6 +628,12 @@ async function loadChatList() {
 
       const nameEl = chatEl.querySelector('.chat-name');
       if (nameEl) nameEl.textContent = partnerName;
+      const avatarEl = chatEl.querySelector('.chat-avatar');
+      if (avatarEl) {
+        avatarEl.textContent = partnerProfile?.avatar_url ? '' : '👤';
+        avatarEl.style.backgroundImage = partnerProfile?.avatar_url ? 'url("' + partnerProfile.avatar_url.replace(/"/g, '%22') + '")' : '';
+        avatarEl.classList.toggle('has-photo', !!partnerProfile?.avatar_url);
+      }
 
       const previewEl = chatEl.querySelector('.chat-preview');
       if (previewEl) previewEl.textContent = `ID: ${partnerId}`;
@@ -827,7 +837,7 @@ async function loadPublicProfiles() {
   publicProfilesList.innerHTML = '<div class="public-profiles-state">Загружаем профили…</div>';
   try {
     const { data, error } = await db.from('profiles')
-      .select('short_id, username, is_public')
+      .select('short_id, username, is_public, avatar_url')
       .eq('is_public', true)
       .neq('short_id', String(myProfile.id))
       .order('username', { ascending: true });
@@ -843,6 +853,17 @@ async function loadPublicProfiles() {
     profiles.forEach(profile => {
       const card = document.createElement('div');
       card.className = 'public-profile-card';
+      const avatar = document.createElement('div');
+      avatar.className = 'public-profile-avatar';
+      if (profile.avatar_url) {
+        const image = document.createElement('img');
+        image.src = profile.avatar_url;
+        image.alt = '';
+        image.loading = 'lazy';
+        avatar.appendChild(image);
+      } else {
+        avatar.textContent = '👤';
+      }
       const details = document.createElement('div');
       details.className = 'public-profile-details';
       const name = document.createElement('strong');
@@ -866,7 +887,7 @@ async function loadPublicProfiles() {
         }
       });
       details.append(name, id);
-      card.append(details, write);
+      card.append(avatar, details, write);
       publicProfilesList.appendChild(card);
     });
   } catch (error) {
@@ -976,12 +997,12 @@ async function loadMessages() {
     if (messagesError) throw messagesError;
     if (requestId !== chatLoadSequence || requestedChatId !== String(currentChatId)) return;
 
-    const { data: profiles } = await db.from('profiles').select('short_id, username');
+    const { data: profiles } = await db.from('profiles').select('short_id, username, avatar_url');
     if (requestId !== chatLoadSequence || requestedChatId !== String(currentChatId)) return;
 
     const profileMap = {};
     if (profiles) profiles.forEach(profile => {
-      profileMap[String(profile.short_id)] = profile.username;
+      profileMap[String(profile.short_id)] = profile;
     });
 
     messagesDiv.innerHTML = '';
@@ -995,7 +1016,9 @@ async function loadMessages() {
 
     allMessages.forEach(message => {
       if (message.sender_id && profileMap[String(message.sender_id)]) {
-        message.username = profileMap[String(message.sender_id)];
+        const senderProfile = profileMap[String(message.sender_id)];
+        message.username = senderProfile.username;
+        message.avatar_url = senderProfile.avatar_url || '';
       }
       addMessageToScreen(message);
       if (Number(message.id) > Number(lastMessageId)) lastMessageId = Number(message.id);
@@ -1438,7 +1461,17 @@ function addMessageToScreen(msg, isNew = false) {
 
     const sender = document.createElement('div');
     sender.className = 'sender';
-    sender.textContent = msg.username || 'Пользователь';
+    if (msg.avatar_url) {
+      const senderAvatar = document.createElement('img');
+      senderAvatar.className = 'message-sender-avatar';
+      senderAvatar.src = msg.avatar_url;
+      senderAvatar.alt = '';
+      senderAvatar.loading = 'lazy';
+      sender.appendChild(senderAvatar);
+    }
+    const senderName = document.createElement('span');
+    senderName.textContent = msg.username || 'Пользователь';
+    sender.appendChild(senderName);
     msgElement.appendChild(sender);
 
     if (msg.reply_text) {
