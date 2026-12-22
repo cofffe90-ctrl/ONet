@@ -3772,3 +3772,28 @@ body.dark-theme[data-chat-wallpaper="stars"] #messages {
   background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22220%22%20height%3D%22190%22%20viewBox%3D%220%200%20220%20190%22%3E%3Cg%20fill%3D%22%23DCE1EB%22%20fill-opacity%3D%22.17%22%3E%3Cpath%20d%3D%22M0%20-5%20L1.35%20-1.35%20L5%200%20L1.35%201.35%20L0%205%20L-1.35%201.35%20L-5%200%20L-1.35%20-1.35%20Z%22%20transform%3D%22translate(17%2018)%20scale(0.88)%22%2F%3E%3Cpath%20d%3D%22M0%20-5%20L1.35%20-1.35%20L5%200%20L1.35%201.35%20L0%205%20L-1.35%201.35%20L-5%200%20L-1.35%20-1.35%20Z%22%20transform%3D%22translate(77%2013)%20scale(0.65)%22%2F%3E%3Cpath%20d%3D%22M0%20-5%20L1.35%20-1.35%20L5%200%20L1.35%201.35%20L0%205%20L-1.35%201.35%20L-5%200%20L-1.35%20-1.35%20Z%22%20transform%3D%22translate(145%2030)%20scale(1.15)%22%2F%3E%3Cpath%20d%3D%22M0%20-5%20L1.35%20-1.35%20L5%200%20L1.35%201.35%20L0%205%20L-1.35%201.35%20L-5%200%20L-1.35%20-1.35%20Z%22%20transform%3D%22translate(199%2016)%20scale(0.78)%22%2F%3E%3Cpath%20d%3D%22M0%20-5%20L1.35%20-1.35%20L5%200%20L1.35%201.35%20L0%205%20L-1.35%201.35%20L-5%200%20L-1.35%20-1.35%20Z%22%20transform%3D%22translate(37%2077)%20scale(0.97)%22%2F%3E%3Cpath%20d%3D%22M0%20-5%20L1.35%20-1.35%20L5%200%20L1.35%201.35%20L0%205%20L-1.35%201.35%20L-5%200%20L-1.35%20-1.35%20Z%22%20transform%3D%22translate(105%2069)%20scale(0.78)%22%2F%3E%3Cpath%20d%3D%22M0%20-5%20L1.35%20-1.35%20L5%200%20L1.35%201.35%20L0%205%20L-1.35%201.35%20L-5%200%20L-1.35%20-1.35%20Z%22%20transform%3D%22translate(172%2091)%20scale(0.58)%22%2F%3E%3Cpath%20d%3D%22M0%20-5%20L1.35%20-1.35%20L5%200%20L1.35%201.35%20L0%205%20L-1.35%201.35%20L-5%200%20L-1.35%20-1.35%20Z%22%20transform%3D%22translate(13%20151)%20scale(1.05)%22%2F%3E%3Cpath%20d%3D%22M0%20-5%20L1.35%20-1.35%20L5%200%20L1.35%201.35%20L0%205%20L-1.35%201.35%20L-5%200%20L-1.35%20-1.35%20Z%22%20transform%3D%22translate(72%20137)%20scale(0.62)%22%2F%3E%3Cpath%20d%3D%22M0%20-5%20L1.35%20-1.35%20L5%200%20L1.35%201.35%20L0%205%20L-1.35%201.35%20L-5%200%20L-1.35%20-1.35%20Z%22%20transform%3D%22translate(133%20166)%20scale(0.92)%22%2F%3E%3Cpath%20d%3D%22M0%20-5%20L1.35%20-1.35%20L5%200%20L1.35%201.35%20L0%205%20L-1.35%201.35%20L-5%200%20L-1.35%20-1.35%20Z%22%20transform%3D%22translate(204%20151)%20scale(0.7)%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E");
   background-size: 220px 190px;
 }
+
+
+/* Встроенные аватары в окне выбора */
+.avatar-picker-content { position: relative; max-width: 360px; padding: 24px 18px 18px; }
+.avatar-picker-close {
+  position: absolute; top: 8px; right: 12px; width: 30px; height: 30px;
+  border: 0; border-radius: 50%; background: transparent; color: var(--text);
+  font-size: 27px; line-height: 1; cursor: pointer;
+}
+.avatar-picker-content h3 { margin: 2px 0 18px; }
+.built-in-avatars { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; }
+.built-in-avatar {
+  min-width: 0; padding: 8px; border: 1px solid var(--border); border-radius: 13px;
+  background: var(--header-bg); color: var(--text); font: inherit; cursor: pointer;
+  transition: transform .18s ease, border-color .18s ease;
+}
+.built-in-avatar:active { transform: scale(.96); }
+.built-in-avatar img { display: block; width: 100%; aspect-ratio: 1; border-radius: 9px; object-fit: cover; }
+.built-in-avatar span { display: block; padding-top: 7px; font-size: 13px; font-weight: 600; }
+.avatar-gallery-button {
+  width: 100%; min-height: 43px; margin-top: 15px; border: 0; border-radius: 10px;
+  background: var(--accent); color: #fff; font: inherit; font-weight: 650; cursor: pointer;
+  transition: transform .18s ease, opacity .18s ease;
+}
+.avatar-gallery-button:active { transform: scale(.98); }

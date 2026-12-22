@@ -285,6 +285,35 @@ window.closePrivacySettings = function() {
   document.getElementById('screen-profile')?.classList.add('active');
 };
 
+window.openAvatarPicker = function() {
+  document.getElementById('avatar-picker-modal')?.classList.add('show');
+};
+window.closeAvatarPicker = function() {
+  document.getElementById('avatar-picker-modal')?.classList.remove('show');
+};
+window.openAvatarGallery = function() {
+  window.closeAvatarPicker();
+  document.getElementById('avatar-file-input')?.click();
+};
+window.chooseBuiltInAvatar = async function(path) {
+  if (!path || !/^\/avatars\/(bunny|dog|jumping-cat|moustache-cat)\.webp$/.test(path)) return;
+  try {
+    const { data: authData, error: authError } = await db.auth.getUser();
+    if (authError || !authData?.user?.id) throw authError || new Error('Войди в аккаунт заново.');
+    const avatarUrl = new URL(path, window.location.origin).href;
+    const { error } = await db.from('profiles').update({ avatar_url: avatarUrl }).eq('user_id', authData.user.id);
+    if (error) throw error;
+    myProfile.avatar_url = avatarUrl;
+    localStorage.setItem('airnet_profile_v1', JSON.stringify(myProfile));
+    renderProfileAvatar(avatarUrl);
+    window.closeAvatarPicker();
+    showOnetToast('Аватар обновлён', 'Выбран встроенный аватар.');
+  } catch (error) {
+    console.error('Выбор встроенного аватара:', error);
+    showOnetToast('Не удалось сменить аватар', error.message || 'Попробуй ещё раз.');
+  }
+};
+
 function renderProfileAvatar(url) {
   const avatar = document.getElementById('profile-avatar-button');
   if (!avatar) return;

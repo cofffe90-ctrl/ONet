@@ -82,7 +82,7 @@
       <div class="profile-content">
         <div class="profile-avatar-orbit">
           <div class="profile-avatar-orbit-track orbit-inner"></div><div class="profile-avatar-orbit-track orbit-outer"></div>
-          <button class="profile-avatar" id="profile-avatar-button" type="button" onclick="document.getElementById('avatar-file-input').click()" aria-label="Изменить аватар">👤</button>
+          <button class="profile-avatar" id="profile-avatar-button" type="button" onclick="openAvatarPicker()" aria-label="Изменить аватар">👤</button>
           <input id="avatar-file-input" type="file" accept="image/*" hidden>
         </div>
         <h2 id="profile-display-name">Загрузка...</h2>
@@ -95,7 +95,7 @@
           <input type="text" id="profile-name-input" placeholder="Введите имя">
           <button id="save-name-btn">Сохранить</button>
           <div class="avatar-action-row">
-            <button class="change-avatar-button" type="button" onclick="document.getElementById('avatar-file-input').click()">Изменить аватар</button>
+            <button class="change-avatar-button" type="button" onclick="openAvatarPicker()">Изменить аватар</button>
             <button class="remove-avatar-button" type="button" onclick="removeProfileAvatar()" aria-label="Удалить аватар" title="Удалить аватар"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2m3 0-1 14H6L5 6m4 4v6m6-6v6"/></svg></button>
           </div>
         </div>
@@ -269,6 +269,21 @@
         <div id="palette-favorites"></div>
         <button type="button" id="palette-add-favorite" aria-label="Сохранить цвет">+</button>
       </div>
+    </div>
+  </div>
+
+
+  <div id="avatar-picker-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="avatar-picker-title" onclick="if(event.target===this)closeAvatarPicker()">
+    <div class="modal-content avatar-picker-content">
+      <button class="avatar-picker-close" type="button" onclick="closeAvatarPicker()" aria-label="Закрыть">×</button>
+      <h3 id="avatar-picker-title">Выбери аватар</h3>
+      <div class="built-in-avatars">
+        <button type="button" class="built-in-avatar" onclick="chooseBuiltInAvatar('/avatars/bunny.webp')"><img src="/avatars/bunny.webp" alt="Белый кролик в очках"><span>Кролик</span></button>
+        <button type="button" class="built-in-avatar" onclick="chooseBuiltInAvatar('/avatars/dog.webp')"><img src="/avatars/dog.webp" alt="Французский бульдог"><span>Бульдог</span></button>
+        <button type="button" class="built-in-avatar" onclick="chooseBuiltInAvatar('/avatars/jumping-cat.webp')"><img src="/avatars/jumping-cat.webp" alt="Прыгающий кот"><span>Кот</span></button>
+        <button type="button" class="built-in-avatar" onclick="chooseBuiltInAvatar('/avatars/moustache-cat.webp')"><img src="/avatars/moustache-cat.webp" alt="Кот с пиксельными очками и усами"><span>Кот с усами</span></button>
+      </div>
+      <button type="button" class="avatar-gallery-button" onclick="openAvatarGallery()">＋ Добавить свой аватар</button>
     </div>
   </div>
 
