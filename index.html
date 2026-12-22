@@ -77,7 +77,11 @@
     <div id="screen-profile" class="screen">
       <div class="header">Профиль</div>
       <div class="profile-content">
-        <div class="profile-avatar-orbit" aria-hidden="true"><div class="profile-avatar-orbit-track orbit-inner"></div><div class="profile-avatar-orbit-track orbit-outer"></div><div class="profile-avatar">👤</div></div>
+        <div class="profile-avatar-orbit">
+          <div class="profile-avatar-orbit-track orbit-inner"></div><div class="profile-avatar-orbit-track orbit-outer"></div>
+          <button class="profile-avatar" id="profile-avatar-button" type="button" onclick="document.getElementById('avatar-file-input').click()" aria-label="Изменить аватар">👤</button>
+          <input id="avatar-file-input" type="file" accept="image/*" hidden>
+        </div>
         <h2 id="profile-display-name">Загрузка...</h2>
         <div class="profile-stats">
           <p>ID: <strong id="profile-id">....</strong></p>
@@ -92,14 +96,9 @@
         <button class="profile-category-button" type="button" onclick="openAppearanceSettings()">
           <span>Оформление</span><span class="profile-category-chevron" aria-hidden="true">›</span>
         </button>
-
-        <div class="public-profile-section">
-          <h3>Профиль</h3>
-          <div id="public-profile-toggle" class="theme-item public-profile-toggle" role="switch" tabindex="0" aria-checked="false">
-            <span>Публичный профиль</span>
-            <div class="theme-checkbox" id="check-public-profile"></div>
-          </div>
-        </div>
+        <button class="profile-category-button" type="button" onclick="openPrivacySettings()">
+          <span>Конфиденциальность</span><span class="profile-category-chevron" aria-hidden="true">›</span>
+        </button>
       </div>
     </div>
 
@@ -123,11 +122,30 @@
           <div class="appearance-choice" onclick="setChatWallpaper('stripes')"><span>Полоски</span><div class="theme-checkbox" id="check-wallpaper-stripes"></div></div>
           <div class="appearance-choice" onclick="setChatWallpaper('circles')"><span>Кружки</span><div class="theme-checkbox" id="check-wallpaper-circles"></div></div>
         </section>
+
+      </div>
+    </div>
+    
+    <div id="screen-privacy" class="screen">
+      <div class="header appearance-header">
+        <button class="appearance-back" type="button" onclick="closePrivacySettings()" aria-label="Назад">‹</button>
+        <span>Конфиденциальность</span>
+        <span class="appearance-header-spacer"></span>
+      </div>
+      <div class="appearance-content">
+        <section class="appearance-section">
+          <h3>Профиль</h3>
+          <div id="public-profile-toggle" class="appearance-choice" role="switch" tabindex="0" aria-checked="false">
+            <span>Публичный профиль</span>
+            <div class="theme-checkbox" id="check-public-profile"></div>
+          </div>
+        </section>
         <section class="appearance-section appearance-notifications">
           <h3>Уведомления</h3>
         </section>
       </div>
     </div>
+
 
     
     <div id="screen-live-hub" class="screen live-screen">
