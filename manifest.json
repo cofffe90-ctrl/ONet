@@ -9,10 +9,10 @@
   "description": "Приватный мессенджер ONet",
   "icons": [
     {
-      "src": "/icons/onet-icon.svg?v=1",
-      "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "src": "/icons/apple-touch-icon.png?v=2",
+      "sizes": "180x180",
+      "type": "image/png",
+      "purpose": "any"
     }
   ]
 }
