@@ -62,7 +62,7 @@ window.applyTheme = function(theme, customColor) {
     applyAccent('#9bcfe8');
     startSnow(34);
   } else if (theme === 'day') {
-    const colors = ['#e9a23b','#df7185','#72a6df','#65b98b','#b18bd2','#d49b6a'];
+    const colors = ['#e9a23b','#df7185','#72a6df','#65b98b','#b18bd2','#d49b6a','#B4A16C','#6FAFA8','#C9AD96','#E3C991'];
     const dayIndex = Math.floor(Date.now() / 86400000) % colors.length;
     applyAccent(colors[dayIndex]);
   } else if (theme === 'personal') {
