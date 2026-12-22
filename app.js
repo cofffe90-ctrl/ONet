@@ -211,6 +211,40 @@ function renderProfileAvatar(url) {
     avatar.classList.remove('has-photo');
   }
 }
+async function removeProfileAvatar() {
+  if (!myProfile?.avatar_url) {
+    renderProfileAvatar('');
+    return;
+  }
+  const avatarUrl = myProfile.avatar_url;
+  try {
+    const { data: authData, error: authError } = await db.auth.getUser();
+    if (authError || !authData?.user?.id) throw authError || new Error('Войди в аккаунт заново.');
+    const { error: updateError } = await db.from('profiles')
+      .update({ avatar_url: null })
+      .eq('user_id', authData.user.id);
+    if (updateError) throw updateError;
+
+    myProfile.avatar_url = '';
+    localStorage.setItem('airnet_profile_v1', JSON.stringify(myProfile));
+    renderProfileAvatar('');
+
+    const marker = '/storage/v1/object/public/avatars/';
+    const markerIndex = avatarUrl.indexOf(marker);
+    if (markerIndex !== -1) {
+      const objectPath = decodeURIComponent(avatarUrl.slice(markerIndex + marker.length).split('?')[0]);
+      if (objectPath) {
+        const { error: removeError } = await db.storage.from('avatars').remove([objectPath]);
+        if (removeError) console.warn('Не удалось удалить файл старого аватара:', removeError);
+      }
+    }
+    showOnetToast('Аватар удалён', 'В профиле снова отображается стандартный значок.');
+  } catch (error) {
+    console.error('Удаление аватара:', error);
+    showOnetToast('Не удалось удалить аватар', error.message || 'Попробуй ещё раз.');
+  }
+}
+
 async function uploadProfileAvatar(file) {
   if (!file || !file.type.startsWith('image/')) return;
   if (file.size > 8 * 1024 * 1024) {
