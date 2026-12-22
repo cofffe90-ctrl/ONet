@@ -6,5 +6,13 @@
   "display": "standalone",
   "background_color": "#ffffff",
   "theme_color": "#ffffff",
-  "description": "Приватный мессенджер ONet"
+  "description": "Приватный мессенджер ONet",
+  "icons": [
+    {
+      "src": "/icons/onet-icon.svg?v=1",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
 }
