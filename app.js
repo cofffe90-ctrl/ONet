@@ -3349,26 +3349,7 @@ async function sendLoginPushTest() {
       body: { action: 'self-test' }
     });
 
-    if (error) {
-      let detail = error?.message || 'Ошибка Edge Function.';
-      try {
-        const response = error?.context;
-        if (response && typeof response.clone === 'function') {
-          const raw = await response.clone().text();
-          if (raw) {
-            try {
-              const parsed = JSON.parse(raw);
-              detail = parsed.error || parsed.message || raw;
-            } catch {
-              detail = raw;
-            }
-          }
-        }
-      } catch (readError) {
-        console.warn('Could not read send-push error response:', readError);
-      }
-      throw new Error(detail);
-    }
+    if (error) throw error;
 
     console.info('ONet login push test result:', data);
     if (Number(data?.sent) > 0) {

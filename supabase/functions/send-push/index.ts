@@ -238,8 +238,19 @@ Deno.serve(async (request: Request) => {
     .eq("user_id", recipientUserId);
 
   if (subscriptionsError) {
-    console.error("Push subscriptions lookup failed:", subscriptionsError);
-    return jsonResponse({ error: "Could not load recipient subscriptions." }, 500);
+    console.error("Push subscriptions lookup failed:", {
+      message: subscriptionsError.message,
+      code: subscriptionsError.code,
+      details: subscriptionsError.details,
+      hint: subscriptionsError.hint,
+    });
+    return jsonResponse({
+      error: "Could not load recipient subscriptions.",
+      database_error: subscriptionsError.message,
+      database_code: subscriptionsError.code ?? null,
+      database_details: subscriptionsError.details ?? null,
+      database_hint: subscriptionsError.hint ?? null,
+    }, 500);
   }
 
   if (!subscriptions?.length) {
