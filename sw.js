@@ -1,4 +1,4 @@
-const CACHE_NAME = 'onet-shell-v58';
+const CACHE_NAME = 'onet-shell-v59';
 const APP_SHELL = ['/', '/index.html', '/style.css', '/app.js', '/auth.js', '/manifest.json'];
 
 self.addEventListener('install', event => {
