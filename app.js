@@ -286,7 +286,13 @@ window.closePrivacySettings = function() {
 };
 
 window.openAvatarPicker = function() {
-  document.getElementById('avatar-picker-modal')?.classList.add('show');
+  const modal = document.getElementById('avatar-picker-modal');
+  const current = myProfile?.avatar_url || '';
+  modal?.querySelectorAll('.built-in-avatar').forEach(button => {
+    const path = button.dataset.avatarPath || '';
+    button.classList.toggle('is-selected', !!path && current.includes(path));
+  });
+  modal?.classList.add('show');
 };
 window.closeAvatarPicker = function() {
   document.getElementById('avatar-picker-modal')?.classList.remove('show');
