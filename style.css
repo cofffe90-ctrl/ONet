@@ -3430,3 +3430,16 @@ body.dark-theme #input-area:has(.voice-tone-selector:not([hidden])) .voice-cance
 @media (prefers-reduced-motion: reduce) {
   #screen-profile .profile-avatar-orbit-track { animation: none; }
 }
+
+
+/* ONet: polished message exit motion to match message arrivals. */
+#messages .message.message-deleting {
+  animation: none !important;
+  opacity: 0;
+  transform: translate3d(0,8px,0) scale(.965);
+  filter: blur(2px);
+  transition: opacity 260ms cubic-bezier(.4,0,.2,1),
+              transform 300ms cubic-bezier(.2,.8,.2,1),
+              filter 260ms ease;
+  pointer-events: none;
+}
