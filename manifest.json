@@ -9,7 +9,7 @@
   "description": "Приватный мессенджер ONet",
   "icons": [
     {
-      "src": "/icons/apple-touch-icon.png?v=3",
+      "src": "/icons/apple-touch-icon.png?v=4",
       "sizes": "180x180",
       "type": "image/png",
       "purpose": "any"
