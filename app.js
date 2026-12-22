@@ -3352,11 +3352,15 @@ async function sendLoginPushTest() {
     if (error) throw error;
 
     console.info('ONet login push test result:', data);
-    if (!Number(data?.sent)) {
-      console.warn('ONet login push test: сервер не подтвердил доставку.', data);
+    if (Number(data?.sent) > 0) {
+      showOnetToast('Тест отправлен', 'Сервер передал уведомление устройству. Если оно не появилось, проверим доставку iOS.');
+    } else {
+      const reason = data?.reason || data?.error || 'Сервер не нашёл активную подписку этого устройства.';
+      showOnetToast('Уведомление не отправлено', String(reason));
     }
   } catch (error) {
     console.error('ONet login push test failed:', error);
+    showOnetToast('Ошибка теста уведомлений', error?.message || 'Не удалось связаться с сервером отправки.');
   } finally {
     onetLoginPushTestInFlight = false;
   }
