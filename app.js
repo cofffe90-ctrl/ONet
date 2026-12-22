@@ -3193,8 +3193,24 @@ window.addEventListener('pageshow', updateLastSeen);
 async function updateNotificationCheckbox() {
   const checkbox = document.getElementById('check-notify');
   if (!checkbox) return;
-  checkbox.classList.remove('active');
-  checkbox.setAttribute('aria-checked', 'false');
+
+  let enabled = false;
+  try {
+    if (
+      'Notification' in window &&
+      Notification.permission === 'granted' &&
+      'serviceWorker' in navigator &&
+      'PushManager' in window
+    ) {
+      const registration = await navigator.serviceWorker.getRegistration('/');
+      enabled = Boolean(registration && await registration.pushManager.getSubscription());
+    }
+  } catch (error) {
+    console.warn('ONet notification status:', error);
+  }
+
+  checkbox.classList.toggle('active', enabled);
+  checkbox.setAttribute('aria-checked', enabled ? 'true' : 'false');
 }
 
 function showOnetToast(title, message) {
@@ -3252,8 +3268,49 @@ async function getOrCreateOnetPushSubscription(registration, userId) {
   return subscription;
 }
 
-window.enableNotifications = function() {
-  showOnetToast('Уведомления', 'Функция находится в разработке. Мы добавим её позже.');
+window.enableNotifications = async function() {
+  if (
+    !('Notification' in window) ||
+    !('serviceWorker' in navigator) ||
+    !('PushManager' in window)
+  ) {
+    showOnetToast('Уведомления', 'Этот браузер не поддерживает push-уведомления. Откройте ONet с главного экрана iPhone.');
+    return;
+  }
+
+  try {
+    if (Notification.permission === 'denied') {
+      showOnetToast('Уведомления выключены', 'Разрешите уведомления для ONet в настройках iPhone и Safari.');
+      return;
+    }
+
+    const permission = Notification.permission === 'granted'
+      ? 'granted'
+      : await Notification.requestPermission();
+
+    if (permission !== 'granted') {
+      showOnetToast('Уведомления не включены', 'Нужно разрешить уведомления во всплывающем окне iPhone.');
+      await updateNotificationCheckbox();
+      return;
+    }
+
+    const { data: userData, error: userError } = await db.auth.getUser();
+    const userId = userData?.user?.id || myProfile?.user_id;
+    if (userError || !userId) {
+      throw new Error('Не удалось определить ваш аккаунт. Выйдите и войдите в ONet заново.');
+    }
+
+    const registration = await navigator.serviceWorker.ready;
+    await getOrCreateOnetPushSubscription(registration, userId);
+    await updateNotificationCheckbox();
+
+    showOnetToast('Уведомления включены', 'Проверяем доставку уведомлений на это устройство.');
+    await sendLoginPushTest();
+  } catch (error) {
+    console.error('ONet enable notifications failed:', error);
+    await updateNotificationCheckbox();
+    showOnetToast('Не удалось включить', error?.message || 'Проверьте подключение и попробуйте ещё раз.');
+  }
 };
 
 
