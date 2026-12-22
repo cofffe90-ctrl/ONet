@@ -3365,13 +3365,13 @@ body.dark-theme #input-area:has(.voice-tone-selector:not([hidden])) .voice-cance
 #screen-profile .profile-avatar {
   position: relative;
   z-index: 1;
-  width: 108px;
-  height: 108px;
-  min-width: 108px;
-  min-height: 108px;
-  flex: 0 0 108px;
+  width: 120px;
+  height: 120px;
+  min-width: 120px;
+  min-height: 120px;
+  flex: 0 0 120px;
   margin: 0;
-  font-size: 48px;
+  font-size: 52px;
   border: 3.5px solid var(--accent);
   background: var(--accent-light);
   box-shadow: 0 3px 14px color-mix(in srgb, var(--accent) 18%, transparent),
