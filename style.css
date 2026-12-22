@@ -3534,3 +3534,63 @@ body.dark-theme[data-chat-wallpaper="circles"] #messages {
   background-image: radial-gradient(circle, rgba(220,225,235,.085) 1.6px, transparent 1.9px);
   background-size: 34px 34px;
 }
+
+
+/* Compact settings rows and clear white chevron */
+#screen-profile .profile-category-button {
+  width: min(100%, 290px);
+  max-width: 290px;
+  min-height: 39px;
+  margin: 12px 0 0;
+  padding: 0 12px;
+  border-radius: 9px;
+  font-size: 15px;
+}
+.profile-category-chevron { color: #fff !important; font-size: 25px; }
+#screen-profile .profile-category-button + .profile-category-button { margin-top: 9px; }
+#screen-profile .profile-avatar { overflow: hidden; background-size: cover; background-position: center; }
+#screen-profile .profile-avatar.has-photo { color: transparent; }
+#screen-profile .profile-avatar-orbit { cursor: pointer; }
+#screen-appearance .appearance-section h3,
+#screen-privacy .appearance-section h3 { margin-bottom: 12px; }
+#screen-privacy { z-index: 4; }
+
+/* Diagonal, slightly bolder chat wallpaper stripes */
+body[data-chat-wallpaper="stripes"] #messages {
+  background-image: repeating-linear-gradient(135deg, transparent 0 27px, rgba(115,125,135,.13) 27px 31px) !important;
+  background-size: auto !important;
+}
+body.dark-theme[data-chat-wallpaper="stripes"] #messages {
+  background-image: repeating-linear-gradient(135deg, transparent 0 27px, rgba(220,225,235,.10) 27px 31px) !important;
+}
+/* Irregular scattered circles: varied diameters and staggered spacing */
+body[data-chat-wallpaper="circles"] #messages {
+  background-image:
+    radial-gradient(circle at 8% 12%, rgba(115,125,135,.15) 0 2px, transparent 2.8px),
+    radial-gradient(circle at 34% 7%, rgba(115,125,135,.12) 0 4px, transparent 4.9px),
+    radial-gradient(circle at 63% 19%, rgba(115,125,135,.14) 0 2.8px, transparent 3.7px),
+    radial-gradient(circle at 91% 11%, rgba(115,125,135,.13) 0 3.5px, transparent 4.4px),
+    radial-gradient(circle at 19% 46%, rgba(115,125,135,.13) 0 3.2px, transparent 4.1px),
+    radial-gradient(circle at 49% 42%, rgba(115,125,135,.14) 0 2px, transparent 2.8px),
+    radial-gradient(circle at 78% 53%, rgba(115,125,135,.12) 0 4.4px, transparent 5.3px),
+    radial-gradient(circle at 5% 82%, rgba(115,125,135,.14) 0 3.8px, transparent 4.7px),
+    radial-gradient(circle at 36% 91%, rgba(115,125,135,.13) 0 2.3px, transparent 3.2px),
+    radial-gradient(circle at 66% 80%, rgba(115,125,135,.15) 0 4px, transparent 4.9px),
+    radial-gradient(circle at 94% 91%, rgba(115,125,135,.12) 0 2.6px, transparent 3.5px) !important;
+  background-size: 220px 190px !important;
+}
+body.dark-theme[data-chat-wallpaper="circles"] #messages {
+  background-image:
+    radial-gradient(circle at 8% 12%, rgba(220,225,235,.12) 0 2px, transparent 2.8px),
+    radial-gradient(circle at 34% 7%, rgba(220,225,235,.10) 0 4px, transparent 4.9px),
+    radial-gradient(circle at 63% 19%, rgba(220,225,235,.12) 0 2.8px, transparent 3.7px),
+    radial-gradient(circle at 91% 11%, rgba(220,225,235,.11) 0 3.5px, transparent 4.4px),
+    radial-gradient(circle at 19% 46%, rgba(220,225,235,.11) 0 3.2px, transparent 4.1px),
+    radial-gradient(circle at 49% 42%, rgba(220,225,235,.12) 0 2px, transparent 2.8px),
+    radial-gradient(circle at 78% 53%, rgba(220,225,235,.10) 0 4.4px, transparent 5.3px),
+    radial-gradient(circle at 5% 82%, rgba(220,225,235,.12) 0 3.8px, transparent 4.7px),
+    radial-gradient(circle at 36% 91%, rgba(220,225,235,.11) 0 2.3px, transparent 3.2px),
+    radial-gradient(circle at 66% 80%, rgba(220,225,235,.13) 0 4px, transparent 4.9px),
+    radial-gradient(circle at 94% 91%, rgba(220,225,235,.10) 0 2.6px, transparent 3.5px) !important;
+  background-size: 220px 190px !important;
+}
