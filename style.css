@@ -3640,3 +3640,30 @@ body.dark-theme[data-chat-wallpaper="circles"] #messages {
   border-radius: 50%;
   object-fit: cover;
 }
+
+
+/* Clear avatar edit action */
+.change-avatar-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 34px;
+  margin: 8px auto 0;
+  padding: 0 13px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--header-bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background .2s ease, transform .2s ease;
+}
+.change-avatar-button:active { transform: scale(.96); }
+
+/* Settings pages open without the extra first-frame slide */
+#screen-appearance, #screen-privacy {
+  will-change: transform;
+}
