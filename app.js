@@ -188,15 +188,14 @@ window.openPrivacySettings = function() {
   const screen = document.getElementById('screen-privacy');
   if (!screen) return;
   screen.classList.remove('enter-from-left', 'enter-from-right');
-  screen.classList.add('active', 'enter-from-right');
+  screen.classList.add('active');
   document.getElementById('screen-profile')?.classList.remove('active');
-  window.setTimeout(() => screen.classList.remove('enter-from-right'), 360);
+  document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.remove('active'));
+  document.getElementById('nav-profile')?.classList.add('active');
 };
 window.closePrivacySettings = function() {
   document.getElementById('screen-privacy')?.classList.remove('active');
-  const profile = document.getElementById('screen-profile');
-  profile?.classList.add('active', 'enter-from-left');
-  window.setTimeout(() => profile?.classList.remove('enter-from-left'), 360);
+  document.getElementById('screen-profile')?.classList.add('active');
 };
 
 function renderProfileAvatar(url) {
@@ -255,16 +254,15 @@ window.openAppearanceSettings = function() {
   const screen = document.getElementById('screen-appearance');
   if (!screen) return;
   screen.classList.remove('enter-from-left', 'enter-from-right');
-  screen.classList.add('active', 'enter-from-right');
+  screen.classList.add('active');
   document.getElementById('screen-profile')?.classList.remove('active');
-  window.setTimeout(() => screen.classList.remove('enter-from-right'), 360);
+  document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.remove('active'));
+  document.getElementById('nav-profile')?.classList.add('active');
 };
 
 window.closeAppearanceSettings = function() {
-  const screen = document.getElementById('screen-appearance');
-  screen?.classList.remove('active');
-  document.getElementById('screen-profile')?.classList.add('active', 'enter-from-left');
-  window.setTimeout(() => document.getElementById('screen-profile')?.classList.remove('enter-from-left'), 360);
+  document.getElementById('screen-appearance')?.classList.remove('active');
+  document.getElementById('screen-profile')?.classList.add('active');
 };
 
 (function initTheme() {
@@ -464,6 +462,8 @@ window.switchTab = function(tab) {
   if (tab === 'chats') loadChatList();
 
   room.classList.remove('active');
+  document.getElementById('screen-appearance')?.classList.remove('active', 'enter-from-left', 'enter-from-right');
+  document.getElementById('screen-privacy')?.classList.remove('active', 'enter-from-left', 'enter-from-right');
 
   target.classList.remove('enter-from-left','enter-from-right');
   target.classList.add('active', tab === 'chats' ? 'enter-from-left' : 'enter-from-right');
