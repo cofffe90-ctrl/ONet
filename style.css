@@ -3443,3 +3443,21 @@ body.dark-theme #input-area:has(.voice-tone-selector:not([hidden])) .voice-cance
               filter 260ms ease;
   pointer-events: none;
 }
+
+
+/* Message motion applies to incoming and outgoing bubbles alike. */
+#messages > .message {
+  animation: onetMessageArrive 390ms cubic-bezier(.18,.78,.22,1) both !important;
+  will-change: opacity, transform, filter;
+}
+#messages > .message.own { animation-name: onetMessageArrive !important; }
+#messages > .message.system { animation-name: onetSystemMessageArrive !important; }
+#messages > .message.message-deleting {
+  animation: none !important;
+  opacity: 0 !important;
+  transform: translate3d(0,10px,0) scale(.96) !important;
+  filter: blur(2px);
+  transition: opacity 300ms ease, transform 340ms cubic-bezier(.2,.8,.2,1), filter 300ms ease !important;
+}
+#messages .onet-video-note { position:relative; cursor:pointer; }
+#messages .onet-video-note::-webkit-media-controls-panel { background-image: linear-gradient(transparent, rgba(0,0,0,.45)); }
