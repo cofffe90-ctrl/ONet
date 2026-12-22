@@ -82,6 +82,9 @@
           <button class="profile-avatar" id="profile-avatar-button" type="button" onclick="document.getElementById('avatar-file-input').click()" aria-label="Изменить аватар">👤</button>
           <input id="avatar-file-input" type="file" accept="image/*" hidden>
         </div>
+        <button class="change-avatar-button" type="button" onclick="document.getElementById('avatar-file-input').click()">
+          <span aria-hidden="true">✎</span> Изменить аватар
+        </div>
         <h2 id="profile-display-name">Загрузка...</h2>
         <div class="profile-stats">
           <p>ID: <strong id="profile-id">....</strong></p>
@@ -104,9 +107,7 @@
 
     <div id="screen-appearance" class="screen">
       <div class="header appearance-header">
-        <button class="appearance-back" type="button" onclick="closeAppearanceSettings()" aria-label="Назад">‹</button>
         <span>Оформление</span>
-        <span class="appearance-header-spacer"></span>
       </div>
       <div class="appearance-content">
         <section class="appearance-section">
@@ -128,9 +129,7 @@
     
     <div id="screen-privacy" class="screen">
       <div class="header appearance-header">
-        <button class="appearance-back" type="button" onclick="closePrivacySettings()" aria-label="Назад">‹</button>
         <span>Конфиденциальность</span>
-        <span class="appearance-header-spacer"></span>
       </div>
       <div class="appearance-content">
         <section class="appearance-section">
