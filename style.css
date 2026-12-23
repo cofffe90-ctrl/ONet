@@ -4666,3 +4666,66 @@ body.dark-theme .screen > .header::after {
 .chat-header-count { font-size:.9rem !important; font-weight:650 !important; }
 .chat-header-presence.is-online { color:#fff !important; }
 @media (prefers-reduced-motion: reduce) { .partner-profile-orbit-track { animation:none !important; } }
+
+
+/* Final chat header and avatar refinements */
+.chat-header .chat-header-avatar {
+  width:52px !important;
+  height:52px !important;
+  flex-basis:52px !important;
+  background-color:color-mix(in srgb,var(--accent) 12%,#fff) !important;
+  border:2px solid color-mix(in srgb,var(--accent) 82%,#fff) !important;
+  box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 18%,transparent),0 3px 12px rgba(0,0,0,.18) !important;
+}
+.chat-header-person strong { color:#fff !important; }
+.chat-header-presence, .chat-header-count { color:#fff !important; }
+.chat-header-count { font-size:.94rem !important; font-weight:700 !important; }
+
+/* Remove the decorative rings previously added to the top header strips */
+.chats-main-header::after,
+.screen > .header::after,
+.header::after { box-shadow:none !important; }
+
+/* Spread the own-profile symbols farther out, leaving clear space around the portrait */
+#screen-profile .mark-a { left:-25px; top:10px; font-size:20px; }
+#screen-profile .mark-b { right:-25px; top:18px; font-size:21px; }
+#screen-profile .mark-c { left:-29px; top:93px; font-size:17px; }
+#screen-profile .mark-d { right:-29px; top:112px; font-size:18px; }
+#screen-profile .mark-e { left:-15px; bottom:0; font-size:21px; }
+#screen-profile .mark-f { right:-13px; bottom:-2px; font-size:26px; }
+#screen-profile .mark-g { left:18px; top:-17px; font-size:15px; }
+#screen-profile .mark-h { right:17px; bottom:-17px; font-size:16px; }
+#screen-profile .mark-i { left:-5px; top:42px; font-size:14px; }
+#screen-profile .mark-j { right:-5px; top:72px; font-size:17px; }
+#screen-profile .mark-k { left:7px; bottom:25px; font-size:14px; }
+#screen-profile .mark-l { right:8px; bottom:28px; font-size:15px; }
+#screen-profile .mark-m { left:-27px; top:56px; font-size:21px; }
+#screen-profile .mark-n { right:-26px; top:66px; font-size:15px; }
+#screen-profile .mark-o { left:42px; bottom:-20px; font-size:15px; }
+#screen-profile .mark-p { right:43px; top:-19px; font-size:14px; }
+#screen-profile .mark-q { left:-18px; top:-8px; font-size:22px; }
+#screen-profile .mark-r { right:-17px; bottom:-10px; font-size:14px; }
+
+/* Partner profile rings orbit closer together and closer to the portrait */
+.partner-profile-orbit-track.orbit-inner { width:132px; height:132px; margin:-66px 0 0 -66px; }
+.partner-profile-orbit-track.orbit-outer { width:144px; height:144px; margin:-72px 0 0 -72px; }
+
+/* Scatter partner-profile decorations around the outside instead of crowding the avatar */
+.pmark-a{left:1px;top:10px;font-size:19px}
+.pmark-b{right:1px;top:15px;font-size:21px}
+.pmark-c{left:-3px;top:91px;font-size:17px}
+.pmark-d{right:-3px;top:108px;font-size:18px}
+.pmark-e{left:4px;bottom:8px;font-size:20px}
+.pmark-f{right:7px;bottom:4px;font-size:25px}
+.pmark-g{left:57px;top:-8px;font-size:14px}
+.pmark-h{right:56px;bottom:-8px;font-size:15px}
+.pmark-i{left:-7px;top:53px;font-size:19px}
+.pmark-j{right:-7px;top:60px;font-size:14px}
+.pmark-k{left:42px;bottom:-5px;font-size:14px}
+.pmark-l{right:42px;top:-5px;font-size:14px}
+.pmark-m{left:8px;top:130px;font-size:14px}
+.pmark-n{right:8px;top:132px;font-size:14px}
+.pmark-o{left:81px;top:-7px;font-size:13px}
+.pmark-p{right:81px;bottom:-7px;font-size:13px}
+.pmark-q{left:-7px;top:30px;font-size:13px}
+.pmark-r{right:-7px;bottom:30px;font-size:21px}
