@@ -4838,3 +4838,41 @@ body.dark-theme .screen > .header::after {
 @media (max-width:380px) {
   .partner-profile-avatar-orbit { transform:scale(.94); transform-origin:top center; margin-bottom:0 !important; }
 }
+
+
+/* Partner profile: remove the boxed decoration field and restore the close orbit */
+.partner-profile-avatar-orbit {
+  width: 260px !important;
+  height: 236px !important;
+  margin: 0 auto 9px !important;
+  overflow: visible !important;
+}
+.partner-profile-orbit-track.orbit-inner {
+  width: 132px !important;
+  height: 132px !important;
+  margin: -66px 0 0 -66px !important;
+}
+.partner-profile-orbit-track.orbit-outer {
+  width: 144px !important;
+  height: 144px !important;
+  margin: -72px 0 0 -72px !important;
+}
+/* Irregular placement across a wider field; no straight rows or square perimeter */
+.pmark-a { left: 18px !important; top: 29px !important; }
+.pmark-b { right: 24px !important; top: 17px !important; }
+.pmark-c { left: 2px !important; top: 112px !important; }
+.pmark-d { right: 5px !important; top: 137px !important; }
+.pmark-e { left: 43px !important; bottom: 17px !important; }
+.pmark-f { right: 38px !important; bottom: 8px !important; }
+.pmark-g { left: 105px !important; top: 1px !important; }
+.pmark-h { right: 101px !important; bottom: 1px !important; }
+.pmark-i { left: 28px !important; top: 76px !important; }
+.pmark-j { right: 31px !important; top: 91px !important; }
+.pmark-k { left: 73px !important; bottom: 28px !important; }
+.pmark-l { right: 69px !important; top: 25px !important; }
+.pmark-m { left: 10px !important; top: 174px !important; }
+.pmark-n { right: 13px !important; top: 184px !important; }
+.pmark-o { left: 151px !important; top: 16px !important; }
+.pmark-p { right: 147px !important; bottom: 14px !important; }
+.pmark-q { left: 62px !important; top: 9px !important; }
+.pmark-r { right: 58px !important; bottom: 18px !important; }
