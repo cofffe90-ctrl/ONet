@@ -4876,3 +4876,46 @@ body.dark-theme .screen > .header::after {
 .pmark-p { right: 147px !important; bottom: 14px !important; }
 .pmark-q { left: 62px !important; top: 9px !important; }
 .pmark-r { right: 58px !important; bottom: 18px !important; }
+
+
+/* Partner profile decorations: match the compact side-only layout from the reference */
+.partner-profile-avatar-orbit {
+  width: 300px !important;
+  max-width: calc(100vw - 24px) !important;
+  height: 190px !important;
+  margin: 0 auto 9px !important;
+  overflow: visible !important;
+}
+.partner-profile-avatar-orbit .partner-profile-avatar {
+  width: 116px !important;
+  height: 116px !important;
+  flex: 0 0 116px !important;
+  z-index: 4 !important;
+}
+.partner-profile-orbit-track {
+  display: none !important;
+}
+.partner-profile-orbit-mark {
+  color: color-mix(in srgb, var(--accent) 78%, #8795ff) !important;
+  opacity: .68 !important;
+  text-shadow: 0 0 5px color-mix(in srgb, var(--accent) 35%, transparent) !important;
+  font-weight: 400 !important;
+}
+/* Left side: one open circle, a tiny point, a sparkle and a lower circle */
+.pmark-q { left: 0 !important; top: 29px !important; font-size: 15px !important; }
+.pmark-o { left: 42px !important; top: 62px !important; font-size: 8px !important; }
+.pmark-a { left: 2px !important; top: 85px !important; font-size: 10px !important; }
+.pmark-e { left: 37px !important; top: 133px !important; bottom: auto !important; font-size: 20px !important; }
+/* Right side: matching sparse accents, offset at different heights */
+.pmark-g { left: 263px !important; top: 21px !important; font-size: 10px !important; }
+.pmark-k { left: 287px !important; top: 54px !important; right: auto !important; bottom: auto !important; font-size: 15px !important; }
+.pmark-f { left: 263px !important; top: 89px !important; right: auto !important; bottom: auto !important; font-size: 10px !important; }
+.pmark-b { left: 286px !important; top: 122px !important; right: auto !important; bottom: auto !important; font-size: 10px !important; }
+.pmark-i { left: 242px !important; top: 163px !important; font-size: 12px !important; }
+/* Hide every extra mark: no decoration above, below, or across the avatar */
+.pmark-c, .pmark-d, .pmark-h, .pmark-j, .pmark-l, .pmark-m, .pmark-n, .pmark-p, .pmark-r {
+  display: none !important;
+}
+@media (max-width: 380px) {
+  .partner-profile-avatar-orbit { transform: scale(.94); transform-origin: top center; margin-bottom: 0 !important; }
+}
