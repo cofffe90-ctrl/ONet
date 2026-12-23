@@ -5604,3 +5604,24 @@ body.dark-theme .screen > .header::after {
   font-size: 11px !important;
   letter-spacing: .25px !important;
 }
+
+
+/* Crisp vector placeholders for avatars without uploaded photos */
+.avatar-placeholder-icon {
+  display: block;
+  width: 58%;
+  height: 58%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.65;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: .78;
+  pointer-events: none;
+}
+.chat-avatar .avatar-placeholder-icon { width: 27px; height: 27px; }
+.chat-avatar-global .avatar-placeholder-icon { width: 29px; height: 29px; stroke-width: 1.7; }
+#profile-avatar-button .avatar-placeholder-icon { width: 42%; height: 42%; }
+.public-profile-avatar .avatar-placeholder-icon { width: 24px; height: 24px; }
+.chat-header-avatar .avatar-placeholder-icon { width: 19px; height: 19px; }
+.partner-profile-avatar .avatar-placeholder-icon { width: 46px; height: 46px; stroke-width: 1.55; }
