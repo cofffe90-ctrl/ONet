@@ -4305,7 +4305,7 @@ window.openPartnerProfile = async function() {
     if (!data) throw new Error('Профиль не найден или недоступен.');
     document.getElementById('partner-profile-name').textContent = data.username || currentPartnerName || 'Пользователь';
     document.getElementById('partner-profile-id').textContent = data.short_id || currentPartnerId;
-    document.getElementById('partner-profile-rank').textContent = data.rank ?? data.level ?? '—';
+    document.getElementById('partner-profile-rank').textContent = data.rank ?? data.level ?? '0';
     document.getElementById('partner-profile-created').textContent = formatPartnerDate(data.created_at || data.registered_at);
     let savedPreferences = null;
     const { data: preferences } = await db.from('profile_preferences').select('theme, wallpaper').eq('user_id', data.user_id).maybeSingle();
