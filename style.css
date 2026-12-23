@@ -5006,3 +5006,30 @@ body.dark-theme .screen > .header::after {
   display: block !important;
   opacity: 1 !important;
 }
+
+
+/* Final orbit spacing: two close, separately visible arcs around each avatar */
+.partner-profile-orbit-track.orbit-inner {
+  width: 136px !important;
+  height: 136px !important;
+  margin: -68px 0 0 -68px !important;
+  display: block !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+  z-index: 3 !important;
+}
+.partner-profile-orbit-track.orbit-outer {
+  width: 154px !important;
+  height: 154px !important;
+  margin: -77px 0 0 -77px !important;
+  display: block !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+  z-index: 2 !important;
+}
+.partner-profile-orbit-track.orbit-inner::after,
+.partner-profile-orbit-track.orbit-outer::after {
+  content: "" !important;
+  display: block !important;
+  opacity: 1 !important;
+}
