@@ -4792,3 +4792,49 @@ body.dark-theme .screen > .header::after {
 .pmark-m{left:16px;top:165px}.pmark-n{right:15px;top:180px}
 .pmark-o{left:123px;top:-9px}.pmark-p{right:121px;bottom:-8px}
 .pmark-q{left:33px;top:-10px}.pmark-r{right:31px;bottom:20px}
+
+
+/* Partner profile orbit: spread accents around the outside, like the own-profile portrait.
+   Keep the central avatar and the name area completely clear. */
+.partner-profile-avatar-orbit {
+  width:210px !important;
+  height:210px !important;
+  margin:0 auto 9px !important;
+  overflow:visible !important;
+}
+.partner-profile-avatar {
+  width:116px !important;
+  height:116px !important;
+  flex:0 0 116px !important;
+}
+.partner-profile-orbit-track.orbit-inner {
+  width:154px !important;
+  height:154px !important;
+  margin:-77px 0 0 -77px !important;
+}
+.partner-profile-orbit-track.orbit-outer {
+  width:170px !important;
+  height:170px !important;
+  margin:-85px 0 0 -85px !important;
+}
+.pmark-a { left:12px !important; top:48px !important; }
+.pmark-b { right:13px !important; top:57px !important; }
+.pmark-c { left:43px !important; top:5px !important; }
+.pmark-d { right:42px !important; bottom:4px !important; }
+.pmark-e { left:3px !important; top:116px !important; }
+.pmark-f { right:2px !important; top:128px !important; }
+.pmark-g { left:78px !important; top:-2px !important; }
+.pmark-h { right:77px !important; bottom:-2px !important; }
+.pmark-i { left:19px !important; bottom:28px !important; }
+.pmark-j { right:19px !important; top:31px !important; }
+.pmark-k { left:53px !important; bottom:1px !important; }
+.pmark-l { right:53px !important; top:1px !important; }
+.pmark-m { left:1px !important; top:78px !important; }
+.pmark-n { right:1px !important; bottom:77px !important; }
+.pmark-o { left:104px !important; top:12px !important; }
+.pmark-p { right:104px !important; bottom:13px !important; }
+.pmark-q { left:27px !important; top:17px !important; }
+.pmark-r { right:27px !important; bottom:18px !important; }
+@media (max-width:380px) {
+  .partner-profile-avatar-orbit { transform:scale(.94); transform-origin:top center; margin-bottom:0 !important; }
+}
