@@ -4568,3 +4568,55 @@ body.dark-theme .screen > .header::after {
 @keyframes partnerOverlayIn { from { opacity: 0; } to { opacity: 1; } }
 @keyframes partnerSheetIn { from { opacity: .7; transform: translateY(24px) scale(.985); } to { opacity: 1; transform: translateY(0) scale(1); } }
 @media (prefers-reduced-motion: reduce) { .partner-profile-overlay.show,.partner-profile-sheet { animation: none; } }
+
+
+/* Chat header redesign: identity on the left, message count on the right */
+.chat-header .chat-header-layout { width:100%; min-width:0; display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.chat-global-title { min-width:0; color:var(--text); font-size:1.08rem; font-weight:750; }
+.chat-header-identity {
+  min-width:0; max-width:calc(100% - 112px); display:flex; align-items:center; gap:11px;
+  padding:0; border:0; background:transparent; color:var(--text); text-align:left; cursor:pointer;
+  -webkit-tap-highlight-color:transparent;
+}
+.chat-header-identity[hidden] { display:none !important; }
+.chat-header-avatar {
+  width:43px; height:43px; flex:0 0 43px; display:grid; place-items:center; overflow:hidden;
+  border:2px solid var(--accent); border-radius:50%; background:var(--accent-light);
+  background-position:center; background-size:cover;
+  box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 15%,transparent),0 2px 9px rgba(0,0,0,.12);
+  font-size:17px;
+}
+.chat-header-person { min-width:0; display:flex; flex-direction:column; align-items:flex-start; gap:3px; }
+.chat-header-person strong { max-width:100%; overflow:hidden; color:var(--text); font-size:.98rem; font-weight:730; line-height:1.15; text-overflow:ellipsis; white-space:nowrap; }
+.chat-header-presence { display:block; max-width:100%; overflow:hidden; color:var(--text-light); font-size:.75rem; font-weight:500; line-height:1.15; text-overflow:ellipsis; white-space:nowrap; }
+.chat-header-presence.is-online { color:#2dcc87; }
+.chat-header-count { flex:0 0 auto; margin-left:auto; color:var(--text-light); font-size:.76rem; font-weight:560; white-space:nowrap; }
+.chat-header-identity:active { opacity:.76; transform:scale(.985); }
+
+/* More visible decorative orbit around the user's own avatar */
+#screen-profile .profile-avatar-orbit { overflow:visible !important; }
+#screen-profile .profile-avatar-orbit .profile-orbit-mark {
+  z-index:6; display:block !important; color:color-mix(in srgb,var(--accent) 72%,#d7ddff);
+  text-shadow:0 0 7px color-mix(in srgb,var(--accent) 52%,transparent),0 0 15px color-mix(in srgb,var(--accent) 28%,transparent);
+  opacity:.98;
+}
+#screen-profile .profile-avatar-orbit .profile-avatar-orbit-track { z-index:3; }
+#screen-profile .profile-avatar-orbit .profile-avatar { z-index:4; }
+#screen-profile .mark-a { left:-12px; top:23px; font-size:18px; }
+#screen-profile .mark-b { right:-11px; top:31px; font-size:20px; }
+#screen-profile .mark-c { left:-17px; top:88px; font-size:15px; }
+#screen-profile .mark-d { right:-15px; top:103px; font-size:16px; }
+#screen-profile .mark-e { left:4px; bottom:11px; font-size:19px; }
+#screen-profile .mark-f { right:8px; bottom:8px; font-size:25px; }
+#screen-profile .mark-g { left:34px; top:-4px; font-size:13px; }
+#screen-profile .mark-h { right:34px; bottom:-5px; font-size:14px; }
+#screen-profile .mark-i { left:29px; top:35px; font-size:12px; }
+#screen-profile .mark-j { right:28px; top:68px; font-size:15px; }
+#screen-profile .mark-k { left:19px; bottom:39px; font-size:12px; }
+#screen-profile .mark-l { right:20px; bottom:40px; font-size:13px; }
+#screen-profile .mark-m { left:-5px; top:57px; font-size:20px; }
+#screen-profile .mark-n { right:-5px; top:58px; font-size:13px; }
+#screen-profile .mark-o { left:49px; bottom:-8px; font-size:13px; }
+#screen-profile .mark-p { right:49px; top:-7px; font-size:12px; }
+#screen-profile .mark-q { left:5px; top:-1px; font-size:21px; }
+#screen-profile .mark-r { right:4px; bottom:-2px; font-size:12px; }
