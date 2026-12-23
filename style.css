@@ -4620,3 +4620,49 @@ body.dark-theme .screen > .header::after {
 #screen-profile .mark-p { right:49px; top:-7px; font-size:12px; }
 #screen-profile .mark-q { left:5px; top:-1px; font-size:21px; }
 #screen-profile .mark-r { right:4px; bottom:-2px; font-size:12px; }
+
+
+/* Partner profile avatar: matching animated orbit and visible decorative marks */
+.partner-profile-avatar-orbit {
+  position:relative; isolation:isolate; width:176px; height:176px;
+  margin:2px auto 13px; display:grid; place-items:center; overflow:visible;
+}
+.partner-profile-avatar {
+  position:relative; z-index:4;
+  width:116px; height:116px;
+  background:color-mix(in srgb,var(--accent) 18%,#fff) !important;
+  border:3px solid var(--accent);
+  box-shadow:0 0 0 6px color-mix(in srgb,var(--accent) 13%,transparent),0 8px 25px rgba(0,0,0,.13);
+}
+.partner-profile-orbit-track {
+  position:absolute; left:50%; top:50%; z-index:2;
+  border-radius:50%; pointer-events:none; transform-origin:center;
+}
+.partner-profile-orbit-track::after {
+  content:""; position:absolute; inset:-1px; border-radius:50%;
+  background:conic-gradient(from -115deg,transparent 0deg,color-mix(in srgb,var(--accent) 45%,transparent) 8deg,var(--accent) 18deg,var(--accent) 142deg,color-mix(in srgb,var(--accent) 45%,transparent) 154deg,transparent 162deg,transparent 360deg);
+  -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 3.5px),#000 calc(100% - 2.5px));
+  mask:radial-gradient(farthest-side,transparent calc(100% - 3.5px),#000 calc(100% - 2.5px));
+  filter:drop-shadow(0 1px 3px color-mix(in srgb,var(--accent) 25%,transparent));
+}
+.partner-profile-orbit-track.orbit-inner { width:154px;height:154px;margin:-77px 0 0 -77px;animation:onetAvatarOrbitClockwise 7s linear infinite; }
+.partner-profile-orbit-track.orbit-outer { width:170px;height:170px;margin:-85px 0 0 -85px;animation:onetAvatarOrbitCounter 10s linear infinite; }
+.partner-profile-orbit-mark {
+  position:absolute; z-index:6; display:block !important; pointer-events:none;
+  color:color-mix(in srgb,var(--accent) 75%,#e7eaff);
+  text-shadow:0 0 7px color-mix(in srgb,var(--accent) 60%,transparent),0 0 15px color-mix(in srgb,var(--accent) 30%,transparent);
+  opacity:1; line-height:1;
+}
+.pmark-a{left:10px;top:24px;font-size:17px}.pmark-b{right:10px;top:29px;font-size:19px}
+.pmark-c{left:0;top:83px;font-size:15px}.pmark-d{right:0;top:100px;font-size:16px}
+.pmark-e{left:15px;bottom:24px;font-size:19px}.pmark-f{right:18px;bottom:18px;font-size:24px}
+.pmark-g{left:54px;top:0;font-size:13px}.pmark-h{right:52px;bottom:0;font-size:14px}
+.pmark-i{left:30px;top:53px;font-size:18px}.pmark-j{right:29px;top:57px;font-size:13px}
+.pmark-k{left:47px;bottom:14px;font-size:13px}.pmark-l{right:48px;top:12px;font-size:13px}
+.pmark-m{left:17px;top:119px;font-size:13px}.pmark-n{right:15px;top:123px;font-size:13px}
+.pmark-o{left:73px;top:12px;font-size:12px}.pmark-p{right:73px;bottom:10px;font-size:12px}
+.pmark-q{left:2px;top:48px;font-size:12px}.pmark-r{right:4px;bottom:48px;font-size:20px}
+.chat-header-presence, .chat-header-count { color:#fff !important; }
+.chat-header-count { font-size:.9rem !important; font-weight:650 !important; }
+.chat-header-presence.is-online { color:#fff !important; }
+@media (prefers-reduced-motion: reduce) { .partner-profile-orbit-track { animation:none !important; } }
