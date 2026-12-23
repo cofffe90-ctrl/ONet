@@ -5659,3 +5659,29 @@ body.dark-theme .screen > .header::after {
 .public-profile-avatar .avatar-placeholder-icon { width: 25px; height: 25px; }
 .chat-header-avatar .avatar-placeholder-icon { width: 19px; height: 19px; }
 .partner-profile-avatar .avatar-placeholder-icon { width: 48px; height: 48px; }
+
+
+/* Avatar placeholders follow the active ONet theme; global chat mark is circular. */
+.avatar-placeholder-icon {
+  color: var(--accent) !important;
+  stroke: currentColor !important;
+  fill: none !important;
+  opacity: 1 !important;
+  filter: none !important;
+}
+.person-placeholder-icon {
+  color: var(--accent) !important;
+  stroke: currentColor !important;
+  stroke-width: 1.65 !important;
+  fill: none !important;
+}
+.chat-placeholder-icon {
+  color: var(--accent) !important;
+  stroke: currentColor !important;
+  stroke-width: 1.7 !important;
+  fill: none !important;
+}
+.chat-placeholder-icon .chat-dot {
+  fill: currentColor !important;
+  stroke: none !important;
+}
