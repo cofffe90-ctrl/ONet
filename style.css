@@ -5069,3 +5069,83 @@ body.dark-theme .screen > .header::after {
   height: 130px !important;
   margin: -65px 0 0 -65px !important;
 }
+
+
+/* Clean avatar orbit: no rectangular field and no decorative symbols */
+#screen-profile .profile-avatar-orbit,
+.partner-profile-avatar-orbit {
+  position: relative !important;
+  width: 194px !important;
+  height: 194px !important;
+  min-width: 194px !important;
+  flex: 0 0 194px !important;
+  margin: 0 auto 8px !important;
+  padding: 0 !important;
+  display: grid !important;
+  place-items: center !important;
+  overflow: visible !important;
+  border: 0 !important;
+  outline: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+  filter: none !important;
+}
+.partner-profile-avatar-orbit {
+  width: 176px !important;
+  height: 176px !important;
+  min-width: 176px !important;
+  flex-basis: 176px !important;
+}
+#screen-profile .profile-avatar-orbit::before,
+#screen-profile .profile-avatar-orbit::after,
+.partner-profile-avatar-orbit::before,
+.partner-profile-avatar-orbit::after {
+  content: none !important;
+  display: none !important;
+}
+#screen-profile .profile-orbit-mark,
+.partner-profile-orbit-mark {
+  display: none !important;
+  visibility: hidden !important;
+}
+#screen-profile .profile-avatar-orbit-track,
+.partner-profile-orbit-track {
+  display: block !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+  position: absolute !important;
+  left: 50% !important;
+  top: 50% !important;
+  border-radius: 50% !important;
+  background: transparent !important;
+  border: 0 !important;
+}
+#screen-profile .profile-avatar-orbit-track.orbit-inner {
+  width: 148px !important;
+  height: 148px !important;
+  margin: -74px 0 0 -74px !important;
+  animation: onetAvatarOrbitClockwise 7s linear infinite !important;
+}
+#screen-profile .profile-avatar-orbit-track.orbit-outer {
+  width: 132px !important;
+  height: 132px !important;
+  margin: -66px 0 0 -66px !important;
+  animation: onetAvatarOrbitCounter 10s linear infinite !important;
+}
+.partner-profile-orbit-track.orbit-inner {
+  width: 144px !important;
+  height: 144px !important;
+  margin: -72px 0 0 -72px !important;
+  animation: onetAvatarOrbitClockwise 7s linear infinite !important;
+}
+.partner-profile-orbit-track.orbit-outer {
+  width: 130px !important;
+  height: 130px !important;
+  margin: -65px 0 0 -65px !important;
+  animation: onetAvatarOrbitCounter 10s linear infinite !important;
+}
+@media (max-width: 380px) {
+  #screen-profile .profile-avatar-orbit { width: 184px !important; height: 184px !important; min-width:184px !important; flex-basis:184px !important; }
+  .partner-profile-avatar-orbit { width: 176px !important; height: 176px !important; min-width:176px !important; flex-basis:176px !important; }
+}
