@@ -46,14 +46,17 @@
 
     <div id="screen-chat-room" class="screen">
       <div class="header chat-header">
-        <div class="title-row">
-          <span id="chat-title-name">Общий чат</span>
-          <span id="chat-title-count">0 сообщений</span>
-          <button id="chat-partner-profile-btn" class="chat-partner-profile-btn" type="button" aria-label="Открыть профиль собеседника" hidden>
-            <span id="chat-header-avatar" class="chat-header-avatar">👤</span><span class="chat-header-chevron">›</span>
+        <div class="chat-header-layout">
+          <div id="chat-global-title" class="chat-global-title">Общий чат</div>
+          <button id="chat-partner-profile-btn" class="chat-header-identity" type="button" aria-label="Открыть профиль собеседника" hidden>
+            <span id="chat-header-avatar" class="chat-header-avatar">👤</span>
+            <span class="chat-header-person">
+              <strong id="chat-title-name">Пользователь</strong>
+              <small id="chat-status" class="chat-header-presence">Статус неизвестен</small>
+            </span>
           </button>
+          <div class="chat-header-count" id="chat-title-count">0 сообщений</div>
         </div>
-        <div class="status" id="chat-status"></div>
       </div>
       <div id="messages"></div>
       <div id="reply-box" style="display: none;">
@@ -84,7 +87,7 @@
       <div class="header">Профиль</div>
       <div class="profile-content">
         <div class="profile-avatar-orbit">
-          <div class="profile-avatar-orbit-track orbit-inner"></div><div class="profile-avatar-orbit-track orbit-outer"></div><span class="profile-orbit-mark mark-a">✦</span><span class="profile-orbit-mark mark-b">✧</span><span class="profile-orbit-mark mark-c">＋</span><span class="profile-orbit-mark mark-d">✦</span><span class="profile-orbit-mark mark-e">○</span><span class="profile-orbit-mark mark-f">·</span><span class="profile-orbit-mark mark-g">✧</span><span class="profile-orbit-mark mark-h">＋</span>
+          <div class="profile-avatar-orbit-track orbit-inner"></div><div class="profile-avatar-orbit-track orbit-outer"></div><span class="profile-orbit-mark mark-a">✦</span><span class="profile-orbit-mark mark-b">✧</span><span class="profile-orbit-mark mark-c">＋</span><span class="profile-orbit-mark mark-d">✦</span><span class="profile-orbit-mark mark-e">○</span><span class="profile-orbit-mark mark-f">·</span><span class="profile-orbit-mark mark-g">✧</span><span class="profile-orbit-mark mark-h">＋</span><span class="profile-orbit-mark mark-i">✧</span><span class="profile-orbit-mark mark-j">○</span><span class="profile-orbit-mark mark-k">✦</span><span class="profile-orbit-mark mark-l">＋</span><span class="profile-orbit-mark mark-m">◦</span><span class="profile-orbit-mark mark-n">✧</span><span class="profile-orbit-mark mark-o">○</span><span class="profile-orbit-mark mark-p">✦</span><span class="profile-orbit-mark mark-q">·</span><span class="profile-orbit-mark mark-r">＋</span>
           <button class="profile-avatar" id="profile-avatar-button" type="button" onclick="openAvatarPicker()" aria-label="Изменить аватар">👤</button>
           <input id="avatar-file-input" type="file" accept="image/*" hidden>
         </div>
