@@ -322,6 +322,11 @@ window.chooseBuiltInAvatar = async function(path) {
   }
 };
 
+function avatarPlaceholderSvg(kind = 'person') {
+  if (kind === 'chat') return '<svg class="avatar-placeholder-icon chat-placeholder-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4.5 5.5h15a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-8l-5.5 3v-3H4.5a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2Z"/></svg>';
+  return '<svg class="avatar-placeholder-icon person-placeholder-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="3.5"/><path d="M4.8 20a7.2 7.2 0 0 1 14.4 0"/></svg>';
+}
+
 function renderProfileAvatar(url) {
   const avatar = document.getElementById('profile-avatar-button');
   if (!avatar) return;
@@ -330,7 +335,7 @@ function renderProfileAvatar(url) {
     avatar.style.backgroundImage = 'url("' + url.replace(/"/g, '%22') + '")';
     avatar.classList.add('has-photo');
   } else {
-    avatar.textContent = '👤';
+    avatar.innerHTML = avatarPlaceholderSvg('person');
     avatar.style.backgroundImage = '';
     avatar.classList.remove('has-photo');
   }
@@ -739,7 +744,7 @@ async function loadChatList() {
   if (!document.getElementById('global-chat-item')) {
     container.insertAdjacentHTML('afterbegin', `
       <div class="chat-item" id="global-chat-item" onclick="openGlobalChat()">
-        <div class="chat-avatar">💬</div>
+        <div class="chat-avatar chat-avatar-global">${avatarPlaceholderSvg('chat')}</div>
         <div class="chat-info">
           <div class="chat-name">Общий чат</div>
           <div class="chat-preview">Кликни, чтобы открыть</div>
@@ -780,7 +785,7 @@ async function loadChatList() {
         chatEl.innerHTML = `
           <div class="swipe-delete-bg">Удалить</div>
           <div class="chat-content">
-            <div class="chat-avatar">👤</div>
+            <div class="chat-avatar">${avatarPlaceholderSvg('person')}</div>
             <div class="chat-info">
               <div class="chat-name"></div>
               <div class="chat-preview">ID: ${partnerId}</div>
@@ -799,7 +804,7 @@ async function loadChatList() {
       if (nameEl) nameEl.textContent = partnerName;
       const avatarEl = chatEl.querySelector('.chat-avatar');
       if (avatarEl) {
-        avatarEl.textContent = partnerProfile?.avatar_url ? '' : '👤';
+        if (partnerProfile?.avatar_url) avatarEl.innerHTML = '';\n        else avatarEl.innerHTML = avatarPlaceholderSvg('person');
         avatarEl.style.backgroundImage = partnerProfile?.avatar_url ? 'url("' + partnerProfile.avatar_url.replace(/"/g, '%22') + '")' : '';
         avatarEl.classList.toggle('has-photo', !!partnerProfile?.avatar_url);
       }
@@ -4240,7 +4245,7 @@ function setPartnerAvatar(element, url) {
   element.style.backgroundImage = url ? 'url("' + String(url).replace(/"/g, '%22') + '")' : '';
   element.classList.toggle('has-photo', Boolean(url));
   if (url) element.textContent = '';
-  else element.textContent = '👤';
+  else element.innerHTML = avatarPlaceholderSvg('person');
 }
 
 async function updateChatHeaderAvatar(shortId) {
