@@ -5510,3 +5510,69 @@ body.dark-theme .screen > .header::after {
 #bottom-nav .nav-btn:active {
   opacity: .78 !important;
 }
+
+
+/* Premium flat navigation: richer depth and clearer icon hierarchy, without bars or rounded pills. */
+#bottom-nav {
+  height: calc(66px + env(safe-area-inset-bottom)) !important;
+  padding: 5px 34px calc(5px + env(safe-area-inset-bottom)) !important;
+  background: linear-gradient(180deg,
+    color-mix(in srgb, var(--accent) 92%, white 8%) 0%,
+    var(--accent) 52%,
+    color-mix(in srgb, var(--accent) 86%, black 14%) 100%) !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: 0 -8px 26px rgba(0,0,0,.13), inset 0 1px 0 rgba(255,255,255,.13) !important;
+  gap: clamp(24px, 12vw, 72px) !important;
+}
+#bottom-nav .nav-btn {
+  position: relative !important;
+  flex: 1 1 0 !important;
+  max-width: 170px !important;
+  gap: 5px !important;
+  color: rgba(255,255,255,.64) !important;
+  font-weight: 560 !important;
+  letter-spacing: .15px !important;
+  -webkit-tap-highlight-color: transparent !important;
+  transition: color .22s ease, opacity .22s ease !important;
+}
+#bottom-nav .nav-btn.active {
+  color: #fff !important;
+  font-weight: 720 !important;
+  background: transparent !important;
+}
+#bottom-nav .nav-btn .icon.nav-svg-icon {
+  width: 30px !important;
+  height: 30px !important;
+  stroke: currentColor !important;
+  stroke-width: 1.9 !important;
+  filter: none !important;
+  transition: transform .24s cubic-bezier(.2,.8,.2,1), filter .24s ease !important;
+}
+#bottom-nav #nav-chats .nav-svg-icon path:first-child {
+  fill: none !important;
+  stroke: currentColor !important;
+}
+#bottom-nav #nav-chats .nav-svg-icon path:last-child {
+  fill: currentColor !important;
+  stroke: none !important;
+}
+#bottom-nav #nav-profile .nav-svg-icon circle,
+#bottom-nav #nav-profile .nav-svg-icon path {
+  fill: currentColor !important;
+  stroke: currentColor !important;
+  stroke-width: 1.1 !important;
+}
+#bottom-nav .nav-btn.active .nav-svg-icon {
+  transform: translateY(-2px) scale(1.09) !important;
+  filter: drop-shadow(0 2px 5px rgba(255,255,255,.24)) !important;
+}
+#bottom-nav .nav-label {
+  font-size: 12px !important;
+  line-height: 1.15 !important;
+  font-weight: inherit !important;
+  letter-spacing: .2px !important;
+}
+#bottom-nav .nav-btn:active {
+  opacity: .76 !important;
+}
