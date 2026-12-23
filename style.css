@@ -5239,3 +5239,26 @@ body.dark-theme .screen > .header::after {
   display: none !important;
 }
 
+
+
+/* Remove theme-accent tint/glow from personal chat card corners. */
+#chat-list-container .chat-item.swipeable,
+#chat-list-container .chat-item.swipeable:hover,
+#chat-list-container .chat-item.swipeable:active {
+  background: var(--app-bg) !important;
+  box-shadow: none !important;
+  border-color: var(--onet-line) !important;
+}
+#chat-list-container .chat-item.swipeable .chat-content,
+#chat-list-container .chat-item.swipeable:hover .chat-content,
+#chat-list-container .chat-item.swipeable:active .chat-content {
+  background: var(--chat-content-bg) !important;
+  box-shadow: none !important;
+}
+#chat-list-container .chat-item.swipeable::before,
+#chat-list-container .chat-item.swipeable::after,
+#chat-list-container .chat-item.swipeable .chat-content::before,
+#chat-list-container .chat-item.swipeable .chat-content::after {
+  content: none !important;
+  display: none !important;
+}
