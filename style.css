@@ -5625,3 +5625,37 @@ body.dark-theme .screen > .header::after {
 .public-profile-avatar .avatar-placeholder-icon { width: 24px; height: 24px; }
 .chat-header-avatar .avatar-placeholder-icon { width: 19px; height: 19px; }
 .partner-profile-avatar .avatar-placeholder-icon { width: 46px; height: 46px; stroke-width: 1.55; }
+
+
+/* White, polished avatar placeholder symbols */
+.avatar-placeholder-icon {
+  display: block;
+  flex: 0 0 auto;
+  fill: none;
+  stroke: #fff;
+  color: #fff;
+  opacity: 1;
+  filter: drop-shadow(0 1px 2px rgba(0,0,0,.16));
+  pointer-events: none;
+}
+.person-placeholder-icon {
+  fill: #fff !important;
+  stroke: none !important;
+}
+.chat-placeholder-icon {
+  fill: none !important;
+  stroke: #fff !important;
+  stroke-width: 1.8 !important;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.chat-placeholder-icon .chat-dot {
+  fill: #fff;
+  stroke: none;
+}
+.chat-avatar .avatar-placeholder-icon { width: 29px; height: 29px; }
+.chat-avatar-global .avatar-placeholder-icon { width: 31px; height: 31px; }
+#profile-avatar-button .avatar-placeholder-icon { width: 42%; height: 42%; }
+.public-profile-avatar .avatar-placeholder-icon { width: 25px; height: 25px; }
+.chat-header-avatar .avatar-placeholder-icon { width: 19px; height: 19px; }
+.partner-profile-avatar .avatar-placeholder-icon { width: 48px; height: 48px; }
