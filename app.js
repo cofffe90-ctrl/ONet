@@ -323,8 +323,8 @@ window.chooseBuiltInAvatar = async function(path) {
 };
 
 function avatarPlaceholderSvg(kind = 'person') {
-  if (kind === 'chat') return '<svg class="avatar-placeholder-icon chat-placeholder-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4.5 5.5h15a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-8l-5.5 3v-3H4.5a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2Z"/></svg>';
-  return '<svg class="avatar-placeholder-icon person-placeholder-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="3.5"/><path d="M4.8 20a7.2 7.2 0 0 1 14.4 0"/></svg>';
+  if (kind === 'chat') return '<svg class="avatar-placeholder-icon chat-placeholder-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 4.5h14A2.5 2.5 0 0 1 21.5 7v8a2.5 2.5 0 0 1-2.5 2.5h-7.2l-5.6 3.7v-3.7H5A2.5 2.5 0 0 1 2.5 15V7A2.5 2.5 0 0 1 5 4.5Z"/><circle class="chat-dot" cx="8" cy="11" r="1"/><circle class="chat-dot" cx="12" cy="11" r="1"/><circle class="chat-dot" cx="16" cy="11" r="1"/></svg>';
+  return '<svg class="avatar-placeholder-icon person-placeholder-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="7.7" r="3.65"/><path d="M4.1 20.2c.35-4.15 3.65-6.65 7.9-6.65s7.55 2.5 7.9 6.65c.04.55-.4 1-.95 1H5.05c-.55 0-.99-.45-.95-1Z"/></svg>';
 }
 
 function renderProfileAvatar(url) {
