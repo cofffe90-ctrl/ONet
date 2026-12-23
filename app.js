@@ -804,7 +804,8 @@ async function loadChatList() {
       if (nameEl) nameEl.textContent = partnerName;
       const avatarEl = chatEl.querySelector('.chat-avatar');
       if (avatarEl) {
-        if (partnerProfile?.avatar_url) avatarEl.innerHTML = '';\n        else avatarEl.innerHTML = avatarPlaceholderSvg('person');
+        if (partnerProfile?.avatar_url) avatarEl.innerHTML = '';
+        else avatarEl.innerHTML = avatarPlaceholderSvg('person');
         avatarEl.style.backgroundImage = partnerProfile?.avatar_url ? 'url("' + partnerProfile.avatar_url.replace(/"/g, '%22') + '")' : '';
         avatarEl.classList.toggle('has-photo', !!partnerProfile?.avatar_url);
       }
