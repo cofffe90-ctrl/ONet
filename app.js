@@ -649,6 +649,8 @@ window.openGlobalChat = async function() {
   if (title) title.innerText = 'Общий чат';
   const profileButton = document.getElementById('chat-partner-profile-btn');
   if (profileButton) profileButton.hidden = true;
+  const globalTitle = document.getElementById('chat-global-title');
+  if (globalTitle) globalTitle.hidden = false;
 
   const status = document.getElementById('chat-status');
   if (status) {
@@ -676,6 +678,8 @@ window.openPersonalChat = async function(chatId, partnerName, partnerId) {
   if (title) title.innerText = currentPartnerName;
   const profileButton = document.getElementById('chat-partner-profile-btn');
   if (profileButton) profileButton.hidden = false;
+  const globalTitle = document.getElementById('chat-global-title');
+  if (globalTitle) globalTitle.hidden = true;
   void updateChatHeaderAvatar(openingPartnerId);
 
   const status = document.getElementById('chat-status');
@@ -724,6 +728,7 @@ async function updateChatStatus(partnerId) {
       else statusText = 'был(а) давно';
 
       statusEl.innerText = statusText;
+      statusEl.classList.toggle('is-online', diffMin < 1);
     }
   } catch (e) {
     console.error('updateChatStatus:', e);
