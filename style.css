@@ -4921,19 +4921,17 @@ body.dark-theme .screen > .header::after {
 }
 
 
-/* Avatar decoration layout — compact side clusters for BOTH profile screens */
+/* Avatar decoration layout — balanced side spacing for BOTH profile screens */
 #screen-profile .profile-avatar-orbit,
 .partner-profile-avatar-orbit {
-  width: 220px !important;
+  width: 244px !important;
   height: 156px !important;
   max-width: calc(100vw - 24px) !important;
   margin: 0 auto 8px !important;
   overflow: visible !important;
 }
 #screen-profile .profile-avatar-orbit-track,
-.partner-profile-orbit-track {
-  display: none !important;
-}
+.partner-profile-orbit-track { display: none !important; }
 #screen-profile .profile-avatar-orbit .profile-orbit-mark,
 .partner-profile-avatar-orbit .partner-profile-orbit-mark {
   display: block !important;
@@ -4944,43 +4942,35 @@ body.dark-theme .screen > .header::after {
   text-shadow: 0 0 6px color-mix(in srgb, var(--accent) 38%, transparent) !important;
   pointer-events: none !important;
 }
-/* Own profile: marks sit just beyond the portrait edges, not at the canvas edges */
-#screen-profile .mark-a { left: 18px !important; top: 37px !important; right: auto !important; font-size: 15px !important; }
-#screen-profile .mark-b { left: 190px !important; top: 43px !important; right: auto !important; font-size: 17px !important; }
-#screen-profile .mark-c { left: 27px !important; top: 78px !important; right: auto !important; font-size: 12px !important; }
-#screen-profile .mark-d { left: 181px !important; top: 91px !important; right: auto !important; font-size: 14px !important; }
-#screen-profile .mark-e { left: 36px !important; top: 119px !important; bottom: auto !important; font-size: 18px !important; }
-#screen-profile .mark-f { left: 170px !important; top: 23px !important; right: auto !important; bottom: auto !important; font-size: 10px !important; }
-#screen-profile .mark-g { left: 49px !important; top: 20px !important; font-size: 11px !important; }
-#screen-profile .mark-h { left: 157px !important; top: 128px !important; right: auto !important; bottom: auto !important; font-size: 12px !important; }
-#screen-profile .mark-i { left: 13px !important; top: 61px !important; right: auto !important; font-size: 9px !important; }
-#screen-profile .mark-j { left: 199px !important; top: 72px !important; right: auto !important; font-size: 10px !important; }
+/* Own profile — ornaments sit a little farther out from the avatar */
+#screen-profile .mark-a { left: 13px !important; top: 37px !important; right: auto !important; font-size: 15px !important; }
+#screen-profile .mark-b { left: 216px !important; top: 43px !important; right: auto !important; font-size: 17px !important; }
+#screen-profile .mark-c { left: 20px !important; top: 78px !important; right: auto !important; font-size: 12px !important; }
+#screen-profile .mark-d { left: 207px !important; top: 91px !important; right: auto !important; bottom: auto !important; font-size: 14px !important; }
+#screen-profile .mark-e { left: 27px !important; top: 119px !important; bottom: auto !important; font-size: 18px !important; }
+#screen-profile .mark-f { left: 195px !important; top: 23px !important; right: auto !important; bottom: auto !important; font-size: 10px !important; }
+#screen-profile .mark-g { left: 56px !important; top: 20px !important; font-size: 11px !important; }
+#screen-profile .mark-h { left: 176px !important; top: 128px !important; right: auto !important; bottom: auto !important; font-size: 12px !important; }
+#screen-profile .mark-i { left: 8px !important; top: 61px !important; right: auto !important; font-size: 9px !important; }
+#screen-profile .mark-j { left: 225px !important; top: 72px !important; right: auto !important; font-size: 10px !important; }
 #screen-profile .mark-k, #screen-profile .mark-l, #screen-profile .mark-m,
 #screen-profile .mark-n, #screen-profile .mark-o, #screen-profile .mark-p,
 #screen-profile .mark-q, #screen-profile .mark-r { display: none !important; }
 
-/* Other users: same close spacing and visibility, around the 116px portrait */
-.partner-profile-avatar-orbit {
-  width: 220px !important;
-  height: 156px !important;
-}
-.pmark-a { left: 17px !important; top: 34px !important; right: auto !important; font-size: 16px !important; }
-.pmark-b { left: 190px !important; top: 42px !important; right: auto !important; font-size: 17px !important; }
-.pmark-c { left: 27px !important; top: 78px !important; right: auto !important; font-size: 13px !important; }
-.pmark-d { left: 181px !important; top: 94px !important; right: auto !important; bottom: auto !important; font-size: 14px !important; }
-.pmark-e { left: 37px !important; top: 120px !important; bottom: auto !important; font-size: 19px !important; }
-.pmark-f { left: 170px !important; top: 23px !important; right: auto !important; bottom: auto !important; font-size: 11px !important; }
-.pmark-g { left: 49px !important; top: 19px !important; font-size: 12px !important; }
-.pmark-h { left: 157px !important; top: 128px !important; right: auto !important; bottom: auto !important; font-size: 12px !important; }
-.pmark-i { left: 13px !important; top: 61px !important; right: auto !important; font-size: 10px !important; }
-.pmark-j { left: 199px !important; top: 73px !important; right: auto !important; font-size: 11px !important; }
-.pmark-k, .pmark-l, .pmark-m, .pmark-n, .pmark-o, .pmark-p, .pmark-q, .pmark-r {
-  display: none !important;
-}
+/* Other users — same spacing and sizes */
+.partner-profile-avatar-orbit { width: 244px !important; height: 156px !important; }
+.pmark-a { left: 13px !important; top: 34px !important; right: auto !important; font-size: 16px !important; }
+.pmark-b { left: 216px !important; top: 42px !important; right: auto !important; font-size: 17px !important; }
+.pmark-c { left: 20px !important; top: 78px !important; right: auto !important; font-size: 13px !important; }
+.pmark-d { left: 207px !important; top: 94px !important; right: auto !important; bottom: auto !important; font-size: 14px !important; }
+.pmark-e { left: 27px !important; top: 120px !important; bottom: auto !important; font-size: 19px !important; }
+.pmark-f { left: 195px !important; top: 23px !important; right: auto !important; bottom: auto !important; font-size: 11px !important; }
+.pmark-g { left: 56px !important; top: 19px !important; font-size: 12px !important; }
+.pmark-h { left: 176px !important; top: 128px !important; right: auto !important; bottom: auto !important; font-size: 12px !important; }
+.pmark-i { left: 8px !important; top: 61px !important; right: auto !important; font-size: 10px !important; }
+.pmark-j { left: 225px !important; top: 73px !important; right: auto !important; font-size: 11px !important; }
+.pmark-k, .pmark-l, .pmark-m, .pmark-n, .pmark-o, .pmark-p, .pmark-q, .pmark-r { display: none !important; }
 @media (max-width: 380px) {
   #screen-profile .profile-avatar-orbit,
-  .partner-profile-avatar-orbit {
-    transform: none !important;
-    margin-bottom: 8px !important;
-  }
+  .partner-profile-avatar-orbit { transform: none !important; margin-bottom: 8px !important; }
 }
