@@ -5293,3 +5293,30 @@ body.dark-theme .screen > .header::after {
   content: none !important;
   display: none !important;
 }
+
+
+/* Fix tiny accent/red slivers at rounded personal-chat card corners.
+   They were showing through from the swipe-to-delete layer underneath. */
+#chat-list-container .chat-item.swipeable {
+  border: 1px solid rgba(128, 128, 128, .28) !important;
+  border-radius: 18px !important;
+  overflow: hidden !important;
+  background: var(--app-bg) !important;
+  box-shadow: none !important;
+}
+#chat-list-container .chat-item.swipeable .swipe-delete-bg {
+  border-radius: 18px !important;
+  background: #ff3b30 !important;
+}
+#chat-list-container .chat-item.swipeable .chat-content {
+  border: 0 !important;
+  border-radius: 17px !important;
+  background: var(--chat-content-bg) !important;
+  box-shadow: none !important;
+  outline: 0 !important;
+}
+#chat-list-container .chat-item.swipeable .chat-content::before,
+#chat-list-container .chat-item.swipeable .chat-content::after {
+  content: none !important;
+  display: none !important;
+}
