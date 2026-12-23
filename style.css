@@ -5458,3 +5458,55 @@ body.dark-theme .screen > .header::after {
 .screen:not(.active) {
   opacity: 0 !important;
 }
+
+
+/* Final flat navigation polish: no rounded corners, separator lines or active top marker. */
+#bottom-nav {
+  height: calc(64px + env(safe-area-inset-bottom)) !important;
+  padding: 4px 28px calc(4px + env(safe-area-inset-bottom)) !important;
+  background: var(--accent) !important;
+  border: 0 !important;
+  border-top: 0 !important;
+  border-radius: 0 !important;
+  outline: 0 !important;
+  box-shadow: none !important;
+  gap: 24px !important;
+}
+#bottom-nav::before,
+#bottom-nav::after,
+#bottom-nav .nav-btn::before,
+#bottom-nav .nav-btn::after {
+  content: none !important;
+  display: none !important;
+}
+#bottom-nav .nav-btn,
+#bottom-nav .nav-btn.active {
+  border: 0 !important;
+  border-radius: 0 !important;
+  outline: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  transform: none !important;
+}
+#bottom-nav .nav-btn {
+  color: rgba(255,255,255,.68) !important;
+  gap: 4px !important;
+}
+#bottom-nav .nav-btn.active {
+  color: #fff !important;
+  font-weight: 700 !important;
+}
+#bottom-nav .nav-btn .icon.nav-svg-icon {
+  width: 28px !important;
+  height: 28px !important;
+  transform: none !important;
+  stroke-width: 1.85 !important;
+}
+#bottom-nav .nav-label {
+  font-size: 12px !important;
+  line-height: 1.15 !important;
+  letter-spacing: .15px !important;
+}
+#bottom-nav .nav-btn:active {
+  opacity: .78 !important;
+}
