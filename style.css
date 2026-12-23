@@ -5576,3 +5576,31 @@ body.dark-theme .screen > .header::after {
 #bottom-nav .nav-btn:active {
   opacity: .76 !important;
 }
+
+
+/* Slimmer, refined bottom navigation */
+#bottom-nav {
+  height: calc(56px + env(safe-area-inset-bottom)) !important;
+  padding: 3px 38px calc(3px + env(safe-area-inset-bottom)) !important;
+  background: linear-gradient(180deg,
+    color-mix(in srgb, var(--accent) 95%, white 5%) 0%,
+    var(--accent) 58%,
+    color-mix(in srgb, var(--accent) 90%, black 10%) 100%) !important;
+  box-shadow: 0 -5px 18px rgba(0,0,0,.11), inset 0 1px 0 rgba(255,255,255,.16) !important;
+  gap: clamp(28px, 14vw, 82px) !important;
+}
+#bottom-nav .nav-btn {
+  gap: 3px !important;
+}
+#bottom-nav .nav-btn .icon.nav-svg-icon {
+  width: 26px !important;
+  height: 26px !important;
+}
+#bottom-nav .nav-btn.active .nav-svg-icon {
+  transform: translateY(-1px) scale(1.07) !important;
+  filter: drop-shadow(0 1px 4px rgba(255,255,255,.2)) !important;
+}
+#bottom-nav .nav-label {
+  font-size: 11px !important;
+  letter-spacing: .25px !important;
+}
