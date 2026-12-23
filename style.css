@@ -5149,3 +5149,61 @@ body.dark-theme .screen > .header::after {
   #screen-profile .profile-avatar-orbit { width: 184px !important; height: 184px !important; min-width:184px !important; flex-basis:184px !important; }
   .partner-profile-avatar-orbit { width: 176px !important; height: 176px !important; min-width:176px !important; flex-basis:176px !important; }
 }
+
+/* Own profile: match the working partner-profile avatar/orbit proportions.
+   The 146px portrait was covering the orbit tracks and making them look framed. */
+#screen-profile .profile-avatar-orbit {
+  width: 176px !important;
+  height: 176px !important;
+  min-width: 176px !important;
+  flex: 0 0 176px !important;
+  margin: 0 auto 8px !important;
+  padding: 0 !important;
+  display: grid !important;
+  place-items: center !important;
+  position: relative !important;
+  overflow: visible !important;
+  border: 0 !important;
+  outline: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  filter: none !important;
+}
+#screen-profile .profile-avatar-orbit > .profile-avatar {
+  width: 116px !important;
+  height: 116px !important;
+  min-width: 116px !important;
+  min-height: 116px !important;
+  flex: 0 0 116px !important;
+  margin: 0 !important;
+  border-width: 3px !important;
+  box-shadow: 0 5px 18px color-mix(in srgb, var(--accent) 20%, transparent) !important;
+  position: relative !important;
+  z-index: 4 !important;
+}
+#screen-profile .profile-avatar-orbit-track.orbit-inner {
+  width: 144px !important;
+  height: 144px !important;
+  margin: -72px 0 0 -72px !important;
+  left: 50% !important;
+  top: 50% !important;
+  z-index: 3 !important;
+}
+#screen-profile .profile-avatar-orbit-track.orbit-outer {
+  width: 130px !important;
+  height: 130px !important;
+  margin: -65px 0 0 -65px !important;
+  left: 50% !important;
+  top: 50% !important;
+  z-index: 2 !important;
+}
+@media (max-width: 380px) {
+  #screen-profile .profile-avatar-orbit {
+    width: 176px !important;
+    height: 176px !important;
+    min-width: 176px !important;
+    flex-basis: 176px !important;
+  }
+}
+
