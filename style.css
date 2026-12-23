@@ -5207,10 +5207,10 @@ body.dark-theme .screen > .header::after {
   }
 }
 
-/* Chat list polish: remove the outline from the New Chat button and give
-   each conversation a restrained pair of red corner accents. */
+/* Chat list: keep New Chat borderless; give personal chat cards
+   the same clean full outline as the global chat. No red corner marks. */
 #new-chat-btn {
-  border:  0 !important;
+  border: 0 !important;
   outline: 0 !important;
   -webkit-appearance: none;
   appearance: none;
@@ -5221,42 +5221,21 @@ body.dark-theme .screen > .header::after {
   border: 0 !important;
 }
 .chat-item.swipeable {
-  border: 1px solid color-mix(in srgb, var(--onet-line) 72%, transparent) !important;
+  border: 0 !important;
+  outline: 0 !important;
   border-radius: 19px !important;
   background: transparent !important;
 }
 .chat-item.swipeable .chat-content {
   position: relative !important;
-  border: 0 !important;
+  border: 1px solid var(--onet-line) !important;
   border-radius: 18px !important;
   overflow: hidden !important;
+  box-sizing: border-box !important;
 }
 .chat-item.swipeable .chat-content::before,
 .chat-item.swipeable .chat-content::after {
-  content: "" !important;
-  position: absolute !important;
-  width: 15px !important;
-  height: 15px !important;
-  pointer-events: none !important;
-  z-index: 4 !important;
-  opacity: .9 !important;
-}
-.chat-item.swipeable .chat-content::before {
-  top: 5px !important;
-  left: 5px !important;
-  border-top: 2px solid #ef5350 !important;
-  border-left: 2px solid #ef5350 !important;
-  border-top-left-radius: 7px !important;
-}
-.chat-item.swipeable .chat-content::after {
-  right: 5px !important;
-  bottom: 5px !important;
-  border-right: 2px solid #ef5350 !important;
-  border-bottom: 2px solid #ef5350 !important;
-  border-bottom-right-radius: 7px !important;
-}
-.chat-item.swipeable:active .chat-content::before,
-.chat-item.swipeable:active .chat-content::after {
-  opacity: 1 !important;
+  content: none !important;
+  display: none !important;
 }
 
