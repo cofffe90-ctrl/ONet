@@ -4975,3 +4975,34 @@ body.dark-theme .screen > .header::after {
     transform:none !important;margin:0 auto 8px !important;
   }
 }
+
+
+/* Ensure both orbit arcs are independently visible around both profile avatars */
+#screen-profile .profile-avatar-orbit-track.orbit-inner,
+.partner-profile-orbit-track.orbit-inner {
+  width: 148px !important;
+  height: 148px !important;
+  margin: -74px 0 0 -74px !important;
+  display: block !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+  z-index: 3 !important;
+}
+#screen-profile .profile-avatar-orbit-track.orbit-outer,
+.partner-profile-orbit-track.orbit-outer {
+  width: 184px !important;
+  height: 184px !important;
+  margin: -92px 0 0 -92px !important;
+  display: block !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+  z-index: 2 !important;
+}
+#screen-profile .profile-avatar-orbit-track.orbit-inner::after,
+#screen-profile .profile-avatar-orbit-track.orbit-outer::after,
+.partner-profile-orbit-track.orbit-inner::after,
+.partner-profile-orbit-track.orbit-outer::after {
+  content: "" !important;
+  display: block !important;
+  opacity: 1 !important;
+}
