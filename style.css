@@ -4921,11 +4921,11 @@ body.dark-theme .screen > .header::after {
 }
 
 
-/* Avatar decorations anchored to the actual avatar center (not container top) */
+/* Avatar decorations anchored to the portrait, with a little breathing room */
 #screen-profile .profile-avatar-orbit,
 .partner-profile-avatar-orbit {
   position: relative !important;
-  width: 244px !important;
+  width: 268px !important;
   height: 156px !important;
   flex: 0 0 156px !important;
   max-width: calc(100vw - 24px) !important;
@@ -4942,37 +4942,36 @@ body.dark-theme .screen > .header::after {
   transform:none !important;
   z-index:6 !important;
 }
-/* Rings stay centered on the portrait */
 #screen-profile .profile-avatar-orbit-track.orbit-inner { width:148px !important;height:148px !important;margin:-74px 0 0 -74px !important; }
 #screen-profile .profile-avatar-orbit-track.orbit-outer { width:132px !important;height:132px !important;margin:-66px 0 0 -66px !important; }
 .partner-profile-orbit-track.orbit-inner { width:144px !important;height:144px !important;margin:-72px 0 0 -72px !important; }
 .partner-profile-orbit-track.orbit-outer { width:130px !important;height:130px !important;margin:-65px 0 0 -65px !important; }
-/* Own profile: positions are measured from the portrait's centerline */
-#screen-profile .mark-a { left:13px !important;top:calc(50% - 43px) !important;right:auto !important;font-size:15px !important; }
-#screen-profile .mark-b { left:216px !important;top:calc(50% - 34px) !important;right:auto !important;font-size:17px !important; }
-#screen-profile .mark-d { left:207px !important;top:calc(50% + 7px) !important;right:auto !important;bottom:auto !important;font-size:14px !important; }
-#screen-profile .mark-e { left:27px !important;top:calc(50% + 25px) !important;bottom:auto !important;font-size:18px !important; }
-#screen-profile .mark-f { left:195px !important;top:calc(50% - 56px) !important;right:auto !important;bottom:auto !important;font-size:10px !important; }
-#screen-profile .mark-g { left:56px !important;top:calc(50% - 59px) !important;font-size:11px !important; }
-#screen-profile .mark-i { left:8px !important;top:calc(50% - 14px) !important;right:auto !important;font-size:9px !important; }
-#screen-profile .mark-j { left:225px !important;top:calc(50% - 14px) !important;right:auto !important;font-size:10px !important; }
+/* Own profile — same vertical level, marks moved 12px outward */
+#screen-profile .mark-a { left:1px !important;top:calc(50% - 43px) !important;right:auto !important;font-size:15px !important; }
+#screen-profile .mark-b { left:228px !important;top:calc(50% - 34px) !important;right:auto !important;font-size:17px !important; }
+#screen-profile .mark-d { left:219px !important;top:calc(50% + 7px) !important;right:auto !important;bottom:auto !important;font-size:14px !important; }
+#screen-profile .mark-e { left:15px !important;top:calc(50% + 25px) !important;bottom:auto !important;font-size:18px !important; }
+#screen-profile .mark-f { left:207px !important;top:calc(50% - 56px) !important;right:auto !important;bottom:auto !important;font-size:10px !important; }
+#screen-profile .mark-g { left:44px !important;top:calc(50% - 59px) !important;font-size:11px !important; }
+#screen-profile .mark-i { left:-4px !important;top:calc(50% - 14px) !important;right:auto !important;font-size:9px !important; }
+#screen-profile .mark-j { left:237px !important;top:calc(50% - 14px) !important;right:auto !important;font-size:10px !important; }
 #screen-profile .mark-c,#screen-profile .mark-h,#screen-profile .mark-k,#screen-profile .mark-l,
 #screen-profile .mark-m,#screen-profile .mark-n,#screen-profile .mark-o,#screen-profile .mark-p,
 #screen-profile .mark-q,#screen-profile .mark-r { display:none !important; }
-/* Other users: same centerline, calibrated for their 116px portrait */
-.partner-profile-avatar-orbit { flex:0 0 156px !important; }
-.pmark-a { left:13px !important;top:calc(50% - 43px) !important;right:auto !important;font-size:16px !important; }
-.pmark-b { left:216px !important;top:calc(50% - 34px) !important;right:auto !important;font-size:17px !important; }
-.pmark-d { left:207px !important;top:calc(50% + 7px) !important;right:auto !important;bottom:auto !important;font-size:14px !important; }
-.pmark-e { left:27px !important;top:calc(50% + 25px) !important;bottom:auto !important;font-size:19px !important; }
-.pmark-f { left:195px !important;top:calc(50% - 56px) !important;right:auto !important;bottom:auto !important;font-size:11px !important; }
-.pmark-g { left:56px !important;top:calc(50% - 59px) !important;font-size:12px !important; }
-.pmark-i { left:8px !important;top:calc(50% - 14px) !important;right:auto !important;font-size:10px !important; }
-.pmark-j { left:225px !important;top:calc(50% - 14px) !important;right:auto !important;font-size:11px !important; }
+/* Other users — matching breathing room */
+.partner-profile-avatar-orbit { width:268px !important;height:156px !important;flex:0 0 156px !important; }
+.pmark-a { left:1px !important;top:calc(50% - 43px) !important;right:auto !important;font-size:16px !important; }
+.pmark-b { left:228px !important;top:calc(50% - 34px) !important;right:auto !important;font-size:17px !important; }
+.pmark-d { left:219px !important;top:calc(50% + 7px) !important;right:auto !important;bottom:auto !important;font-size:14px !important; }
+.pmark-e { left:15px !important;top:calc(50% + 25px) !important;bottom:auto !important;font-size:19px !important; }
+.pmark-f { left:207px !important;top:calc(50% - 56px) !important;right:auto !important;bottom:auto !important;font-size:11px !important; }
+.pmark-g { left:44px !important;top:calc(50% - 59px) !important;font-size:12px !important; }
+.pmark-i { left:-4px !important;top:calc(50% - 14px) !important;right:auto !important;font-size:10px !important; }
+.pmark-j { left:237px !important;top:calc(50% - 14px) !important;right:auto !important;font-size:11px !important; }
 .pmark-c,.pmark-h,.pmark-k,.pmark-l,.pmark-m,.pmark-n,.pmark-o,.pmark-p,.pmark-q,.pmark-r { display:none !important; }
 @media (max-width:380px) {
   #screen-profile .profile-avatar-orbit,.partner-profile-avatar-orbit {
-    width:244px !important;height:156px !important;flex:0 0 156px !important;
+    width:268px !important;height:156px !important;flex:0 0 156px !important;
     transform:none !important;margin:0 auto 8px !important;
   }
 }
