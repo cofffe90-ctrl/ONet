@@ -615,27 +615,23 @@ window.switchTab = function(tab) {
   const chats = document.getElementById('screen-chats');
   const profile = document.getElementById('screen-profile');
   const room = document.getElementById('screen-chat-room');
-
   const target = tab === 'chats' ? chats : profile;
   const other = tab === 'chats' ? profile : chats;
 
+  if (!target || target.classList.contains('active')) return;
   if (tab === 'chats') loadChatList();
 
-  room.classList.remove('active');
+  room?.classList.remove('active', 'enter-from-left', 'enter-from-right');
   document.getElementById('screen-appearance')?.classList.remove('active', 'enter-from-left', 'enter-from-right');
   document.getElementById('screen-privacy')?.classList.remove('active', 'enter-from-left', 'enter-from-right');
 
-  target.classList.remove('enter-from-left','enter-from-right');
-  target.classList.add('active', tab === 'chats' ? 'enter-from-left' : 'enter-from-right');
-
-  other.classList.remove('active');
+  // Change the visible screen in one frame; CSS handles a single smooth transition.
+  other?.classList.remove('active', 'enter-from-left', 'enter-from-right');
+  target.classList.remove('enter-from-left', 'enter-from-right');
+  target.classList.add('active');
 
   document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.remove('active'));
-
-  const nav = document.getElementById(tab === 'chats' ? 'nav-chats' : 'nav-profile');
-  if (nav) nav.classList.add('active');
-
-  window.setTimeout(() => target.classList.remove('enter-from-left','enter-from-right'), 360);
+  document.getElementById(tab === 'chats' ? 'nav-chats' : 'nav-profile')?.classList.add('active');
 };
 
 window.openGlobalChat = async function() {
