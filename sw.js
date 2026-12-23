@@ -1,4 +1,4 @@
-const CACHE_NAME = 'onet-shell-v92';
+const CACHE_NAME = 'onet-shell-v93';
 const APP_SHELL = ['/', '/index.html', '/style.css', '/app.js', '/auth.js', '/manifest.json', '/icons/apple-touch-icon.png'];
 
 self.addEventListener('install', event => {
