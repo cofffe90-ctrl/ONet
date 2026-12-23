@@ -211,6 +211,7 @@ window.setTheme = function(theme) {
   }
 
   applyTheme(theme);
+  void saveMyProfilePreferences();
 };
 
 window.openColorPicker = function() {
@@ -269,6 +270,7 @@ window.closePersonalTheme = function() {
   if (modal) modal.classList.remove('show');
 
   applyTheme('personal', pendingCustomColor);
+  void saveMyProfilePreferences();
 };
 
 window.openPrivacySettings = function() {
@@ -404,6 +406,7 @@ window.setChatWallpaper = function(type) {
   allowed.forEach(name => {
     document.querySelectorAll('#check-wallpaper-' + name).forEach(el => el.classList.toggle('active', name === wallpaper));
   });
+  void saveMyProfilePreferences();
 };
 
 window.openAppearanceSettings = function() {
@@ -530,6 +533,7 @@ async function initProfile() {
   try {
     const { data: authData } = await db.auth.getUser();
     if (authData?.user?.id) myProfile.user_id = authData.user.id;
+    void saveMyProfilePreferences();
 
     const { data: profile } = await db
       .from('profiles')
@@ -4211,6 +4215,24 @@ function onetLiveBindControls() {
 document.addEventListener('DOMContentLoaded', onetLiveBindControls);
 
 
+
+async function saveMyProfilePreferences() {
+  try {
+    const { data: authData } = await db.auth.getUser();
+    const userId = authData?.user?.id || myProfile?.user_id;
+    if (!userId) return;
+    const { error } = await db.from('profile_preferences').upsert({
+      user_id: userId,
+      theme: localStorage.getItem('airnet_theme') || 'personal',
+      wallpaper: localStorage.getItem('onet_chat_wallpaper') || 'none',
+      updated_at: new Date().toISOString()
+    }, { onConflict: 'user_id' });
+    if (error) console.warn('Сохранение оформления профиля:', error.message);
+  } catch (error) {
+    console.warn('Сохранение оформления профиля:', error);
+  }
+}
+
 // ================= ПРОФИЛЬ СОБЕСЕДНИКА =================
 function setPartnerAvatar(element, url) {
   if (!element) return;
@@ -4285,8 +4307,11 @@ window.openPartnerProfile = async function() {
     document.getElementById('partner-profile-id').textContent = data.short_id || currentPartnerId;
     document.getElementById('partner-profile-rank').textContent = data.rank ?? data.level ?? '—';
     document.getElementById('partner-profile-created').textContent = formatPartnerDate(data.created_at || data.registered_at);
-    document.getElementById('partner-profile-theme').textContent = partnerPreferenceLabel(data.theme || data.app_theme, 'theme');
-    document.getElementById('partner-profile-wallpaper').textContent = partnerPreferenceLabel(data.chat_wallpaper || data.wallpaper, 'wallpaper');
+    let savedPreferences = null;
+    const { data: preferences } = await db.from('profile_preferences').select('theme, wallpaper').eq('user_id', data.user_id).maybeSingle();
+    savedPreferences = preferences || null;
+    document.getElementById('partner-profile-theme').textContent = partnerPreferenceLabel(savedPreferences?.theme || data.theme || data.app_theme, 'theme');
+    document.getElementById('partner-profile-wallpaper').textContent = partnerPreferenceLabel(savedPreferences?.wallpaper || data.chat_wallpaper || data.wallpaper, 'wallpaper');
     setPartnerAvatar(document.getElementById('partner-profile-avatar'), data.avatar_url || '');
     const state = formatPartnerPresence(data.last_seen);
     presence.textContent = state.text;
