@@ -4942,10 +4942,10 @@ body.dark-theme .screen > .header::after {
   transform:none !important;
   z-index:6 !important;
 }
-#screen-profile .profile-avatar-orbit-track.orbit-inner { width:148px !important;height:148px !important;margin:-74px 0 0 -74px !important; }
-#screen-profile .profile-avatar-orbit-track.orbit-outer { width:132px !important;height:132px !important;margin:-66px 0 0 -66px !important; }
-.partner-profile-orbit-track.orbit-inner { width:144px !important;height:144px !important;margin:-72px 0 0 -72px !important; }
-.partner-profile-orbit-track.orbit-outer { width:130px !important;height:130px !important;margin:-65px 0 0 -65px !important; }
+#screen-profile .profile-avatar-orbit-track.orbit-inner { width:160px !important;height:160px !important;margin:-80px 0 0 -80px !important; }
+#screen-profile .profile-avatar-orbit-track.orbit-outer { width:148px !important;height:148px !important;margin:-74px 0 0 -74px !important; }
+.partner-profile-orbit-track.orbit-inner { width:156px !important;height:156px !important;margin:-78px 0 0 -78px !important; }
+.partner-profile-orbit-track.orbit-outer { width:142px !important;height:142px !important;margin:-71px 0 0 -71px !important; }
 /* Own profile — same vertical level, marks moved 12px outward */
 #screen-profile .mark-a { left:1px !important;top:calc(50% - 43px) !important;right:auto !important;font-size:15px !important; }
 #screen-profile .mark-b { left:228px !important;top:calc(50% - 34px) !important;right:auto !important;font-size:17px !important; }
