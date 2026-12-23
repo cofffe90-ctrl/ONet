@@ -5408,3 +5408,53 @@ body.dark-theme .screen > .header::after {
   font-size: 12px !important;
   line-height: 1 !important;
 }
+
+
+/* Refined compact theme-colored bottom navigation */
+#bottom-nav {
+  box-sizing: border-box !important;
+  height: calc(64px + env(safe-area-inset-bottom)) !important;
+  padding: 5px 22px calc(5px + env(safe-area-inset-bottom)) !important;
+  background: var(--accent) !important;
+  border: 0 !important;
+  border-radius: 22px 22px 0 0 !important;
+  box-shadow: 0 -5px 20px rgba(0,0,0,.08) !important;
+  align-items: center !important;
+  gap: 18px !important;
+}
+#bottom-nav .nav-btn {
+  height: 100% !important;
+  max-width: 150px !important;
+  padding: 1px 10px 0 !important;
+  gap: 2px !important;
+  color: rgba(255,255,255,.68) !important;
+  border-radius: 14px !important;
+  transition: color .22s ease, transform .22s ease, background-color .22s ease !important;
+}
+#bottom-nav .nav-btn.active {
+  color: #fff !important;
+  background: rgba(255,255,255,.12) !important;
+}
+#bottom-nav .nav-btn .icon.nav-svg-icon {
+  width: 25px !important;
+  height: 25px !important;
+  stroke-width: 1.8 !important;
+}
+#bottom-nav .nav-label {
+  font-size: 11px !important;
+  letter-spacing: .1px !important;
+}
+
+/* Prevent competing keyframe and transform animations from causing a tab-switch jump. */
+.screen {
+  animation: none !important;
+  transition: transform .30s cubic-bezier(.22,.61,.36,1), opacity .24s ease, background-color .5s ease !important;
+  will-change: transform, opacity;
+}
+.screen.enter-from-left,
+.screen.enter-from-right {
+  animation: none !important;
+}
+.screen:not(.active) {
+  opacity: 0 !important;
+}
