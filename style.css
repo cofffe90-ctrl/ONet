@@ -4416,3 +4416,155 @@ body.dark-theme .chats-main-header::after {
 @media (prefers-reduced-motion: reduce) {
   #screen-profile .profile-presence-dot { animation: none; }
 }
+
+
+/* Profile orbit details: visible decorative marks around the portrait */
+#screen-profile .profile-avatar-orbit { position: relative; overflow: visible; }
+#screen-profile .profile-avatar-orbit::before,
+#screen-profile .profile-avatar-orbit::after { content: none !important; }
+#screen-profile .profile-orbit-mark {
+  position: absolute;
+  z-index: 4;
+  display: block;
+  color: color-mix(in srgb, var(--accent) 78%, #b8c5ff);
+  text-shadow: 0 0 9px color-mix(in srgb, var(--accent) 55%, transparent);
+  pointer-events: none;
+  line-height: 1;
+}
+#screen-profile .mark-a { left: 8px; top: 23px; font-size: 17px; }
+#screen-profile .mark-b { right: 12px; top: 33px; font-size: 18px; }
+#screen-profile .mark-c { left: -1px; top: 88px; font-size: 13px; }
+#screen-profile .mark-d { right: 1px; top: 104px; font-size: 13px; }
+#screen-profile .mark-e { left: 20px; bottom: 24px; font-size: 17px; }
+#screen-profile .mark-f { right: 24px; bottom: 18px; font-size: 25px; }
+#screen-profile .mark-g { left: 45px; top: 5px; font-size: 10px; opacity: .8; }
+#screen-profile .mark-h { right: 45px; bottom: 5px; font-size: 11px; opacity: .8; }
+
+/* Stronger decorative rings on all top bars, including the profile screen */
+.screen > .header::after {
+  border-color: rgba(255,255,255,.30);
+  box-shadow: 0 0 0 13px rgba(255,255,255,.085), 0 0 0 27px rgba(255,255,255,.055);
+  opacity: 1;
+}
+body.dark-theme .screen > .header::after {
+  border-color: rgba(255,255,255,.34);
+  box-shadow: 0 0 0 13px rgba(255,255,255,.10), 0 0 0 27px rgba(255,255,255,.065);
+}
+
+/* Complete outline around every conversation card */
+#chat-list-container .chat-item {
+  border: 1px solid var(--onet-line) !important;
+  border-radius: 18px !important;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--app-bg) 91%, var(--accent) 3%);
+}
+#chat-list-container .chat-item + .chat-item { margin-top: 8px; }
+#chat-list-container .chat-content { border-radius: inherit; }
+
+/* Compact clickable avatar at the right side of a personal chat header */
+.chat-header .title-row { display: flex; align-items: center; min-width: 0; }
+#chat-title-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chat-partner-profile-btn {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-width: 48px;
+  min-height: 42px;
+  padding: 3px 4px 3px 9px;
+  border: 1px solid var(--onet-line);
+  border-radius: 999px;
+  color: var(--text);
+  background: color-mix(in srgb, var(--app-bg) 88%, var(--accent) 5%);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.chat-partner-profile-btn[hidden] { display: none !important; }
+.chat-header-avatar {
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 50%;
+  background: var(--accent-light);
+  background-position: center;
+  background-size: cover;
+  font-size: 16px;
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.24);
+}
+.chat-header-chevron { padding: 0 5px 3px 0; color: var(--text-light); font-size: 23px; line-height: 1; }
+.chat-partner-profile-btn:active { transform: scale(.96); }
+
+/* Read-only profile sheet opened from a personal chat */
+.partner-profile-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 12000;
+  display: none;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 18px 12px calc(18px + env(safe-area-inset-bottom));
+  background: rgba(5,8,16,.58);
+  backdrop-filter: blur(7px);
+  -webkit-backdrop-filter: blur(7px);
+}
+.partner-profile-overlay.show { display: flex; animation: partnerOverlayIn .22s ease both; }
+.partner-profile-sheet {
+  position: relative;
+  width: min(100%, 470px);
+  max-height: min(86vh, 760px);
+  overflow-y: auto;
+  padding: 27px 22px 24px;
+  border: 1px solid var(--onet-line);
+  border-radius: 27px;
+  background: var(--app-bg);
+  color: var(--text);
+  box-shadow: 0 18px 65px rgba(0,0,0,.28);
+  text-align: center;
+  animation: partnerSheetIn .28s cubic-bezier(.2,.8,.2,1) both;
+}
+.partner-profile-close {
+  position: absolute;
+  top: 13px;
+  right: 15px;
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: 50%;
+  color: var(--text-light);
+  background: var(--screen-bg);
+  font-size: 24px;
+}
+.partner-profile-avatar-wrap { display: flex; justify-content: center; margin: 8px 0 13px; }
+.partner-profile-avatar {
+  width: 112px;
+  height: 112px;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border: 3px solid var(--accent);
+  border-radius: 50%;
+  background: var(--accent-light);
+  background-position: center;
+  background-size: cover;
+  box-shadow: 0 0 0 6px color-mix(in srgb, var(--accent) 12%, transparent), 0 8px 25px rgba(0,0,0,.13);
+  font-size: 35px;
+}
+#partner-profile-name { margin: 0; font-size: 1.35rem; font-weight: 780; letter-spacing: -.03em; }
+.partner-profile-presence { display: inline-flex; margin: 10px auto 17px; padding: 6px 13px; border-radius: 999px; background: color-mix(in srgb, var(--text-light) 10%, transparent); color: var(--text-light); font-size: .82rem; }
+.partner-profile-presence.is-online { color: #2acb82; background: rgba(42,203,130,.12); }
+.partner-profile-main-info { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+.partner-profile-main-info > div { display: flex; flex-direction: column; gap: 5px; padding: 12px; border: 1px solid var(--onet-line); border-radius: 15px; background: var(--screen-bg); }
+.partner-profile-main-info span,.partner-profile-meta span { color: var(--text-light); font-size: .76rem; }
+.partner-profile-main-info strong { font-size: .95rem; font-weight: 700; }
+.partner-profile-divider { height: 1px; margin: 20px 0 14px; background: var(--onet-line); }
+.partner-profile-meta-title { margin-bottom: 8px; color: var(--text-light); font-size: .72rem; font-weight: 750; letter-spacing: .07em; text-align: left; text-transform: uppercase; }
+.partner-profile-meta { display: grid; gap: 0; text-align: left; }
+.partner-profile-meta > div { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 43px; border-bottom: 1px solid var(--onet-line); }
+.partner-profile-meta > div:last-child { border-bottom: 0; }
+.partner-profile-meta strong { max-width: 62%; overflow-wrap: anywhere; color: var(--text); font-size: .83rem; font-weight: 620; text-align: right; }
+@keyframes partnerOverlayIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes partnerSheetIn { from { opacity: .7; transform: translateY(24px) scale(.985); } to { opacity: 1; transform: translateY(0) scale(1); } }
+@media (prefers-reduced-motion: reduce) { .partner-profile-overlay.show,.partner-profile-sheet { animation: none; } }
