@@ -4729,3 +4729,66 @@ body.dark-theme .screen > .header::after {
 .pmark-p{right:81px;bottom:-7px;font-size:13px}
 .pmark-q{left:-7px;top:30px;font-size:13px}
 .pmark-r{right:-7px;bottom:30px;font-size:21px}
+
+
+/* Definitive removal: the single remaining thin circle was the header pseudo-element itself */
+.header::after,
+.screen > .header::after,
+.chats-main-header::after {
+  content:none !important;
+  display:none !important;
+  border:0 !important;
+  box-shadow:none !important;
+}
+
+/* Give avatar decorations a wider, irregular field instead of a visible square cluster */
+#screen-profile .profile-avatar-orbit {
+  width:270px !important;
+  height:246px !important;
+  max-width:calc(100vw - 28px);
+  margin-left:auto !important;
+  margin-right:auto !important;
+  overflow:visible !important;
+}
+#screen-profile .profile-avatar-orbit .profile-avatar { position:relative; z-index:4; }
+#screen-profile .profile-avatar-orbit .profile-orbit-mark { z-index:7; }
+
+/* Asymmetric positions: keep all ornaments outside the avatar and orbit rings */
+#screen-profile .mark-a { left:5px; top:22px; }
+#screen-profile .mark-b { right:7px; top:12px; }
+#screen-profile .mark-c { left:-2px; top:117px; }
+#screen-profile .mark-d { right:-1px; top:145px; }
+#screen-profile .mark-e { left:31px; bottom:9px; }
+#screen-profile .mark-f { right:29px; bottom:2px; }
+#screen-profile .mark-g { left:91px; top:-5px; }
+#screen-profile .mark-h { right:86px; bottom:-7px; }
+#screen-profile .mark-i { left:-7px; top:69px; }
+#screen-profile .mark-j { right:-8px; top:88px; }
+#screen-profile .mark-k { left:57px; bottom:34px; }
+#screen-profile .mark-l { right:55px; bottom:47px; }
+#screen-profile .mark-m { left:15px; top:177px; }
+#screen-profile .mark-n { right:13px; top:190px; }
+#screen-profile .mark-o { left:123px; top:-9px; }
+#screen-profile .mark-p { right:119px; bottom:-8px; }
+#screen-profile .mark-q { left:34px; top:-12px; }
+#screen-profile .mark-r { right:31px; bottom:17px; }
+
+/* Other users: wider orbit canvas, tighter rings, scattered ornaments beyond the rings */
+.partner-profile-avatar-orbit {
+  width:250px !important;
+  height:238px !important;
+  margin:0 auto 13px !important;
+  overflow:visible !important;
+}
+.partner-profile-avatar-orbit .partner-profile-avatar { z-index:4; }
+.partner-profile-orbit-track.orbit-inner { width:132px !important;height:132px !important;margin:-66px 0 0 -66px !important; }
+.partner-profile-orbit-track.orbit-outer { width:144px !important;height:144px !important;margin:-72px 0 0 -72px !important; }
+.pmark-a{left:10px;top:15px}.pmark-b{right:12px;top:8px}
+.pmark-c{left:1px;top:106px}.pmark-d{right:0;top:126px}
+.pmark-e{left:30px;bottom:14px}.pmark-f{right:29px;bottom:7px}
+.pmark-g{left:91px;top:-7px}.pmark-h{right:89px;bottom:-6px}
+.pmark-i{left:-3px;top:61px}.pmark-j{right:-4px;top:80px}
+.pmark-k{left:58px;bottom:39px}.pmark-l{right:57px;top:26px}
+.pmark-m{left:16px;top:165px}.pmark-n{right:15px;top:180px}
+.pmark-o{left:123px;top:-9px}.pmark-p{right:121px;bottom:-8px}
+.pmark-q{left:33px;top:-10px}.pmark-r{right:31px;bottom:20px}
