@@ -49,6 +49,9 @@
         <div class="title-row">
           <span id="chat-title-name">Общий чат</span>
           <span id="chat-title-count">0 сообщений</span>
+          <button id="chat-partner-profile-btn" class="chat-partner-profile-btn" type="button" aria-label="Открыть профиль собеседника" hidden>
+            <span id="chat-header-avatar" class="chat-header-avatar">👤</span><span class="chat-header-chevron">›</span>
+          </button>
         </div>
         <div class="status" id="chat-status"></div>
       </div>
@@ -81,7 +84,7 @@
       <div class="header">Профиль</div>
       <div class="profile-content">
         <div class="profile-avatar-orbit">
-          <div class="profile-avatar-orbit-track orbit-inner"></div><div class="profile-avatar-orbit-track orbit-outer"></div>
+          <div class="profile-avatar-orbit-track orbit-inner"></div><div class="profile-avatar-orbit-track orbit-outer"></div><span class="profile-orbit-mark mark-a">✦</span><span class="profile-orbit-mark mark-b">✧</span><span class="profile-orbit-mark mark-c">＋</span><span class="profile-orbit-mark mark-d">✦</span><span class="profile-orbit-mark mark-e">○</span><span class="profile-orbit-mark mark-f">·</span><span class="profile-orbit-mark mark-g">✧</span><span class="profile-orbit-mark mark-h">＋</span>
           <button class="profile-avatar" id="profile-avatar-button" type="button" onclick="openAvatarPicker()" aria-label="Изменить аватар">👤</button>
           <input id="avatar-file-input" type="file" accept="image/*" hidden>
         </div>
@@ -301,5 +304,25 @@
   <script src="https://cdn.jsdelivr.net/npm/livekit-client@2.25.0/dist/livekit-client.umd.min.js"></script>
   <script src="auth.js"></script>
   <script src="app.js"></script>
+ 
+<div id="partner-profile-overlay" class="partner-profile-overlay" aria-hidden="true">
+  <section class="partner-profile-sheet" role="dialog" aria-modal="true" aria-labelledby="partner-profile-name">
+    <button class="partner-profile-close" type="button" onclick="closePartnerProfile()" aria-label="Закрыть">×</button>
+    <div class="partner-profile-avatar-wrap"><div id="partner-profile-avatar" class="partner-profile-avatar">👤</div></div>
+    <h2 id="partner-profile-name">Пользователь</h2>
+    <div id="partner-profile-presence" class="partner-profile-presence">Статус неизвестен</div>
+    <div class="partner-profile-main-info">
+      <div><span>ID</span><strong id="partner-profile-id">—</strong></div>
+      <div><span>Ранг</span><strong id="partner-profile-rank">—</strong></div>
+    </div>
+    <div class="partner-profile-divider"></div>
+    <div class="partner-profile-meta-title">Информация о профиле</div>
+    <div class="partner-profile-meta">
+      <div><span>Оформление</span><strong id="partner-profile-theme">Не указано</strong></div>
+      <div><span>Обои чата</span><strong id="partner-profile-wallpaper">Не указано</strong></div>
+      <div><span>Дата регистрации</span><strong id="partner-profile-created">Не указана</strong></div>
+    </div>
+  </section>
+</div>
 </body>
 </html>
