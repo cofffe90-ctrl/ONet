@@ -5262,3 +5262,34 @@ body.dark-theme .screen > .header::after {
   content: none !important;
   display: none !important;
 }
+
+
+/* Final override: personal chat cards must never inherit the theme accent
+   on their perimeter, including hover/focus/pressed states. */
+#chat-list-container .chat-item.swipeable,
+#chat-list-container .chat-item.swipeable:hover,
+#chat-list-container .chat-item.swipeable:active,
+#chat-list-container .chat-item.swipeable:focus,
+#chat-list-container .chat-item.swipeable:focus-visible {
+  border: 1px solid var(--border) !important;
+  border-color: var(--border) !important;
+  outline: none !important;
+  box-shadow: none !important;
+  background: var(--app-bg) !important;
+  filter: none !important;
+}
+#chat-list-container .chat-item.swipeable .chat-content,
+#chat-list-container .chat-item.swipeable:hover .chat-content,
+#chat-list-container .chat-item.swipeable:active .chat-content {
+  border: 0 !important;
+  outline: none !important;
+  box-shadow: none !important;
+  background: var(--chat-content-bg) !important;
+}
+#chat-list-container .chat-item.swipeable::before,
+#chat-list-container .chat-item.swipeable::after,
+#chat-list-container .chat-item.swipeable .chat-content::before,
+#chat-list-container .chat-item.swipeable .chat-content::after {
+  content: none !important;
+  display: none !important;
+}
