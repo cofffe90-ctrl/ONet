@@ -5033,3 +5033,39 @@ body.dark-theme .screen > .header::after {
   display: block !important;
   opacity: 1 !important;
 }
+
+
+/* Restore the previously working close orbit geometry from the original profile layout */
+#screen-profile .profile-avatar-orbit,
+.partner-profile-avatar-orbit {
+  width: 244px !important;
+  height: 156px !important;
+  flex: 0 0 156px !important;
+  overflow: visible !important;
+}
+#screen-profile .profile-avatar-orbit-track,
+.partner-profile-orbit-track {
+  display: block !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+}
+#screen-profile .profile-avatar-orbit-track.orbit-inner {
+  width: 148px !important;
+  height: 148px !important;
+  margin: -74px 0 0 -74px !important;
+}
+#screen-profile .profile-avatar-orbit-track.orbit-outer {
+  width: 132px !important;
+  height: 132px !important;
+  margin: -66px 0 0 -66px !important;
+}
+.partner-profile-orbit-track.orbit-inner {
+  width: 144px !important;
+  height: 144px !important;
+  margin: -72px 0 0 -72px !important;
+}
+.partner-profile-orbit-track.orbit-outer {
+  width: 130px !important;
+  height: 130px !important;
+  margin: -65px 0 0 -65px !important;
+}
