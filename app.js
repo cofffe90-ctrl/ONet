@@ -643,6 +643,8 @@ window.openGlobalChat = async function() {
 
   const title = document.getElementById('chat-title-name');
   if (title) title.innerText = 'Общий чат';
+  const profileButton = document.getElementById('chat-partner-profile-btn');
+  if (profileButton) profileButton.hidden = true;
 
   const status = document.getElementById('chat-status');
   if (status) {
@@ -668,6 +670,9 @@ window.openPersonalChat = async function(chatId, partnerName, partnerId) {
   clearInterval(statusInterval);
   const title = document.getElementById('chat-title-name');
   if (title) title.innerText = currentPartnerName;
+  const profileButton = document.getElementById('chat-partner-profile-btn');
+  if (profileButton) profileButton.hidden = false;
+  void updateChatHeaderAvatar(openingPartnerId);
 
   const status = document.getElementById('chat-status');
   if (status) {
@@ -4204,3 +4209,104 @@ function onetLiveBindControls() {
 }
 
 document.addEventListener('DOMContentLoaded', onetLiveBindControls);
+
+
+// ================= ПРОФИЛЬ СОБЕСЕДНИКА =================
+function setPartnerAvatar(element, url) {
+  if (!element) return;
+  element.style.backgroundImage = url ? 'url("' + String(url).replace(/"/g, '%22') + '")' : '';
+  element.classList.toggle('has-photo', Boolean(url));
+  if (url) element.textContent = '';
+  else element.textContent = '👤';
+}
+
+async function updateChatHeaderAvatar(shortId) {
+  const button = document.getElementById('chat-partner-profile-btn');
+  const avatar = document.getElementById('chat-header-avatar');
+  if (!button || !avatar || !shortId) return;
+  try {
+    const { data } = await db.from('profiles').select('avatar_url').eq('short_id', shortId).maybeSingle();
+    if (String(currentPartnerId) !== String(shortId)) return;
+    setPartnerAvatar(avatar, data?.avatar_url || '');
+  } catch (error) {
+    console.warn('Аватар собеседника:', error);
+    setPartnerAvatar(avatar, '');
+  }
+}
+
+function formatPartnerDate(value) {
+  if (!value) return 'Не указана';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return 'Не указана';
+  return date.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' });
+}
+
+function formatPartnerPresence(value) {
+  if (!value) return { text: 'Время последнего посещения неизвестно', online: false };
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return { text: 'Время последнего посещения неизвестно', online: false };
+  const minutes = Math.max(0, Math.floor((Date.now() - date.getTime()) / 60000));
+  if (minutes < 2) return { text: 'В сети', online: true };
+  if (minutes < 60) return { text: 'Был(а) ' + minutes + ' мин. назад', online: false };
+  if (minutes < 1440) return { text: 'Был(а) ' + Math.floor(minutes / 60) + ' ч. назад', online: false };
+  return { text: 'Был(а) ' + formatPartnerDate(value), online: false };
+}
+
+function partnerPreferenceLabel(value, kind) {
+  const maps = {
+    theme: { dark: 'Тёмная', day: 'Цвет дня', winter: 'Зимняя', personal: 'Персональная' },
+    wallpaper: { none: 'Без обоев', stripes: 'Полоски', circles: 'Кружочки', stars: 'Звёздочки' }
+  };
+  return maps[kind]?.[String(value || '').toLowerCase()] || 'Не указано';
+}
+
+window.openPartnerProfile = async function() {
+  if (!currentPartnerId || currentChatId === 'global') return;
+  const overlay = document.getElementById('partner-profile-overlay');
+  if (!overlay) return;
+  overlay.classList.add('show');
+  overlay.setAttribute('aria-hidden', 'false');
+  document.getElementById('partner-profile-name').textContent = currentPartnerName || 'Пользователь';
+  document.getElementById('partner-profile-id').textContent = currentPartnerId;
+  document.getElementById('partner-profile-rank').textContent = '—';
+  document.getElementById('partner-profile-created').textContent = 'Не указана';
+  document.getElementById('partner-profile-theme').textContent = 'Не указано';
+  document.getElementById('partner-profile-wallpaper').textContent = 'Не указано';
+  const presence = document.getElementById('partner-profile-presence');
+  presence.textContent = 'Загрузка статуса…';
+  presence.classList.remove('is-online');
+  setPartnerAvatar(document.getElementById('partner-profile-avatar'), '');
+
+  try {
+    const { data, error } = await db.from('profiles').select('*').eq('short_id', currentPartnerId).maybeSingle();
+    if (error) throw error;
+    if (!data) throw new Error('Профиль не найден или недоступен.');
+    document.getElementById('partner-profile-name').textContent = data.username || currentPartnerName || 'Пользователь';
+    document.getElementById('partner-profile-id').textContent = data.short_id || currentPartnerId;
+    document.getElementById('partner-profile-rank').textContent = data.rank ?? data.level ?? '—';
+    document.getElementById('partner-profile-created').textContent = formatPartnerDate(data.created_at || data.registered_at);
+    document.getElementById('partner-profile-theme').textContent = partnerPreferenceLabel(data.theme || data.app_theme, 'theme');
+    document.getElementById('partner-profile-wallpaper').textContent = partnerPreferenceLabel(data.chat_wallpaper || data.wallpaper, 'wallpaper');
+    setPartnerAvatar(document.getElementById('partner-profile-avatar'), data.avatar_url || '');
+    const state = formatPartnerPresence(data.last_seen);
+    presence.textContent = state.text;
+    presence.classList.toggle('is-online', state.online);
+  } catch (error) {
+    console.error('Открытие профиля собеседника:', error);
+    presence.textContent = 'Не удалось загрузить профиль';
+    showOnetToast('Профиль недоступен', error.message || 'Попробуй ещё раз.');
+  }
+};
+
+window.closePartnerProfile = function() {
+  const overlay = document.getElementById('partner-profile-overlay');
+  overlay?.classList.remove('show');
+  overlay?.setAttribute('aria-hidden', 'true');
+};
+
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('chat-partner-profile-btn')?.addEventListener('click', () => window.openPartnerProfile());
+  document.getElementById('partner-profile-overlay')?.addEventListener('click', event => {
+    if (event.target.id === 'partner-profile-overlay') window.closePartnerProfile();
+  });
+});
