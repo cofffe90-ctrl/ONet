@@ -4303,3 +4303,116 @@ body.dark-theme .chats-main-header::after {
   border-color: rgba(255,255,255,.38);
   box-shadow: 0 0 0 13px rgba(255,255,255,.12), 0 0 0 27px rgba(255,255,255,.075);
 }
+
+
+/* Profile portrait refinement: larger avatar, closer name and live presence pill */
+#screen-profile .profile-content {
+  padding-top: 24px;
+}
+#screen-profile .profile-avatar-orbit {
+  --orbit-size: 194px;
+  margin-bottom: 5px;
+}
+#screen-profile .profile-avatar {
+  width: 146px;
+  height: 146px;
+  min-width: 146px;
+  min-height: 146px;
+  flex: 0 0 146px;
+  border-width: 3px;
+  box-shadow:
+    0 5px 20px color-mix(in srgb, var(--accent) 23%, transparent),
+    0 0 0 5px color-mix(in srgb, var(--accent) 9%, transparent),
+    inset 0 0 0 1px rgba(255,255,255,.24);
+}
+#screen-profile .profile-avatar-orbit-track.orbit-inner {
+  width: 180px;
+  height: 180px;
+  margin: -90px 0 0 -90px;
+}
+#screen-profile .profile-avatar-orbit-track.orbit-outer {
+  width: 164px;
+  height: 164px;
+  margin: -82px 0 0 -82px;
+}
+#screen-profile .profile-avatar-orbit::before,
+#screen-profile .profile-avatar-orbit::after {
+  position: absolute;
+  z-index: 3;
+  pointer-events: none;
+  color: color-mix(in srgb, var(--accent) 78%, #aebcff);
+  text-shadow: 0 0 10px color-mix(in srgb, var(--accent) 42%, transparent);
+}
+#screen-profile .profile-avatar-orbit::before {
+  content: "✦     ·        ✧";
+  top: 16px;
+  left: -9px;
+  width: calc(100% + 18px);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 13px;
+  letter-spacing: 12px;
+  opacity: .9;
+}
+#screen-profile .profile-avatar-orbit::after {
+  content: "＋                 ✧";
+  bottom: 17px;
+  left: -8px;
+  width: calc(100% + 16px);
+  white-space: pre;
+  font-size: 12px;
+  letter-spacing: 7px;
+  opacity: .72;
+}
+#screen-profile #profile-display-name {
+  margin: 0 0 10px;
+  font-size: 1.55rem;
+  line-height: 1.12;
+  letter-spacing: -.04em;
+}
+#screen-profile .profile-presence-card {
+  min-width: 126px;
+  min-height: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  margin: 0 0 12px;
+  padding: 6px 17px;
+  border: 1px solid color-mix(in srgb, #35d991 24%, var(--border));
+  border-radius: 999px;
+  background: color-mix(in srgb, #23c982 12%, var(--app-bg));
+  box-shadow: 0 3px 12px rgba(25,190,120,.08), inset 0 1px 0 rgba(255,255,255,.08);
+}
+#screen-profile .profile-presence-dot {
+  width: 9px;
+  height: 9px;
+  flex: 0 0 9px;
+  border-radius: 50%;
+  background: #35df91;
+  box-shadow: 0 0 0 3px rgba(53,223,145,.13), 0 0 11px rgba(53,223,145,.42);
+  animation: onetPresencePulse 2.4s ease-in-out infinite;
+}
+#screen-profile .profile-presence-label {
+  color: color-mix(in srgb, #35d991 86%, var(--text));
+  font-size: .84rem;
+  font-weight: 680;
+  letter-spacing: .005em;
+}
+#screen-profile .profile-stats {
+  margin-top: 0;
+}
+@keyframes onetPresencePulse {
+  0%, 100% { box-shadow: 0 0 0 3px rgba(53,223,145,.12), 0 0 8px rgba(53,223,145,.28); }
+  50% { box-shadow: 0 0 0 5px rgba(53,223,145,.07), 0 0 14px rgba(53,223,145,.46); }
+}
+@media (max-width: 380px) {
+  #screen-profile .profile-avatar-orbit { --orbit-size: 184px; }
+  #screen-profile .profile-avatar { width: 138px; height: 138px; min-width: 138px; min-height: 138px; flex-basis: 138px; }
+  #screen-profile .profile-avatar-orbit-track.orbit-inner { width: 172px; height: 172px; margin: -86px 0 0 -86px; }
+  #screen-profile .profile-avatar-orbit-track.orbit-outer { width: 156px; height: 156px; margin: -78px 0 0 -78px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #screen-profile .profile-presence-dot { animation: none; }
+}
