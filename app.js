@@ -755,8 +755,6 @@ function onetCalculateStreak(messages) {
   const activeDays = new Set((messages || []).map(message => onetLocalDayKey(message.created_at)).filter(Boolean));
   const today = onetDayKeyOffset(0);
   const yesterday = onetDayKeyOffset(-1);
-  // TEMPORARY VISUAL TEST: show a 2-day flame as soon as there is activity today.
-  if (activeDays.has(today)) return 2;
   let cursor = activeDays.has(today) ? today : (activeDays.has(yesterday) ? yesterday : '');
   if (!cursor) return 0;
   let streak = 0;
