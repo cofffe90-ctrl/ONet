@@ -677,8 +677,6 @@ window.openPersonalChat = async function(chatId, partnerName, partnerId) {
   clearInterval(statusInterval);
   const title = document.getElementById('chat-title-name');
   if (title) title.innerText = currentPartnerName;
-  const headerName = document.querySelector('.chat-header-person strong');
-  if (headerName) headerName.insertAdjacentHTML('afterend', '<span class="onet-chat-streak-slot" aria-live="polite"></span>');
   void onetRefreshChatStreak(openingChatId);
   const profileButton = document.getElementById('chat-partner-profile-btn');
   if (profileButton) profileButton.hidden = false;
@@ -811,7 +809,7 @@ async function onetRefreshChatStreak(chatId) {
     const headerName = document.querySelector('.chat-header-person strong');
     if (headerName) {
       headerName.querySelector('.onet-chat-streak')?.remove();
-      headerName.insertAdjacentHTML('afterend', onetStreakMarkup(count));
+      headerName.insertAdjacentHTML('beforeend', onetStreakMarkup(count));
     }
   }
 }
