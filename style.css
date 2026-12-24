@@ -5745,11 +5745,9 @@ body.dark-theme .screen > .header::after {
   margin-left: 7px !important;
 }
 
-/* A living flame: gentle flicker and a soft breathing glow. */
+/* Real flame flicker: separate tongues stretch, curl and fade independently. */
 .onet-chat-streak {
   isolation: isolate !important;
-  transform-origin: 50% 88% !important;
-  animation: onet-flame-flicker 1.15s ease-in-out infinite alternate !important;
 }
 .onet-chat-streak::before {
   content: "" !important;
@@ -5760,44 +5758,73 @@ body.dark-theme .screen > .header::after {
   bottom: 3% !important;
   height: 48% !important;
   border-radius: 50% !important;
-  background: var(--accent) !important;
-  opacity: .28 !important;
+  background: currentColor !important;
+  opacity: .3 !important;
   filter: blur(7px) !important;
-  animation: onet-flame-glow 1.15s ease-in-out infinite alternate !important;
+  animation: onet-fire-glow 620ms ease-in-out infinite alternate !important;
   pointer-events: none !important;
 }
 .onet-chat-streak svg {
-  transform-origin: 50% 88% !important;
-  animation: onet-flame-shape 850ms ease-in-out infinite alternate !important;
+  overflow: visible !important;
 }
-.onet-chat-streak .onet-chat-streak-count {
-  animation: onet-flame-number 1.15s ease-in-out infinite alternate !important;
+.onet-chat-streak .onet-flame-body {
+  transform-box: fill-box !important;
+  transform-origin: 50% 95% !important;
+  animation: onet-fire-body 480ms ease-in-out infinite alternate !important;
 }
-@keyframes onet-flame-flicker {
-  0% { transform: rotate(-2deg) scale(.97, 1); }
-  35% { transform: rotate(1.4deg) scale(1.025, 1.045); }
-  70% { transform: rotate(-1deg) scale(1.01, .985); }
-  100% { transform: rotate(1.8deg) scale(1.035, 1.025); }
+.onet-chat-streak .onet-flame-core {
+  fill: color-mix(in srgb, currentColor 58%, white) !important;
+  transform-box: fill-box !important;
+  transform-origin: 50% 100% !important;
+  animation: onet-fire-core 360ms ease-in-out infinite alternate !important;
 }
-@keyframes onet-flame-shape {
-  from { transform: scaleX(.97) scaleY(.98); }
-  to { transform: scaleX(1.035) scaleY(1.045); }
+.onet-chat-streak .onet-flame-tongue {
+  fill: color-mix(in srgb, currentColor 35%, white) !important;
+  stroke: none !important;
+  transform-box: fill-box !important;
+  transform-origin: 50% 100% !important;
 }
-@keyframes onet-flame-glow {
-  from { opacity: .18; transform: scale(.88); }
-  to { opacity: .42; transform: scale(1.12); }
+.onet-chat-streak .tongue-one {
+  animation: onet-fire-tongue-one 390ms ease-in-out infinite alternate !important;
 }
-@keyframes onet-flame-number {
-  from { filter: brightness(.96); }
-  to { filter: brightness(1.08); }
+.onet-chat-streak .tongue-two {
+  animation: onet-fire-tongue-two 510ms ease-in-out infinite alternate !important;
+}
+.onet-chat-streak .tongue-three {
+  animation: onet-fire-tongue-three 430ms ease-in-out infinite alternate !important;
+}
+@keyframes onet-fire-body {
+  from { transform: scaleX(.97) scaleY(.97); }
+  to { transform: scaleX(1.035) scaleY(1.025); }
+}
+@keyframes onet-fire-core {
+  from { transform: scale(.88,.9); opacity: .62; }
+  to { transform: scale(1.08,1.12); opacity: .95; }
+}
+@keyframes onet-fire-tongue-one {
+  from { transform: translate(-.35px, .5px) scale(.8,.72) rotate(-8deg); opacity: .45; }
+  to { transform: translate(.3px,-.7px) scale(1.12,1.28) rotate(9deg); opacity: .95; }
+}
+@keyframes onet-fire-tongue-two {
+  from { transform: translate(.3px,.3px) scale(.9,.75) rotate(8deg); opacity: .25; }
+  to { transform: translate(-.3px,-.5px) scale(1.08,1.25) rotate(-11deg); opacity: .8; }
+}
+@keyframes onet-fire-tongue-three {
+  from { transform: translate(.2px,.4px) scale(.78,.8) rotate(10deg); opacity: .3; }
+  to { transform: translate(-.25px,-.6px) scale(1.15,1.2) rotate(-8deg); opacity: .9; }
+}
+@keyframes onet-fire-glow {
+  from { opacity: .16; transform: scale(.82); }
+  to { opacity: .48; transform: scale(1.18); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .onet-chat-streak,
   .onet-chat-streak::before,
-  .onet-chat-streak svg,
-  .onet-chat-streak .onet-chat-streak-count {
+  .onet-chat-streak .onet-flame-body,
+  .onet-chat-streak .onet-flame-core,
+  .onet-chat-streak .onet-flame-tongue {
     animation: none !important;
   }
+}
 }
 /* The streak is inserted inside the header's strong element. */
 .chat-header-person strong .onet-chat-streak svg {
