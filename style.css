@@ -5744,13 +5744,13 @@ body.dark-theme .screen > .header::after {
 .chat-header-person > .onet-chat-streak {
   margin-left: 7px !important;
 }
-/* In the open chat header, use a white flame so it stays visible on the accent strip. */
-.chat-header-person > .onet-chat-streak svg {
+/* The streak is inserted inside the header's strong element. */
+.chat-header-person strong .onet-chat-streak svg {
   fill: #fff !important;
   stroke: #fff !important;
   filter: drop-shadow(0 1px 2px rgba(0,0,0,.18)) !important;
 }
-.chat-header-person > .onet-chat-streak .onet-chat-streak-count {
+.chat-header-person strong .onet-chat-streak .onet-chat-streak-count {
   color: var(--accent) !important;
   text-shadow: none !important;
 }
