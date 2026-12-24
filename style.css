@@ -5685,3 +5685,56 @@ body.dark-theme .screen > .header::after {
   fill: currentColor !important;
   stroke: none !important;
 }
+
+
+/* Consecutive-chat streak: a compact white flame with the day count. */
+.onet-chat-streak {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 2px !important;
+  flex: 0 0 auto !important;
+  margin-left: 7px !important;
+  color: #fff !important;
+  font-size: 11px !important;
+  line-height: 1 !important;
+  font-weight: 750 !important;
+  letter-spacing: -.2px !important;
+  vertical-align: middle !important;
+  white-space: nowrap !important;
+  text-shadow: 0 1px 3px rgba(0,0,0,.18) !important;
+}
+.onet-chat-streak svg {
+  display: block !important;
+  width: 15px !important;
+  height: 17px !important;
+  flex: 0 0 auto !important;
+  fill: #fff !important;
+  stroke: #fff !important;
+  stroke-width: .35 !important;
+  filter: drop-shadow(0 1px 2px rgba(0,0,0,.16)) !important;
+}
+.chat-name .onet-chat-streak {
+  margin-left: 6px !important;
+  font-size: 10px !important;
+}
+.chat-name {
+  display: flex !important;
+  align-items: center !important;
+  min-width: 0 !important;
+  gap: 0 !important;
+}
+.chat-name .onet-chat-streak {
+  align-self: center !important;
+}
+.chat-header-person {
+  min-width: 0 !important;
+}
+.chat-header-person strong {
+  display: inline-flex !important;
+  align-items: center !important;
+  min-width: 0 !important;
+}
+.chat-header-person > .onet-chat-streak {
+  margin-left: 7px !important;
+}
