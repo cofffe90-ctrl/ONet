@@ -1653,6 +1653,8 @@ function golfAnimate() {
     if(Math.hypot(b.x-course.hole[0],b.y-course.hole[1])<13&&Math.hypot(v.x,v.y)<2.1){finishGolfLevel();return;}
   }
   if(!moving&&Math.hypot(v.x,v.y)<=.08){v.x=0;v.y=0;}
+  const timeNode=g.overlay.querySelector('#golf-time');
+  if(timeNode) timeNode.textContent=golfFormatSeconds(Math.max(0,Math.floor((Date.now()-g.levelStartedAt)/1000)));
   drawGolfCourse();
   g.raf=requestAnimationFrame(golfAnimate);
 }
@@ -1662,7 +1664,9 @@ function finishGolfLevel() {
   if(!g||g.completed)return;
   g.completed=true;
   const seconds=Math.max(1,Math.round((Date.now()-g.levelStartedAt)/1000));
-  const points=Math.max(10,Math.round(125-(g.strokes-1)*18-Math.max(0,seconds-25)*.7));
+  const speedBonus=Math.max(0,Math.round((40-seconds)*.8));
+  const accuracyPenalty=Math.max(0,g.strokes-1)*18;
+  const points=Math.max(10,Math.round(100+speedBonus-accuracyPenalty));
   g.total+=points;
   g.levels.push({points,strokes:g.strokes,seconds});
   g.overlay.querySelector('#golf-total-score').textContent=g.total+' очков';
