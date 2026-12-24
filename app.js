@@ -1210,6 +1210,9 @@ const photoExchangeInput = document.getElementById('photo-exchange-input');
 const chatTitleCount = document.getElementById('chat-title-count');
 const ONET_IMAGE_PREFIX = 'ONET_IMAGE:';
 const ONET_PHOTO_EXCHANGE_PREFIX = 'ONET_PHOTO_EXCHANGE:';
+const ONET_GOLF_PREFIX = 'ONET_GOLF:';
+const golfChallengeStates = new Map();
+let activeGolfGame = null;
 const ONET_AUDIO_PREFIX = 'ONET_AUDIO:';
 const ONET_VIDEO_NOTE_PREFIX = 'ONET_VIDEO_NOTE:';
 
@@ -1244,6 +1247,7 @@ async function loadMessages() {
   messagesDiv.innerHTML = '<div class="chat-loading"><span class="chat-loading-spinner"></span><span>Загружаем сообщения…</span></div>';
   lastMessageId = 0;
   photoExchangeStates.clear();
+  golfChallengeStates.clear();
 
   try {
     let query = db.from('messages').select('*').order('created_at', { ascending: true });
@@ -1268,7 +1272,8 @@ async function loadMessages() {
     messageCount = allMessages.filter(message => {
       if (message.username === 'Система') return false;
       const event = parsePhotoExchangeEvent(message.content);
-      return !event || event.type === 'offer';
+      const golfEvent = parseGolfEvent(message.content);
+      return (!event || event.type === 'offer') && (!golfEvent || golfEvent.type === 'offer');
     }).length;
     updateTitle();
 
@@ -1352,6 +1357,339 @@ async function loadVoiceAudio(audioElement, filePath) {
   }
 }
 
+
+
+function parseGolfEvent(content) {
+  if (typeof content !== 'string' || !content.startsWith(ONET_GOLF_PREFIX)) return null;
+  try {
+    const payload = JSON.parse(content.slice(ONET_GOLF_PREFIX.length));
+    return payload && typeof payload === 'object' ? payload : null;
+  } catch (error) {
+    console.warn('Некорректное событие гольфа:', error);
+    return null;
+  }
+}
+
+async function sendGolfEvent(payload) {
+  const { data, error } = await db.from('messages').insert([{
+    username: myProfile.name,
+    content: ONET_GOLF_PREFIX + JSON.stringify(payload),
+    chat_id: String(currentChatId),
+    sender_id: String(myProfile.id)
+  }]).select().single();
+  if (error) throw error;
+  if (data && String(currentChatId) === String(data.chat_id)) addMessageToScreen(data);
+  if (data?.id && Number(data.id) > Number(lastMessageId)) lastMessageId = Number(data.id);
+}
+
+async function startGolfChallenge() {
+  if (!myProfile) return;
+  if (!currentChatId || currentChatId === 'global' || !currentPartnerId) {
+    showOnetToast('Гольф', 'Предложить игру можно только в личном чате.');
+    return;
+  }
+  const gameId = window.crypto?.randomUUID ? window.crypto.randomUUID() : 'golf-' + Date.now() + '-' + Math.random().toString(36).slice(2);
+  try {
+    await sendGolfEvent({
+      type: 'offer',
+      gameId,
+      creatorId: String(myProfile.id),
+      creatorName: String(myProfile.name || 'Пользователь'),
+      partnerId: String(currentPartnerId),
+      partnerName: String(currentPartnerName || currentPartnerId)
+    });
+    attachmentMenu?.classList.remove('show');
+  } catch (error) {
+    console.error('Предложение игры в гольф:', error);
+    showOnetToast('Не удалось предложить игру', error.message || 'Попробуй ещё раз.');
+  }
+}
+
+function golfPlayerLabel(state, id) {
+  return String(id) === String(state.creatorId) ? state.creatorName : state.partnerName;
+}
+
+function renderGolfChallenge(state) {
+  if (!state?.card || !myProfile) return;
+  const me = String(myProfile.id);
+  const other = String(state.creatorId) === me ? String(state.partnerId) : String(state.creatorId);
+  const own = state.results[me];
+  const rival = state.results[other];
+  const ownBox = state.card.querySelector('[data-golf-player="own"]');
+  const rivalBox = state.card.querySelector('[data-golf-player="rival"]');
+  const fill = (box, label, result, isMe) => {
+    if (!box) return;
+    box.replaceChildren();
+    const name = document.createElement('strong');
+    name.textContent = label;
+    const score = document.createElement('span');
+    score.className = 'golf-player-score';
+    score.textContent = result ? result.points + ' очков' : 'Ожидает игру';
+    const detail = document.createElement('small');
+    detail.textContent = result ? result.levels.map((v, i) => 'Ур. ' + (i + 1) + ': ' + v.points).join(' · ') : '3 поля разной сложности';
+    box.append(name, score, detail);
+    if (isMe && !result) {
+      const play = document.createElement('button');
+      play.type = 'button';
+      play.className = 'golf-play-button';
+      play.textContent = 'Играть';
+      play.addEventListener('click', () => openGolfGame(state.gameId));
+      box.appendChild(play);
+    } else if (isMe && result) {
+      const done = document.createElement('span');
+      done.className = 'golf-done-label';
+      done.textContent = 'Вы сыграли';
+      box.appendChild(done);
+    }
+  };
+  fill(ownBox, 'Вы', own, true);
+  fill(rivalBox, golfPlayerLabel(state, other), rival, false);
+  const note = state.card.querySelector('.golf-card-note');
+  const winner = state.card.querySelector('.golf-winner');
+  if (own && rival) {
+    const winnerText = own.points === rival.points ? 'Ничья!' : (own.points > rival.points ? 'Вы победили!' : golfPlayerLabel(state, other) + ' победил(а)!');
+    winner.textContent = winnerText + ' Итог: ' + own.points + ' : ' + rival.points;
+    winner.hidden = false;
+    note.textContent = 'Оба игрока прошли все три поля.';
+  } else {
+    winner.hidden = true;
+    note.textContent = own ? 'Ваш результат сохранён. Ждём, пока сыграет собеседник.' : (rival ? golfPlayerLabel(state, other) + ' уже сыграл(а). Теперь ваша очередь!' : 'Каждый проходит три поля самостоятельно. Победит тот, кто наберёт больше очков.');
+  }
+}
+
+function handleGolfMessage(message, event) {
+  if (!event?.gameId) return;
+  const gameId = String(event.gameId);
+  let state = golfChallengeStates.get(gameId);
+  if (event.type === 'offer') {
+    if (!state) {
+      state = {
+        gameId,
+        creatorId: String(event.creatorId || message.sender_id),
+        creatorName: String(event.creatorName || message.username || 'Пользователь'),
+        partnerId: String(event.partnerId || ''),
+        partnerName: String(event.partnerName || 'Собеседник'),
+        results: {},
+        card: null
+      };
+      golfChallengeStates.set(gameId, state);
+    }
+    if (!state.card) {
+      const intro = document.createElement('div');
+      intro.className = 'message system golf-intro';
+      intro.textContent = state.creatorId === String(myProfile?.id)
+        ? 'Вы предложили сыграть в гольф'
+        : state.creatorName + ' предложил(а) вам сыграть в гольф';
+      messagesDiv.appendChild(intro);
+      const card = document.createElement('section');
+      card.className = 'golf-challenge-card';
+      card.dataset.golfId = gameId;
+      card.innerHTML =
+        '<div class="golf-card-heading"><span class="golf-card-mark">⛳</span><div><strong>Гольф</strong><small>Три поля · три уровня сложности</small></div></div>' +
+        '<p class="golf-card-note">Каждый проходит три поля самостоятельно. Победит тот, кто наберёт больше очков.</p>' +
+        '<div class="golf-score-columns"><div class="golf-player-box" data-golf-player="own"></div><div class="golf-player-box" data-golf-player="rival"></div></div>' +
+        '<div class="golf-winner" hidden></div>';
+      messagesDiv.appendChild(card);
+      state.card = card;
+    }
+    renderGolfChallenge(state);
+  } else if (event.type === 'result') {
+    if (!state) return;
+    const playerId = String(event.playerId || message.sender_id || '');
+    if (playerId && event.result && !state.results[playerId]) {
+      state.results[playerId] = event.result;
+      renderGolfChallenge(state);
+    }
+  }
+}
+
+function golfCourses() {
+  return [
+    { name: 'Лужайка', difficulty: 'Лёгкий', start: [180, 475], hole: [180, 82], walls: [[18,18,324,524]], obstacles: [] },
+    { name: 'Поворот', difficulty: 'Средний', start: [55, 475], hole: [305, 82], walls: [[18,18,324,524]], obstacles: [{x:180,y:300,r:48},{x:180,y:170,r:30}] },
+    { name: 'Узкий проход', difficulty: 'Сложный', start: [180, 490], hole: [180, 70], walls: [[18,18,324,524]], obstacles: [{x:105,y:390,r:42},{x:255,y:275,r:48},{x:105,y:165,r:42},{x:180,y:270,r:16}] }
+  ];
+}
+
+function openGolfGame(gameId) {
+  const state = golfChallengeStates.get(String(gameId));
+  if (!state || !myProfile) return;
+  if (state.results[String(myProfile.id)]) {
+    showOnetToast('Гольф', 'Ты уже прошёл эту игру.');
+    return;
+  }
+  closeGolfGame();
+  const overlay = document.createElement('div');
+  overlay.id = 'onet-golf-overlay';
+  overlay.className = 'onet-golf-overlay';
+  overlay.innerHTML =
+    '<div class="onet-golf-shell">' +
+      '<header class="onet-golf-top"><button type="button" class="onet-golf-close" aria-label="Закрыть">×</button><div><strong>ONet Golf</strong><small id="golf-level-caption">Поле 1 из 3</small></div><span class="golf-total-score" id="golf-total-score">0 очков</span></header>' +
+      '<div class="golf-level-progress"><i></i><i></i><i></i></div>' +
+      '<div class="golf-course-meta"><strong id="golf-course-name">Лужайка</strong><span id="golf-course-difficulty">Лёгкий</span></div>' +
+      '<div class="golf-canvas-wrap"><canvas id="golf-course-canvas" width="360" height="560"></canvas><div class="golf-aim-hint" id="golf-aim-hint">Потяни от мяча назад и отпусти</div></div>' +
+      '<div class="golf-stats"><div><small>Удары</small><strong id="golf-strokes">0</strong></div><div><small>Время</small><strong id="golf-time">0:00</strong></div><div><small>Очки поля</small><strong id="golf-hole-points">—</strong></div></div>' +
+      '<button type="button" class="golf-next-button" id="golf-next-button" hidden>Следующее поле</button>' +
+    '</div>';
+  document.body.appendChild(overlay);
+  activeGolfGame = { gameId: String(gameId), overlay, level: 0, total: 0, levels: [], strokes: 0, startedAt: Date.now(), ball: null, velocity: {x:0,y:0}, dragging: false, pointer: null, raf: 0, completed: false, levelStartedAt: Date.now() };
+  overlay.querySelector('.onet-golf-close').addEventListener('click', closeGolfGame);
+  overlay.querySelector('#golf-next-button').addEventListener('click', advanceGolfLevel);
+  const canvas = overlay.querySelector('canvas');
+  canvas.addEventListener('pointerdown', golfPointerDown);
+  canvas.addEventListener('pointermove', golfPointerMove);
+  canvas.addEventListener('pointerup', golfPointerUp);
+  canvas.addEventListener('pointercancel', golfPointerUp);
+  startGolfLevel();
+}
+
+function closeGolfGame() {
+  if (!activeGolfGame) return;
+  cancelAnimationFrame(activeGolfGame.raf);
+  activeGolfGame.overlay.remove();
+  activeGolfGame = null;
+}
+
+function startGolfLevel() {
+  const g = activeGolfGame;
+  if (!g) return;
+  const course = golfCourses()[g.level];
+  g.course = course;
+  g.ball = {x:course.start[0], y:course.start[1], r:8};
+  g.velocity = {x:0,y:0};
+  g.strokes = 0;
+  g.dragging = false;
+  g.completed = false;
+  g.levelStartedAt = Date.now();
+  g.overlay.querySelector('#golf-level-caption').textContent = 'Поле ' + (g.level + 1) + ' из 3';
+  g.overlay.querySelector('#golf-course-name').textContent = course.name;
+  g.overlay.querySelector('#golf-course-difficulty').textContent = course.difficulty;
+  g.overlay.querySelector('#golf-strokes').textContent = '0';
+  g.overlay.querySelector('#golf-hole-points').textContent = '—';
+  g.overlay.querySelector('#golf-next-button').hidden = true;
+  g.overlay.querySelector('#golf-aim-hint').textContent = 'Потяни от мяча назад и отпусти';
+  g.overlay.querySelectorAll('.golf-level-progress i').forEach((el,i)=>el.classList.toggle('done',i<g.level));
+  drawGolfCourse();
+  golfAnimate();
+}
+
+function golfCanvasPoint(event) {
+  const canvas = activeGolfGame?.overlay.querySelector('canvas');
+  if (!canvas) return {x:0,y:0};
+  const rect = canvas.getBoundingClientRect();
+  return {x:(event.clientX-rect.left)*360/rect.width,y:(event.clientY-rect.top)*560/rect.height};
+}
+function golfPointerDown(event) {
+  const g = activeGolfGame;
+  if (!g || g.completed || Math.hypot(g.velocity.x,g.velocity.y)>.15) return;
+  const p = golfCanvasPoint(event);
+  if (Math.hypot(p.x-g.ball.x,p.y-g.ball.y)>38) return;
+  g.dragging = true;
+  g.pointer = p;
+  event.currentTarget.setPointerCapture?.(event.pointerId);
+  drawGolfCourse();
+}
+function golfPointerMove(event) {
+  const g = activeGolfGame;
+  if (!g?.dragging) return;
+  g.pointer = golfCanvasPoint(event);
+  drawGolfCourse();
+}
+function golfPointerUp(event) {
+  const g = activeGolfGame;
+  if (!g?.dragging) return;
+  g.pointer = golfCanvasPoint(event);
+  const dx = g.ball.x-g.pointer.x, dy = g.ball.y-g.pointer.y;
+  const length = Math.hypot(dx,dy);
+  const power = Math.min(13, length*.105);
+  if (power > .65) {
+    g.velocity = {x:dx/Math.max(1,length)*power,y:dy/Math.max(1,length)*power};
+    g.strokes++;
+    g.overlay.querySelector('#golf-strokes').textContent = String(g.strokes);
+    g.overlay.querySelector('#golf-aim-hint').textContent = 'Мяч в движении…';
+  }
+  g.dragging = false;
+  g.pointer = null;
+  drawGolfCourse();
+}
+function drawGolfCourse() {
+  const g = activeGolfGame;
+  if (!g) return;
+  const canvas = g.overlay.querySelector('canvas');
+  const ctx = canvas.getContext('2d');
+  const course = g.course;
+  ctx.clearRect(0,0,360,560);
+  ctx.fillStyle = '#286d48'; ctx.fillRect(0,0,360,560);
+  ctx.fillStyle = '#398b58'; ctx.fillRect(18,18,324,524);
+  ctx.save();
+  ctx.globalAlpha=.12; ctx.strokeStyle='#d9f3c9'; ctx.lineWidth=1;
+  for(let y=28;y<540;y+=22){ctx.beginPath();ctx.moveTo(20,y);ctx.lineTo(340,y);ctx.stroke();}
+  ctx.restore();
+  ctx.strokeStyle='rgba(255,255,255,.55)';ctx.lineWidth=3;ctx.strokeRect(18,18,324,524);
+  course.obstacles.forEach(o=>{ctx.beginPath();ctx.arc(o.x,o.y,o.r,0,Math.PI*2);ctx.fillStyle='#b8a47a';ctx.fill();ctx.strokeStyle='#e3d4a9';ctx.lineWidth=3;ctx.stroke();});
+  const hole=course.hole;
+  ctx.beginPath();ctx.arc(hole[0],hole[1],15,0,Math.PI*2);ctx.fillStyle='#102c20';ctx.fill();
+  ctx.beginPath();ctx.moveTo(hole[0],hole[1]-2);ctx.lineTo(hole[0],hole[1]-47);ctx.strokeStyle='#f4f4f4';ctx.lineWidth=2;ctx.stroke();
+  ctx.beginPath();ctx.moveTo(hole[0],hole[1]-47);ctx.lineTo(hole[0]+25,hole[1]-39);ctx.lineTo(hole[0],hole[1]-31);ctx.closePath();ctx.fillStyle='#fff';ctx.fill();
+  const b=g.ball;
+  if(g.dragging&&g.pointer){
+    ctx.beginPath();ctx.moveTo(b.x,b.y);ctx.lineTo(g.pointer.x,g.pointer.y);ctx.strokeStyle='rgba(255,255,255,.85)';ctx.lineWidth=3;ctx.setLineDash([6,5]);ctx.stroke();ctx.setLineDash([]);
+    const p=Math.min(1,Math.hypot(b.x-g.pointer.x,b.y-g.pointer.y)/125);
+    ctx.beginPath();ctx.arc(b.x,b.y,13+p*7,0,Math.PI*2);ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.stroke();
+  }
+  ctx.beginPath();ctx.arc(b.x,b.y,b.r,0,Math.PI*2);ctx.fillStyle='#fff';ctx.fill();ctx.strokeStyle='#d9e3dc';ctx.lineWidth=2;ctx.stroke();
+  ctx.beginPath();ctx.arc(b.x-2,b.y-2,2,0,Math.PI*2);ctx.fillStyle='#c9d4ce';ctx.fill();
+}
+function golfAnimate() {
+  const g=activeGolfGame;
+  if(!g||g.completed)return;
+  const b=g.ball, v=g.velocity, course=g.course;
+  let moving=false;
+  if(Math.hypot(v.x,v.y)>.08){
+    moving=true;b.x+=v.x;b.y+=v.y;v.x*=.986;v.y*=.986;
+    if(b.x<27||b.x>333){v.x*=-.78;b.x=Math.max(27,Math.min(333,b.x));}
+    if(b.y<27||b.y>533){v.y*=-.78;b.y=Math.max(27,Math.min(533,b.y));}
+    course.obstacles.forEach(o=>{const dx=b.x-o.x,dy=b.y-o.y,d=Math.hypot(dx,dy),min=b.r+o.r;if(d<min&&d>0){const nx=dx/d,ny=dy/d,dot=v.x*nx+v.y*ny;v.x=(v.x-2*dot*nx)*.78;v.y=(v.y-2*dot*ny)*.78;b.x=o.x+nx*min;b.y=o.y+ny*min;}});
+    if(Math.hypot(b.x-course.hole[0],b.y-course.hole[1])<13&&Math.hypot(v.x,v.y)<2.1){finishGolfLevel();return;}
+  }
+  if(!moving&&Math.hypot(v.x,v.y)<=.08){v.x=0;v.y=0;}
+  drawGolfCourse();
+  g.raf=requestAnimationFrame(golfAnimate);
+}
+function golfFormatSeconds(seconds) { const m=Math.floor(seconds/60),s=seconds%60;return m+':'+String(s).padStart(2,'0');}
+function finishGolfLevel() {
+  const g=activeGolfGame;
+  if(!g||g.completed)return;
+  g.completed=true;
+  const seconds=Math.max(1,Math.round((Date.now()-g.levelStartedAt)/1000));
+  const points=Math.max(10,Math.round(125-(g.strokes-1)*18-Math.max(0,seconds-25)*.7));
+  g.total+=points;
+  g.levels.push({points,strokes:g.strokes,seconds});
+  g.overlay.querySelector('#golf-total-score').textContent=g.total+' очков';
+  g.overlay.querySelector('#golf-hole-points').textContent='+'+points;
+  g.overlay.querySelector('#golf-aim-hint').textContent='Попадание! Отличный удар.';
+  const next=g.overlay.querySelector('#golf-next-button');
+  next.hidden=false;
+  next.textContent=g.level===2?'Завершить игру':'Следующее поле';
+  g.overlay.querySelectorAll('.golf-level-progress i').forEach((el,i)=>el.classList.toggle('done',i<=g.level));
+}
+async function advanceGolfLevel() {
+  const g=activeGolfGame;
+  if(!g||!g.completed)return;
+  if(g.level<2){g.level++;startGolfLevel();return;}
+  const result={points:g.total,levels:g.levels,completedAt:new Date().toISOString()};
+  const gameId=g.gameId;
+  const state=golfChallengeStates.get(gameId);
+  closeGolfGame();
+  try{
+    await sendGolfEvent({type:'result',gameId,playerId:String(myProfile.id),result});
+    if(state){state.results[String(myProfile.id)]=result;renderGolfChallenge(state);}
+    showOnetToast('Игра завершена','Твой результат: '+result.points+' очков.');
+  }catch(error){
+    console.error('Сохранение результата гольфа:',error);
+    showOnetToast('Не удалось сохранить результат',error.message||'Попробуй ещё раз.');
+  }
+}
 
 function parsePhotoExchangeEvent(content) {
   if (typeof content !== 'string' || !content.startsWith(ONET_PHOTO_EXCHANGE_PREFIX)) return null;
@@ -1671,6 +2009,17 @@ async function loadPrivateChatPhoto(imageElement, filePath) {
 function addMessageToScreen(msg, isNew = false) {
   onetEnsureHeartClip();
   if (!messagesDiv || document.querySelector(`[data-msg-id="${msg.id}"]`)) return;
+
+  const golfEvent = parseGolfEvent(msg.content);
+  if (golfEvent) {
+    const marker = document.createElement('span');
+    marker.hidden = true;
+    marker.dataset.msgId = msg.id;
+    messagesDiv.appendChild(marker);
+    handleGolfMessage(msg, golfEvent);
+    messagesDiv.scrollTop = messagesDiv.scrollHeight;
+    return;
+  }
 
   const exchangeEvent = parsePhotoExchangeEvent(msg.content);
   if (exchangeEvent) {
@@ -3117,6 +3466,8 @@ window.onload = () => {
   if (attachPhotoBtn && photoInput) {
     attachPhotoBtn.addEventListener('click', () => photoInput.click());
   }
+
+  document.getElementById('attach-golf-btn')?.addEventListener('click', startGolfChallenge);
 
   const exchangePhotoBtn = document.getElementById('attach-photo-exchange-btn');
   if (exchangePhotoBtn) {
