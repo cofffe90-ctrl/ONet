@@ -677,6 +677,9 @@ window.openPersonalChat = async function(chatId, partnerName, partnerId) {
   clearInterval(statusInterval);
   const title = document.getElementById('chat-title-name');
   if (title) title.innerText = currentPartnerName;
+  const headerName = document.querySelector('.chat-header-person strong');
+  if (headerName) headerName.insertAdjacentHTML('afterend', '<span class="onet-chat-streak-slot" aria-live="polite"></span>');
+  void onetRefreshChatStreak(openingChatId);
   const profileButton = document.getElementById('chat-partner-profile-btn');
   if (profileButton) profileButton.hidden = false;
   const globalTitle = document.getElementById('chat-global-title');
@@ -736,6 +739,83 @@ async function updateChatStatus(partnerId) {
   }
 }
 
+// ================= СЕРИЯ ОБЩЕНИЯ =================
+function onetLocalDayKey(value) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '';
+  return [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-');
+}
+
+function onetDayKeyOffset(offset) {
+  const date = new Date();
+  date.setHours(12, 0, 0, 0);
+  date.setDate(date.getDate() + offset);
+  return onetLocalDayKey(date);
+}
+
+function onetCalculateStreak(messages) {
+  const activeDays = new Set((messages || []).map(message => onetLocalDayKey(message.created_at)).filter(Boolean));
+  const today = onetDayKeyOffset(0);
+  const yesterday = onetDayKeyOffset(-1);
+  let cursor = activeDays.has(today) ? today : (activeDays.has(yesterday) ? yesterday : '');
+  if (!cursor) return 0;
+  let streak = 0;
+  while (activeDays.has(cursor)) {
+    streak++;
+    const date = new Date(cursor + 'T12:00:00');
+    date.setDate(date.getDate() - 1);
+    cursor = onetLocalDayKey(date);
+  }
+  return streak >= 2 ? streak : 0;
+}
+
+function onetStreakMarkup(count) {
+  if (!count || count < 2) return '';
+  return '<span class="onet-chat-streak" title="Серия общения: ' + count + ' дней подряд" aria-label="Серия общения: ' + count + ' дней подряд"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.2 2.8c.7 3.2-.5 4.7-2 6.1-.9-1.3-1.1-2.4-.9-3.5C7.2 7.7 5.2 10.2 5.2 13.4a6.8 6.8 0 0 0 13.6 0c0-3.6-2-7.5-5.6-10.6Z"/><path d="M12.1 12.1c.3 1.4-.3 2.1-1 2.9-.5-.5-.6-1-.5-1.6-1.2 1-1.8 2-1.8 3.1a3.2 3.2 0 0 0 6.4 0c0-1.7-1-3.3-3.1-4.4Z"/></svg><span>' + count + '</span></span>';
+}
+
+async function onetLoadStreaks(chatIds) {
+  const ids = [...new Set((chatIds || []).map(String).filter(Boolean))];
+  const result = new Map();
+  if (!ids.length) return result;
+  try {
+    const cutoff = new Date();
+    cutoff.setDate(cutoff.getDate() - 400);
+    const { data, error } = await db.from('messages').select('chat_id, created_at')
+      .in('chat_id', ids).gte('created_at', cutoff.toISOString())
+      .order('created_at', { ascending: false }).limit(2000);
+    if (error) throw error;
+    const grouped = new Map();
+    (data || []).forEach(message => {
+      const key = String(message.chat_id);
+      if (!grouped.has(key)) grouped.set(key, []);
+      grouped.get(key).push(message);
+    });
+    ids.forEach(id => result.set(id, onetCalculateStreak(grouped.get(id) || [])));
+  } catch (error) {
+    console.warn('Загрузка серий общения:', error.message || error);
+  }
+  return result;
+}
+
+async function onetRefreshChatStreak(chatId) {
+  if (!chatId || chatId === 'global') return;
+  const streaks = await onetLoadStreaks([chatId]);
+  const count = streaks.get(String(chatId)) || 0;
+  const listName = document.querySelector('[data-chat-id="' + CSS.escape(String(chatId)) + '"] .chat-name');
+  if (listName) {
+    listName.querySelector('.onet-chat-streak')?.remove();
+    listName.insertAdjacentHTML('beforeend', onetStreakMarkup(count));
+  }
+  if (String(currentChatId) === String(chatId)) {
+    const headerName = document.querySelector('.chat-header-person strong');
+    if (headerName) {
+      headerName.querySelector('.onet-chat-streak')?.remove();
+      headerName.insertAdjacentHTML('afterend', onetStreakMarkup(count));
+    }
+  }
+}
+
 // ================= СПИСОК ЧАТОВ =================
 async function loadChatList() {
   const container = document.getElementById('chat-list-container');
@@ -761,6 +841,7 @@ async function loadChatList() {
 
     const chats = data || [];
     const activeIds = new Set(chats.map(chat => String(chat.id)));
+    const chatStreaks = await onetLoadStreaks(chats.map(chat => chat.id));
 
     container.querySelectorAll('[data-chat-id]').forEach(el => {
       if (!activeIds.has(String(el.dataset.chatId))) el.remove();
@@ -801,7 +882,11 @@ async function loadChatList() {
       }
 
       const nameEl = chatEl.querySelector('.chat-name');
-      if (nameEl) nameEl.textContent = partnerName;
+      if (nameEl) {
+        nameEl.textContent = partnerName;
+        const streak = chatStreaks.get(String(chat.id)) || 0;
+        if (streak) nameEl.insertAdjacentHTML('beforeend', onetStreakMarkup(streak));
+      }
       const avatarEl = chatEl.querySelector('.chat-avatar');
       if (avatarEl) {
         if (partnerProfile?.avatar_url) avatarEl.innerHTML = '';
@@ -2418,6 +2503,7 @@ async function sendMessage() {
       if (data.id > lastMessageId) lastMessageId = data.id;
 
       sendPushNotification(data);
+      if (currentChatId !== 'global') void onetRefreshChatStreak(currentChatId);
     } else {
       alert('Ошибка отправки: ' + (error ? error.message : 'Неизвестно') +
         (error && error.message.includes('public.messages')
