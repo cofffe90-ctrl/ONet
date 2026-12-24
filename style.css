@@ -5774,7 +5774,7 @@ body.dark-theme .screen > .header::after {
   transform-origin: 50% 95% !important;
 }
 .onet-chat-streak .onet-flame-core {
-  fill: color-mix(in srgb, currentColor 58%, white) !important;
+  fill: var(--accent) !important;
   transform-origin: 50% 100% !important;
   animation: onet-flame-core-pulse 650ms ease-in-out infinite alternate !important;
 }
