@@ -5884,3 +5884,36 @@ body.dark-theme .screen > .header::after {
 .golf-next-button {width:100%;min-height:46px;margin-top:auto;}
 .golf-next-button[hidden] {display:none!important;}
 @media(max-height:760px){.onet-golf-shell{padding-top:calc(7px + env(safe-area-inset-top));padding-bottom:calc(8px + env(safe-area-inset-bottom));}.golf-level-progress{margin:10px 0;}.golf-stats{margin:9px 0;}}
+
+/* ONet Golf — refined game UI */
+.golf-challenge-card {padding:17px 15px 15px;border-radius:23px;background:linear-gradient(145deg,var(--chat-content-bg),color-mix(in srgb,var(--accent) 5%,var(--chat-content-bg)));box-shadow:0 12px 30px rgba(0,0,0,.09);}
+.golf-card-heading {justify-content:flex-start;padding:2px 3px 4px;}
+.golf-card-mark {width:45px;height:45px;display:grid;place-items:center;flex:none;border-radius:15px;background:color-mix(in srgb,var(--accent) 15%,transparent);font-size:25px;}
+.golf-card-heading strong {font-size:16px;letter-spacing:-.25px;}
+.golf-card-heading small {font-size:11px;}
+.golf-card-note {max-width:none;margin:8px 2px 13px;text-align:left;font-size:12px;}
+.golf-score-columns {gap:10px;}
+.golf-player-box {padding:13px 8px 11px;border-radius:17px;background:color-mix(in srgb,var(--accent) 4%,var(--input-field-bg));}
+.golf-play-button {min-width:94px;padding:10px 20px;border-radius:13px;}
+.golf-winner {border:1px solid color-mix(in srgb,var(--accent) 24%,transparent);border-radius:15px;}
+.onet-golf-overlay {background:#0b1710;}
+.onet-golf-shell {gap:0;padding-left:17px;padding-right:17px;background:radial-gradient(ellipse at 50% 32%,#315d40 0%,#1b3426 48%,#102117 100%);}
+.onet-golf-top {min-height:48px;gap:11px;}
+.onet-golf-close {width:40px;height:40px;flex:none;background:rgba(255,255,255,.13);border:1px solid rgba(255,255,255,.1);backdrop-filter:blur(12px);}
+.onet-golf-top strong {font-size:16px;letter-spacing:-.25px;}
+.golf-total-score {padding:8px 11px;border-radius:13px;background:rgba(217,243,165,.12);border:1px solid rgba(217,243,165,.18);white-space:nowrap;}
+.golf-level-progress {gap:7px;margin:15px 0 16px;}
+.golf-level-progress i {height:5px;background:rgba(255,255,255,.17);transition:background .25s,box-shadow .25s;}
+.golf-level-progress i.done {background:#d9f3a5;box-shadow:0 0 10px rgba(217,243,165,.28);}
+.golf-course-meta {margin-bottom:11px;}
+.golf-course-meta strong {font-size:17px;letter-spacing:-.25px;}
+.golf-course-meta span {padding:6px 11px;border:1px solid rgba(217,243,165,.15);background:rgba(217,243,165,.1);font-weight:700;}
+.golf-canvas-wrap {width:min(100%,360px);border:1px solid rgba(255,255,255,.2);border-radius:22px;box-shadow:0 18px 42px rgba(0,0,0,.32),inset 0 1px 0 rgba(255,255,255,.16);}
+.golf-aim-hint {bottom:11px;left:11px;right:11px;padding:10px 12px;border:1px solid rgba(255,255,255,.12);border-radius:13px;background:rgba(5,22,13,.72);backdrop-filter:blur(9px);font-size:11px;}
+.golf-stats {gap:9px;margin:13px auto 12px;width:min(100%,360px);}
+.golf-stats div {padding:11px 5px;border:1px solid rgba(255,255,255,.13);border-radius:15px;background:rgba(255,255,255,.075);box-shadow:inset 0 1px 0 rgba(255,255,255,.05);}
+.golf-stats small {font-size:10px;letter-spacing:.25px;}
+.golf-stats strong {font-size:17px;font-variant-numeric:tabular-nums;}
+.golf-next-button {width:min(100%,360px);align-self:center;min-height:49px;margin:2px auto 0;border-radius:15px;background:linear-gradient(135deg,#d9f3a5,#a9d87c);color:#183322;box-shadow:0 8px 20px rgba(0,0,0,.18);font-size:14px;letter-spacing:.1px;}
+@media(max-height:760px){.onet-golf-shell{padding-top:calc(6px + env(safe-area-inset-top));padding-bottom:calc(8px + env(safe-area-inset-bottom));}.golf-level-progress{margin:9px 0 11px;}.golf-stats{margin:8px auto;}.golf-canvas-wrap{width:min(100%, min(360px, calc((100dvh - 255px) * .642857)));}}
+@media(max-width:380px){.onet-golf-shell{padding-left:12px;padding-right:12px;}.golf-stats{gap:6px;}}
