@@ -771,7 +771,7 @@ function onetCalculateStreak(messages) {
 
 function onetStreakMarkup(count) {
   if (!count || count < 2) return '';
-  return '<span class="onet-chat-streak" title="Серия общения: ' + count + ' дней подряд" aria-label="Серия общения: ' + count + ' дней подряд"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.2 2.8c.7 3.2-.5 4.7-2 6.1-.9-1.3-1.1-2.4-.9-3.5C7.2 7.7 5.2 10.2 5.2 13.4a6.8 6.8 0 0 0 13.6 0c0-3.6-2-7.5-5.6-10.6Z"/><path d="M12.1 12.1c.3 1.4-.3 2.1-1 2.9-.5-.5-.6-1-.5-1.6-1.2 1-1.8 2-1.8 3.1a3.2 3.2 0 0 0 6.4 0c0-1.7-1-3.3-3.1-4.4Z"/></svg><span class="onet-chat-streak-count">' + count + '</span></span>';
+  return '<span class="onet-chat-streak" title="Серия общения: ' + count + ' дней подряд" aria-label="Серия общения: ' + count + ' дней подряд"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="onet-flame-body" d="M13.2 2.8c.7 3.2-.5 4.7-2 6.1-.9-1.3-1.1-2.4-.9-3.5C7.2 7.7 5.2 10.2 5.2 13.4a6.8 6.8 0 0 0 13.6 0c0-3.6-2-7.5-5.6-10.6Z"/><path class="onet-flame-core" d="M12.1 12.1c.3 1.4-.3 2.1-1 2.9-.5-.5-.6-1-.5-1.6-1.2 1-1.8 2-1.8 3.1a3.2 3.2 0 0 0 6.4 0c0-1.7-1-3.3-3.1-4.4Z"/><path class="onet-flame-tongue tongue-one" d="M12.8 4.5c.6 2.2-.8 3-1.2 4.2-.5-1.1-.4-2.2.1-3.2.3-.5.7-.8 1.1-1Z"/><path class="onet-flame-tongue tongue-two" d="M8.2 10.1c.2 1.5-.7 2.1-.8 3.3-.7-.8-.8-1.8-.3-2.6.3-.4.7-.6 1.1-.7Z"/><path class="onet-flame-tongue tongue-three" d="M16.2 9.1c.7 1.4.2 2.3.6 3.4-.9-.5-1.4-1.4-1.2-2.3.1-.5.3-.8.6-1.1Z"/></svg><span class="onet-chat-streak-count">' + count + '</span></span>';
 }
 
 async function onetLoadStreaks(chatIds) {
