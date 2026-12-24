@@ -5687,36 +5687,45 @@ body.dark-theme .screen > .header::after {
 }
 
 
-/* Consecutive-chat streak: a compact white flame with the day count. */
+/* Larger theme-colored chat streak flame with the count centered inside. */
 .onet-chat-streak {
+  position: relative !important;
   display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
-  gap: 2px !important;
-  flex: 0 0 auto !important;
+  flex: 0 0 27px !important;
+  width: 27px !important;
+  height: 30px !important;
   margin-left: 7px !important;
-  color: #fff !important;
-  font-size: 11px !important;
-  line-height: 1 !important;
-  font-weight: 750 !important;
-  letter-spacing: -.2px !important;
   vertical-align: middle !important;
   white-space: nowrap !important;
-  text-shadow: 0 1px 3px rgba(0,0,0,.18) !important;
+  line-height: 1 !important;
 }
 .onet-chat-streak svg {
   display: block !important;
-  width: 15px !important;
-  height: 17px !important;
+  width: 27px !important;
+  height: 30px !important;
   flex: 0 0 auto !important;
-  fill: #fff !important;
-  stroke: #fff !important;
+  fill: var(--accent) !important;
+  stroke: var(--accent) !important;
   stroke-width: .35 !important;
-  filter: drop-shadow(0 1px 2px rgba(0,0,0,.16)) !important;
+  filter: drop-shadow(0 2px 3px color-mix(in srgb, var(--accent) 32%, transparent)) !important;
+}
+.onet-chat-streak .onet-chat-streak-count {
+  position: absolute !important;
+  left: 50% !important;
+  top: 57% !important;
+  transform: translate(-50%, -50%) !important;
+  color: #fff !important;
+  font-size: 10px !important;
+  line-height: 1 !important;
+  font-weight: 850 !important;
+  letter-spacing: -.35px !important;
+  text-shadow: 0 1px 2px rgba(0,0,0,.24) !important;
+  pointer-events: none !important;
 }
 .chat-name .onet-chat-streak {
   margin-left: 6px !important;
-  font-size: 10px !important;
 }
 .chat-name {
   display: flex !important;
@@ -5726,6 +5735,14 @@ body.dark-theme .screen > .header::after {
 }
 .chat-name .onet-chat-streak {
   align-self: center !important;
+}
+.chat-header-person strong {
+  display: inline-flex !important;
+  align-items: center !important;
+  min-width: 0 !important;
+}
+.chat-header-person > .onet-chat-streak {
+  margin-left: 7px !important;
 }
 .chat-header-person {
   min-width: 0 !important;
