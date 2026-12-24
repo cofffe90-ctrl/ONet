@@ -5745,9 +5745,11 @@ body.dark-theme .screen > .header::after {
   margin-left: 7px !important;
 }
 
-/* Single continuous flame silhouette: its contour flickers without an inner duplicate. */
+/* Original soft flame animation restored. */
 .onet-chat-streak {
   isolation: isolate !important;
+  transform-origin: 50% 88% !important;
+  animation: onet-flame-flicker 1.15s ease-in-out infinite alternate !important;
 }
 .onet-chat-streak::before {
   content: "" !important;
@@ -5758,34 +5760,55 @@ body.dark-theme .screen > .header::after {
   bottom: 3% !important;
   height: 48% !important;
   border-radius: 50% !important;
-  background: currentColor !important;
-  opacity: .3 !important;
+  background: var(--accent) !important;
+  opacity: .28 !important;
   filter: blur(7px) !important;
-  animation: onet-fire-glow 520ms ease-in-out infinite alternate !important;
+  animation: onet-flame-glow 1.15s ease-in-out infinite alternate !important;
   pointer-events: none !important;
 }
 .onet-chat-streak svg {
-  overflow: visible !important;
+  transform-origin: 50% 88% !important;
+  animation: onet-flame-shape 850ms ease-in-out infinite alternate !important;
 }
 .onet-chat-streak .onet-flame-body {
-  transform-box: fill-box !important;
-  transform-origin: 50% 96% !important;
-  animation: onet-fire-contour 420ms ease-in-out infinite alternate !important;
+  transform-origin: 50% 95% !important;
 }
-@keyframes onet-fire-contour {
-  0% { transform: translate(-.15px,.1px) scale(.96,.94) skewX(-2deg); }
-  24% { transform: translate(.15px,-.2px) scale(1.02,1.08) skewX(2deg); }
-  51% { transform: translate(-.2px,-.1px) scale(1.04,.98) skewX(-1deg); }
-  76% { transform: translate(.1px,-.35px) scale(.98,1.1) skewX(2.5deg); }
-  100% { transform: translate(-.1px,0) scale(1.03,1.02) skewX(-2deg); }
+.onet-chat-streak .onet-flame-core {
+  fill: color-mix(in srgb, currentColor 58%, white) !important;
+  transform-origin: 50% 100% !important;
+  animation: onet-flame-core-pulse 650ms ease-in-out infinite alternate !important;
 }
-@keyframes onet-fire-glow {
-  from { opacity: .14; transform: scale(.8); }
-  to { opacity: .46; transform: scale(1.2); }
+.onet-chat-streak .onet-chat-streak-count {
+  animation: onet-flame-number 1.15s ease-in-out infinite alternate !important;
+}
+@keyframes onet-flame-flicker {
+  0% { transform: rotate(-2deg) scale(.97, 1); }
+  35% { transform: rotate(1.4deg) scale(1.025, 1.045); }
+  70% { transform: rotate(-1deg) scale(1.01, .985); }
+  100% { transform: rotate(1.8deg) scale(1.035, 1.025); }
+}
+@keyframes onet-flame-shape {
+  from { transform: scaleX(.97) scaleY(.98); }
+  to { transform: scaleX(1.035) scaleY(1.045); }
+}
+@keyframes onet-flame-core-pulse {
+  from { transform: scale(.88,.9); opacity: .72; }
+  to { transform: scale(1.08,1.12); opacity: 1; }
+}
+@keyframes onet-flame-glow {
+  from { opacity: .18; transform: scale(.88); }
+  to { opacity: .42; transform: scale(1.12); }
+}
+@keyframes onet-flame-number {
+  from { filter: brightness(.96); }
+  to { filter: brightness(1.08); }
 }
 @media (prefers-reduced-motion: reduce) {
+  .onet-chat-streak,
   .onet-chat-streak::before,
-  .onet-chat-streak .onet-flame-body {
+  .onet-chat-streak svg,
+  .onet-chat-streak .onet-flame-core,
+  .onet-chat-streak .onet-chat-streak-count {
     animation: none !important;
   }
 }
