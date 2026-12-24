@@ -5744,6 +5744,61 @@ body.dark-theme .screen > .header::after {
 .chat-header-person > .onet-chat-streak {
   margin-left: 7px !important;
 }
+
+/* A living flame: gentle flicker and a soft breathing glow. */
+.onet-chat-streak {
+  isolation: isolate !important;
+  transform-origin: 50% 88% !important;
+  animation: onet-flame-flicker 1.15s ease-in-out infinite alternate !important;
+}
+.onet-chat-streak::before {
+  content: "" !important;
+  position: absolute !important;
+  z-index: -1 !important;
+  left: 18% !important;
+  right: 18% !important;
+  bottom: 3% !important;
+  height: 48% !important;
+  border-radius: 50% !important;
+  background: var(--accent) !important;
+  opacity: .28 !important;
+  filter: blur(7px) !important;
+  animation: onet-flame-glow 1.15s ease-in-out infinite alternate !important;
+  pointer-events: none !important;
+}
+.onet-chat-streak svg {
+  transform-origin: 50% 88% !important;
+  animation: onet-flame-shape 850ms ease-in-out infinite alternate !important;
+}
+.onet-chat-streak .onet-chat-streak-count {
+  animation: onet-flame-number 1.15s ease-in-out infinite alternate !important;
+}
+@keyframes onet-flame-flicker {
+  0% { transform: rotate(-2deg) scale(.97, 1); }
+  35% { transform: rotate(1.4deg) scale(1.025, 1.045); }
+  70% { transform: rotate(-1deg) scale(1.01, .985); }
+  100% { transform: rotate(1.8deg) scale(1.035, 1.025); }
+}
+@keyframes onet-flame-shape {
+  from { transform: scaleX(.97) scaleY(.98); }
+  to { transform: scaleX(1.035) scaleY(1.045); }
+}
+@keyframes onet-flame-glow {
+  from { opacity: .18; transform: scale(.88); }
+  to { opacity: .42; transform: scale(1.12); }
+}
+@keyframes onet-flame-number {
+  from { filter: brightness(.96); }
+  to { filter: brightness(1.08); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .onet-chat-streak,
+  .onet-chat-streak::before,
+  .onet-chat-streak svg,
+  .onet-chat-streak .onet-chat-streak-count {
+    animation: none !important;
+  }
+}
 /* The streak is inserted inside the header's strong element. */
 .chat-header-person strong .onet-chat-streak svg {
   fill: #fff !important;
