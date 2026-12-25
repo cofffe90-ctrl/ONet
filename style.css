@@ -5986,3 +5986,11 @@ body.dark-theme .screen > .header::after {
 .race-track-wrap{width:min(100%,360px);max-height:58dvh}
 #race-canvas{width:100%;height:auto;max-height:58dvh;object-fit:contain}
 @media(max-height:760px){.race-wheel{width:118px;height:118px}.race-pedal{height:82px;width:62px}.race-controls{min-height:125px}}
+
+/* Reliable close control and racing damage states */
+.onet-race-top{position:relative;z-index:5}
+.onet-race-close{position:relative;z-index:20;flex:0 0 42px;min-width:42px;min-height:42px;display:grid;place-items:center;pointer-events:auto;touch-action:manipulation;cursor:pointer}
+.onet-race-shell{pointer-events:auto}
+.race-wheel{touch-action:none;cursor:grab}
+.race-pedal{touch-action:none;user-select:none;-webkit-user-select:none}
+.race-pedal small{font-size:8px}
