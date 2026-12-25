@@ -1,4 +1,4 @@
-const CACHE_NAME = 'onet-shell-v143';
+const CACHE_NAME = 'onet-shell-v144';
 const APP_SHELL = ['/', '/index.html', '/style.css', '/app.js', '/auth.js', '/manifest.json', '/icons/apple-touch-icon.png'];
 
 self.addEventListener('install', event => {
@@ -20,22 +20,33 @@ self.addEventListener('activate', event => {
 });
 
 self.addEventListener('fetch', event => {
-  if (
-    event.request.method !== 'GET' ||
-    new URL(event.request.url).origin !== self.location.origin
-  ) return;
+  if (event.request.method !== 'GET') return;
 
-  event.respondWith(
-    fetch(event.request)
-      .then(response => {
-        if (response && response.ok) {
-          const copy = response.clone();
-          caches.open(CACHE_NAME).then(cache => cache.put(event.request, copy));
-        }
-        return response;
-      })
-      .catch(() => caches.match(event.request))
-  );
+  const requestUrl = new URL(event.request.url);
+  const isAppAsset = requestUrl.origin === self.location.origin;
+  // Supabase's browser SDK is loaded from jsDelivr. Keep its successful response
+  // locally so the already-authenticated PWA can boot without a connection.
+  const isSupabaseSdk = requestUrl.origin === 'https://cdn.jsdelivr.net' &&
+    requestUrl.pathname.startsWith('/npm/@supabase/supabase-js@');
+
+  if (!isAppAsset && !isSupabaseSdk) return;
+
+  event.respondWith((async () => {
+    const cache = await caches.open(CACHE_NAME);
+    const cached = await cache.match(event.request);
+    if (cached && (!isAppAsset || !self.navigator?.onLine)) return cached;
+
+    try {
+      const response = await fetch(event.request);
+      if (response && (response.ok || response.type === 'opaque')) {
+        await cache.put(event.request, response.clone());
+      }
+      return response;
+    } catch (error) {
+      if (cached) return cached;
+      throw error;
+    }
+  })());
 });
 
 self.addEventListener('push', event => {
