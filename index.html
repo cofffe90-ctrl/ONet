@@ -69,11 +69,9 @@
       <div id="input-area">
         <button id="attach-btn" type="button" aria-label="Добавить вложение"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
         <div id="attachment-menu" class="attachment-menu">
-          <button id="attach-photo-btn" type="button">Фото</button>
-          <button id="attach-photo-exchange-btn" type="button">Обмен фото</button>
-          <button id="attach-golf-btn" type="button">⛳ Гольф</button>
-          <button id="attach-race-btn" type="button">🏎️ Гонки</button>
-          <button id="attach-beat-btn" type="button">👣 Музыкальные пятки</button>
+          <button id="attach-photo-btn" type="button"><span class="attachment-menu-icon">▧</span>Фото</button>
+          <button id="attach-photo-exchange-btn" type="button"><span class="attachment-menu-icon">⇄</span>Обмен фото</button>
+          <button id="attach-solo-games-btn" type="button"><span class="attachment-menu-icon">🎮</span>Одиночные игры<span class="attachment-menu-chevron">›</span></button>
         </div>
         <input type="file" id="photo-input" accept="image/*" hidden>
         <input type="file" id="photo-exchange-input" accept="image/*" hidden>
@@ -345,6 +343,17 @@
       <div><span>Оформление</span><strong id="partner-profile-theme">Не указано</strong></div>
       <div><span>Обои чата</span><strong id="partner-profile-wallpaper">Не указано</strong></div>
       <div><span>Дата регистрации</span><strong id="partner-profile-created">Не указана</strong></div>
+    </div>
+  </section>
+</div>
+<div id="solo-games-modal" class="solo-games-overlay" aria-hidden="true">
+  <section class="solo-games-dialog" role="dialog" aria-modal="true" aria-labelledby="solo-games-title">
+    <button id="solo-games-close" class="solo-games-close" type="button" aria-label="Закрыть">×</button>
+    <div class="solo-games-heading"><span>🎮</span><div><h2 id="solo-games-title">Одиночные игры</h2><p>Выбери, во что хочешь сыграть</p></div></div>
+    <div class="solo-games-list">
+      <button type="button" class="solo-game-option" data-solo-game="golf"><span class="solo-game-icon golf">⛳</span><span><strong>Гольф</strong><small>Точность и стратегия</small></span><b>›</b></button>
+      <button type="button" class="solo-game-option" data-solo-game="race"><span class="solo-game-icon race">🏎️</span><span><strong>Гонки</strong><small>Скорость и повороты</small></span><b>›</b></button>
+      <button type="button" class="solo-game-option" data-solo-game="beat"><span class="solo-game-icon beat">👣</span><span><strong>Музыкальные пятки</strong><small>Попадай в ритм музыки</small></span><b>›</b></button>
     </div>
   </section>
 </div>
