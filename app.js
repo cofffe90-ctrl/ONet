@@ -5383,25 +5383,19 @@ function raceAnimate(){
     const nearest=raceNearestTrack(g.track,g.worldX,g.worldY);
     if(nearest.distance<82&&g.speed>8){let delta=nearest.trackDistance-g.lastTrackDistance;if(delta < -g.track.length/2)delta+=g.track.length;else if(delta > g.track.length/2)delta-=g.track.length;if(delta>0&&delta<Math.max(90,Math.abs(g.speed)*dt*3))g.lapDistance+=delta;g.lastTrackDistance=nearest.trackDistance;}else if(nearest.distance<120){g.lastTrackDistance=nearest.trackDistance;}
     if(nearest.distance>83&&Math.abs(g.speed)>45&&now>g.collisionCooldown){
-      g.crashes++;g.speed=0;g.collisionCooldown=now+1250;g.crashUntil=now+850;
-      g.points=Math.max(0,g.points-80);
+      g.crashes++;g.speed=0;g.collisionCooldown=now+900;g.crashUntil=now+420;
+      g.points=Math.max(0,g.points-35);
       const p=nearest.point;
-      const sideX=g.worldX-p.x,sideY=g.worldY-p.y,len=Math.hypot(sideX,sideY)||1;
-      g.worldX=p.x+sideX/len*78;g.worldY=p.y+sideY/len*78;
-      g.overlay.querySelector('#race-hint').textContent='Удар об ограждение! Машина восстанавливается…';
-      for(let i=0;i<13;i++)raceSpawnParticle(g.smoke,g.worldX+(Math.random()-.5)*34,g.worldY+(Math.random()-.5)*38,(Math.random()-.5)*24,-12-Math.random()*26,1.5+Math.random()*.8,10+Math.random()*13);
-      for(let i=0;i<18;i++)raceSpawnParticle(g.sparks,g.worldX+(Math.random()-.5)*42,g.worldY+(Math.random()-.5)*48,Math.random()*170-85,Math.random()*-150-25,.38+Math.random()*.25,2+Math.random()*3);
-      if(g.crashes>=5){
-        g.exploded=true;g.speed=0;g.overlay.querySelector('#race-hint').textContent='Машина взорвалась! Игра окончена.';
-        for(let i=0;i<30;i++)raceSpawnParticle(g.smoke,g.worldX+(Math.random()-.5)*65,g.worldY+(Math.random()-.5)*75,Math.random()*50-25,-Math.random()*65,2.4,10+Math.random()*14);
-        g.raf=requestAnimationFrame(()=>finishRaceGame(true));return;
-      }
+      // Respawn exactly on the road centre, facing along the track.
+      g.worldX=p.x;g.worldY=p.y;g.heading=Math.atan2(p.tx,-p.ty);
+      g.lastTrackDistance=nearest.trackDistance;
+      g.overlay.querySelector('#race-hint').textContent='Искры! Машина вернулась на дорогу — продолжай гонку.';
+      // A curb impact creates sparks only: no smoke, fire, explosion or lost attempts.
+      for(let i=0;i<22;i++)raceSpawnParticle(g.sparks,g.worldX+(Math.random()-.5)*34,g.worldY+(Math.random()-.5)*38,Math.random()*220-110,Math.random()*-190-20,.32+Math.random()*.28,2+Math.random()*3);
     }
   }
   for(const p of [...g.smoke,...g.sparks]){p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt;}
   g.smoke=g.smoke.filter(p=>p.life>0);g.sparks=g.sparks.filter(p=>p.life>0);
-  if(g.crashes>=1&&!g.exploded&&Math.random()<.12)raceSpawnParticle(g.smoke,g.worldX- Math.sin(g.heading)*45,g.worldY+Math.cos(g.heading)*45,(Math.random()-.5)*10,-10-Math.random()*12,1.5,8+Math.random()*6);
-  if(g.crashes>=1&&!g.exploded&&Math.random()<.06)raceSpawnParticle(g.sparks,g.worldX+(Math.random()-.5)*28,g.worldY+(Math.random()-.5)*35,Math.random()*35-17,-Math.random()*35,.32,3);
   const speed=Math.round(Math.abs(g.speed)/2);
   g.overlay.querySelector('#race-speed').textContent=(g.speed<0?'−':'')+speed;
   g.overlay.querySelector('#race-drift').textContent=Math.round(g.drift)+' м';
