@@ -5973,3 +5973,16 @@ body.dark-theme .screen > .header::after {
 .race-finish-button{width:min(100%,360px);min-height:46px;align-self:center;border:0;border-radius:14px;background:linear-gradient(135deg,#a5f2bf,#65c98f);color:#123c2a;font-weight:850}.race-finish-button[hidden]{display:none!important}
 @media(max-height:760px){.onet-race-shell{gap:7px;padding-top:calc(5px + env(safe-area-inset-top));padding-bottom:calc(6px + env(safe-area-inset-bottom))}.race-controls{min-height:104px}.race-wheel{width:96px;height:96px}.race-pedal{height:76px;width:57px}.race-track-wrap{width:min(100%,min(360px,calc((100dvh - 285px)*.642857)))}}
 @media(max-width:370px){.onet-race-shell{padding-left:10px;padding-right:10px}.race-pedal{width:54px}.race-wheel{width:92px;height:92px}}
+
+/* More ergonomic arcade racing controls */
+.race-wheel{width:142px;height:142px;border-width:12px;box-shadow:0 10px 24px #0008,inset 0 0 0 4px #71818a;touch-action:none}
+.race-wheel-inner{inset:7px;border-width:6px}
+.race-wheel-inner i{width:10px}
+.race-wheel-inner b{width:34px;height:34px}
+.race-wheel-area>small{font-size:9px;letter-spacing:1px}
+.race-pedal{width:68px;height:96px;border-radius:20px}
+.race-pedal span{font-size:38px}
+.race-controls{min-height:150px;gap:18px}
+.race-track-wrap{width:min(100%,360px);max-height:58dvh}
+#race-canvas{width:100%;height:auto;max-height:58dvh;object-fit:contain}
+@media(max-height:760px){.race-wheel{width:118px;height:118px}.race-pedal{height:82px;width:62px}.race-controls{min-height:125px}}
