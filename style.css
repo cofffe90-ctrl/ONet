@@ -6007,3 +6007,12 @@ body.dark-theme .screen > .header::after {
 .beat-audio-host{position:absolute;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none;left:-10px;bottom:-10px}.beat-audio-host iframe{width:1px;height:1px;border:0}
 .beat-start-button{width:min(100%,360px);min-height:42px;align-self:center;border:0;border-radius:13px;background:linear-gradient(135deg,#ffc0df,#ff6eae);color:#32142a;font-weight:950;letter-spacing:1px}.beat-start-button:disabled{opacity:.55}.beat-instruction{margin:0 auto;color:#c4c6df;text-align:center;font-size:10px;line-height:1.35;max-width:350px}
 @media(max-height:730px){.onet-beat-shell{gap:5px}.beat-board{max-height:calc(100dvh - 180px)}.beat-instruction{font-size:9px}}
+
+/* Cleaner touch steering controls for the top-down racer */
+.race-steer-area{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:132px}
+.race-steer-area>small{font-size:9px;letter-spacing:1px;color:#c2d0d7;font-weight:800}
+.race-steer-buttons{display:flex;gap:8px}
+.race-steer-button{width:62px;height:76px;border:1px solid #ffffff35;border-radius:17px;background:linear-gradient(155deg,#526b7a,#263a48);color:#fff;font-size:32px;font-weight:800;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;box-shadow:0 7px 17px #0005;touch-action:none;user-select:none}
+.race-steer-button small{font-size:8px;letter-spacing:.7px;color:#dce7ec}
+.race-steer-button:active{transform:scale(.94);background:linear-gradient(155deg,#7594a5,#344e5f)}
+@media(max-height:760px){.race-steer-button{height:66px;width:57px}.race-steer-area{min-width:122px}}
