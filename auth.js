@@ -3,16 +3,13 @@
   const URL = 'https://bshjphnzwyjywvbxiubl.supabase.co';
   const KEY = 'sb_publishable_NV7kwRXuF6oS92O1ITqRzA_N3CjpROu';
 
-  // Один общий Supabase-клиент для входа и самого приложения.
-  // Два клиента с одним storageKey могли конфликтовать при сохранении сессии.
-  const client = window.onetSupabaseClient || window.supabase.createClient(URL, KEY, {
+  const client = window.supabase.createClient(URL, KEY, {
     auth: {
       persistSession: true,
       autoRefreshToken: true,
       detectSessionInUrl: false
     }
   });
-  window.onetSupabaseClient = client;
 
   const $ = id => document.getElementById(id);
   const form = $('auth-form');
