@@ -1211,6 +1211,9 @@ const chatTitleCount = document.getElementById('chat-title-count');
 const ONET_IMAGE_PREFIX = 'ONET_IMAGE:';
 const ONET_PHOTO_EXCHANGE_PREFIX = 'ONET_PHOTO_EXCHANGE:';
 const ONET_GOLF_PREFIX = 'ONET_GOLF:';
+const ONET_BEAT_PREFIX = 'ONET_BEAT:';
+const beatChallengeStates = new Map();
+let activeBeatGame = null;
 const ONET_RACE_PREFIX = 'ONET_RACE:';
 const raceChallengeStates = new Map();
 let activeRaceGame = null;
@@ -1252,6 +1255,7 @@ async function loadMessages() {
   photoExchangeStates.clear();
   golfChallengeStates.clear();
   raceChallengeStates.clear();
+  beatChallengeStates.clear();
 
   try {
     let query = db.from('messages').select('*').order('created_at', { ascending: true });
@@ -2111,6 +2115,12 @@ async function loadPrivateChatPhoto(imageElement, filePath) {
 function addMessageToScreen(msg, isNew = false) {
   onetEnsureHeartClip();
   if (!messagesDiv || document.querySelector(`[data-msg-id="${msg.id}"]`)) return;
+
+  const beatEvent = parseBeatEvent(msg.content);
+  if (beatEvent) {
+    const marker = document.createElement('span'); marker.hidden = true; marker.dataset.msgId = msg.id; messagesDiv.appendChild(marker);
+    handleBeatMessage(msg, beatEvent); messagesDiv.scrollTop = messagesDiv.scrollHeight; return;
+  }
 
   const raceEvent = parseRaceEvent(msg.content);
   if (raceEvent) {
@@ -3575,6 +3585,7 @@ window.onload = () => {
     attachPhotoBtn.addEventListener('click', () => photoInput.click());
   }
 
+  document.getElementById('attach-beat-btn')?.addEventListener('click', startBeatChallenge);
   document.getElementById('attach-golf-btn')?.addEventListener('click', startGolfChallenge);
 
   const exchangePhotoBtn = document.getElementById('attach-photo-exchange-btn');
@@ -4937,7 +4948,145 @@ function handleRaceMessage(message,event){
     }renderRaceChallenge(state);
   }else if(event.type==='result'&&state){const id=String(event.playerId||message.sender_id||'');if(id&&event.result&&!state.results[id]){state.results[id]=event.result;renderRaceChallenge(state);}}
 }
-function raceRandom(seed){let s=seed>>>0;return()=>{s=(s+0x6D2B79F5)|0;let t=s;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296;};}
+
+const ONET_YANDEX_TRACK = 'https://music.yandex.ru/iframe/#track/63573671/17645808';
+function parseBeatEvent(content){
+  if(typeof content!=='string'||!content.startsWith(ONET_BEAT_PREFIX))return null;
+  try{const p=JSON.parse(content.slice(ONET_BEAT_PREFIX.length));return p&&typeof p==='object'?p:null;}catch(e){return null;}
+}
+async function sendBeatEvent(payload){
+  const {data,error}=await db.from('messages').insert([{username:myProfile.name,content:ONET_BEAT_PREFIX+JSON.stringify(payload),chat_id:String(currentChatId),sender_id:String(myProfile.id)}]).select().single();
+  if(error)throw error;
+  if(data&&String(currentChatId)===String(data.chat_id))addMessageToScreen(data);
+  if(data?.id&&Number(data.id)>Number(lastMessageId))lastMessageId=Number(data.id);
+}
+async function startBeatChallenge(){
+  if(!myProfile)return;
+  if(!currentChatId||currentChatId==='global'||!currentPartnerId){showOnetToast('Beat Rush','Предложить игру можно только в личном чате.');return;}
+  const gameId=window.crypto?.randomUUID?window.crypto.randomUUID():'beat-'+Date.now()+'-'+Math.random().toString(36).slice(2);
+  try{
+    await sendBeatEvent({type:'offer',gameId,creatorId:String(myProfile.id),creatorName:String(myProfile.name||'Пользователь'),partnerId:String(currentPartnerId),partnerName:String(currentPartnerName||currentPartnerId),chartSeed:Math.floor(Math.random()*2147483000)+1,trackId:'63573671'});
+    attachmentMenu?.classList.remove('show');
+  }catch(e){console.error('Beat Rush offer:',e);showOnetToast('Не удалось предложить игру',e.message||'Попробуй ещё раз.');}
+}
+function beatPlayerLabel(state,id){return String(id)===String(state.creatorId)?state.creatorName:state.partnerName;}
+function renderBeatChallenge(state){
+  if(!state?.card||!myProfile)return;
+  const me=String(myProfile.id),other=state.creatorId===me?state.partnerId:state.creatorId,own=state.results[me],rival=state.results[other];
+  const fill=(box,label,result,isMe)=>{
+    if(!box)return;box.replaceChildren();
+    const name=document.createElement('strong');name.textContent=label;
+    const score=document.createElement('span');score.className='golf-player-score';score.textContent=result?Number(result.points).toLocaleString('ru-RU')+' очков':'Ожидает прохождение';
+    const detail=document.createElement('small');detail.textContent=result?'Точность: '+result.accuracy+'% · Серия: '+result.bestStreak:'Один и тот же музыкальный отрывок';
+    box.append(name,score,detail);
+    if(isMe&&!result){const play=document.createElement('button');play.type='button';play.className='golf-play-button';play.textContent='Играть';play.addEventListener('click',()=>openBeatGame(state.gameId));box.appendChild(play);}
+    else if(isMe&&result){const done=document.createElement('span');done.className='golf-done-label';done.textContent='Вы прошли';box.appendChild(done);}
+  };
+  fill(state.card.querySelector('[data-beat-player="own"]'),'Вы',own,true);
+  fill(state.card.querySelector('[data-beat-player="rival"]'),beatPlayerLabel(state,other),rival,false);
+  const note=state.card.querySelector('.golf-card-note'),winner=state.card.querySelector('.golf-winner');
+  if(own&&rival){winner.textContent=(own.points===rival.points?'Ничья!':own.points>rival.points?'Вы победили!':beatPlayerLabel(state,other)+' победил(а)!')+' Итог: '+own.points+' : '+rival.points;winner.hidden=false;note.textContent='Оба игрока завершили музыкальный раунд.';}
+  else{winner.hidden=true;note.textContent=own?'Ваш результат сохранён. Ждём, пока собеседник закончит.':rival?beatPlayerLabel(state,other)+' уже сыграл(а). Теперь ваша очередь!':'Каждый проходит один и тот же музыкальный раунд отдельно. Наберите больше очков!';}
+}
+function handleBeatMessage(message,event){
+  if(!event?.gameId)return;const id=String(event.gameId);let state=beatChallengeStates.get(id);
+  if(event.type==='offer'){
+    if(!state){state={gameId:id,creatorId:String(event.creatorId||message.sender_id),creatorName:String(event.creatorName||message.username||'Пользователь'),partnerId:String(event.partnerId||''),partnerName:String(event.partnerName||'Собеседник'),chartSeed:Number(event.chartSeed)||golfHashSeed(id),results:{},card:null};beatChallengeStates.set(id,state);}
+    if(!state.card){
+      const intro=document.createElement('div');intro.className='message system golf-intro';intro.textContent=state.creatorId===String(myProfile?.id)?'Вы предложили сыграть в Beat Rush':state.creatorName+' предложил(а) сыграть в Beat Rush';messagesDiv.appendChild(intro);
+      const card=document.createElement('section');card.className='golf-challenge-card beat-challenge-card';card.dataset.beatId=id;
+      card.innerHTML='<div class="golf-card-heading"><span class="golf-card-mark">🎵</span><div><strong>Одиночная игра</strong><small>Beat Rush · Not The One</small></div></div><p class="golf-card-note">Лови ритм и нажимай нужную сторону. Каждый играет отдельно, результаты сравнятся после двух попыток.</p><div class="golf-score-columns"><div class="golf-player-box" data-beat-player="own"></div><div class="golf-player-box" data-beat-player="rival"></div></div><div class="golf-winner" hidden></div>';
+      messagesDiv.appendChild(card);state.card=card;
+    }
+    renderBeatChallenge(state);
+  }else if(event.type==='result'&&state){const player=String(event.playerId||message.sender_id||'');if(player&&event.result&&!state.results[player]){state.results[player]=event.result;renderBeatChallenge(state);}}
+}
+function beatRandom(seed){let s=seed>>>0;return()=>{s=(s+0x6D2B79F5)|0;let t=s;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296;};}
+function beatChart(seed){
+  const rnd=beatRandom(seed||1),notes=[],beat=.418;
+  // A fixed 20-second chart based on the track's ~143.5 BPM pulse.
+  for(let i=0;i<46;i++){
+    const time=1.65+i*beat;
+    if(i%4===3&&rnd()<.35)continue;
+    notes.push({time,lane:rnd()<.5?0:1,id:i});
+    if(i%8===5&&rnd()<.45)notes.push({time:time+beat/2,lane:rnd()<.5?0:1,id:i+100});
+  }
+  return notes.sort((x,y)=>x.time-y.time);
+}
+function openBeatGame(gameId){
+  const state=beatChallengeStates.get(String(gameId));if(!state||!myProfile)return;
+  if(state.results[String(myProfile.id)]){showOnetToast('Beat Rush','Ты уже прошёл этот раунд.');return;}
+  closeBeatGame();
+  const overlay=document.createElement('div');overlay.id='onet-beat-overlay';overlay.className='onet-beat-overlay';
+  overlay.innerHTML='<div class="onet-beat-shell"><header class="onet-beat-top"><button type="button" class="onet-beat-close" aria-label="Закрыть">×</button><div><strong>🎵 Beat Rush</strong><small>DJ NAI CENA · Not The One</small></div><span class="beat-score-pill" id="beat-score">0</span></header><div class="beat-song-panel"><iframe title="Not The One — DJ NAI CENA" src="'+ONET_YANDEX_TRACK+'" allow="autoplay; encrypted-media; fullscreen" loading="eager"></iframe><small>Нажми Play в плеере, затем «Начать раунд» в такт музыке.</small></div><div class="beat-meta"><span>ТОЧНОСТЬ <b id="beat-accuracy">—</b></span><span>СЕРИЯ <b id="beat-streak">0</b></span><span>ОСТАЛОСЬ <b id="beat-left">46</b></span></div><div class="beat-board"><canvas id="beat-canvas" width="360" height="570"></canvas><div class="beat-feedback" id="beat-feedback">ГОТОВ?</div></div><div class="beat-pad-row"><button type="button" class="beat-pad beat-left" id="beat-left-pad">◀<small>ЛЕВО</small></button><button type="button" class="beat-pad beat-right" id="beat-right-pad">▶<small>ПРАВО</small></button></div><button type="button" class="beat-start-button" id="beat-start">Начать раунд</button><p class="beat-instruction">Нажимай, когда стрелка коснётся линии внизу. Чем точнее попадание — тем больше очков.</p></div>';
+  document.body.appendChild(overlay);
+  const g=activeBeatGame={gameId:String(gameId),overlay,canvas:overlay.querySelector('#beat-canvas'),ctx:overlay.querySelector('#beat-canvas').getContext('2d'),notes:beatChart(state.chartSeed),started:false,finished:false,startAt:0,raf:0,index:0,points:0,hits:0,misses:0,streak:0,bestStreak:0,judgements:{perfect:0,great:0,good:0},audioStarted:false};
+  const close=()=>closeBeatGame();overlay.querySelector('.onet-beat-close').addEventListener('click',close);
+  const start=overlay.querySelector('#beat-start');start.addEventListener('click',()=>{
+    if(g.started||g.finished)return;
+    g.started=true;g.startAt=performance.now()+1400;start.disabled=true;start.textContent='ИГРА ИДЁТ';
+    overlay.querySelector('#beat-feedback').textContent='ПОЕХАЛИ!';
+    beatAnimate();
+  });
+  const hit=lane=>beatHit(lane);
+  ['pointerdown','click'].forEach(ev=>{
+    overlay.querySelector('#beat-left-pad').addEventListener(ev,e=>{if(ev==='pointerdown'){e.preventDefault();hit(0);}});
+    overlay.querySelector('#beat-right-pad').addEventListener(ev,e=>{if(ev==='pointerdown'){e.preventDefault();hit(1);}});
+  });
+  beatDraw(g,0);
+}
+function closeBeatGame(){const g=activeBeatGame;if(!g)return;g.finished=true;if(g.raf)cancelAnimationFrame(g.raf);g.overlay.remove();activeBeatGame=null;}
+function beatHit(lane){
+  const g=activeBeatGame;if(!g||!g.started||g.finished)return;
+  const elapsed=(performance.now()-g.startAt)/1000;
+  let target=-1,best=Infinity;
+  for(let i=g.index;i<g.notes.length;i++){const n=g.notes[i];if(n.time>elapsed+.22)break;if(n.lane!==lane)continue;const d=Math.abs(n.time-elapsed);if(d<best){best=d;target=i;}}
+  const feedback=g.overlay.querySelector('#beat-feedback');
+  if(target<0||best>.19){g.points=Math.max(0,g.points-15);g.streak=0;feedback.textContent='MISS';feedback.dataset.grade='miss';}
+  else{
+    const n=g.notes[target];g.notes[target].done=true;g.hits++;g.streak++;g.bestStreak=Math.max(g.bestStreak,g.streak);
+    let grade,score;if(best<=.065){grade='PERFECT';score=100;g.judgements.perfect++;}else if(best<=.12){grade='GREAT';score=70;g.judgements.great++;}else{grade='GOOD';score=40;g.judgements.good++;}
+    g.points+=score+Math.min(50,g.streak*2);feedback.textContent=grade;feedback.dataset.grade=grade.toLowerCase();
+  }
+  g.overlay.querySelector('#beat-score').textContent=g.points.toLocaleString('ru-RU');
+  g.overlay.querySelector('#beat-streak').textContent=g.streak;
+  const judged=g.hits+g.misses;g.overlay.querySelector('#beat-accuracy').textContent=judged?Math.round(g.hits/judged*100)+'%':'—';
+}
+function beatDraw(g,elapsed){
+  const ctx=g.ctx,w=360,h=570;ctx.clearRect(0,0,w,h);
+  const grad=ctx.createLinearGradient(0,0,0,h);grad.addColorStop(0,'#11152b');grad.addColorStop(1,'#211334');ctx.fillStyle=grad;ctx.fillRect(0,0,w,h);
+  const laneX=[110,250];ctx.fillStyle='#ffffff08';ctx.fillRect(34,0,120,h);ctx.fillRect(206,0,120,h);
+  ctx.strokeStyle='#ffffff20';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(180,0);ctx.lineTo(180,h);ctx.stroke();
+  for(let lane=0;lane<2;lane++){ctx.strokeStyle=lane?'#4edcff':'#ff55b8';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(laneX[lane],0);ctx.lineTo(laneX[lane],h);ctx.stroke();}
+  const hitY=485;ctx.fillStyle='#ffffff16';ctx.fillRect(38,hitY-3,284,6);
+  for(const n of g.notes){if(n.done)continue;const y=hitY-(n.time-elapsed)*255;if(y<-35||y>h+35)continue;const x=laneX[n.lane];ctx.save();ctx.translate(x,y);ctx.shadowBlur=18;ctx.shadowColor=n.lane?'#4edcff':'#ff55b8';ctx.fillStyle=n.lane?'#4edcff':'#ff55b8';ctx.beginPath();ctx.moveTo(0,-18);ctx.lineTo(19,0);ctx.lineTo(7,0);ctx.lineTo(7,18);ctx.lineTo(-7,18);ctx.lineTo(-7,0);ctx.lineTo(-19,0);ctx.closePath();ctx.fill();ctx.restore();}
+  for(let i=0;i<2;i++){ctx.beginPath();ctx.arc(laneX[i],hitY,27,0,Math.PI*2);ctx.strokeStyle=i?'#4edcff':'#ff55b8';ctx.lineWidth=4;ctx.stroke();}
+}
+function beatAnimate(){
+  const g=activeBeatGame;if(!g||g.finished||!g.started)return;
+  const elapsed=Math.max(0,(performance.now()-g.startAt)/1000);
+  while(g.index<g.notes.length&&g.notes[g.index].time<elapsed-.2){const n=g.notes[g.index];if(!n.done){n.done=true;g.misses++;g.streak=0;g.points=Math.max(0,g.points-25);g.overlay.querySelector('#beat-feedback').textContent='MISS';}g.index++;}
+  const left=g.notes.filter(n=>!n.done).length;g.overlay.querySelector('#beat-left').textContent=left;
+  g.overlay.querySelector('#beat-score').textContent=g.points.toLocaleString('ru-RU');
+  beatDraw(g,elapsed);
+  if(elapsed>g.notes[g.notes.length-1].time+1.5){finishBeatGame();return;}
+  g.raf=requestAnimationFrame(beatAnimate);
+}
+async function finishBeatGame(){
+  const g=activeBeatGame;if(!g||g.finished)return;g.finished=true;if(g.raf)cancelAnimationFrame(g.raf);
+  const accuracy=g.hits+g.misses?Math.round(g.hits/(g.hits+g.misses)*100):0;
+  const result={points:g.points,accuracy,bestStreak:g.bestStreak,hits:g.hits,misses:g.misses,perfect:g.judgements.perfect,great:g.judgements.great,good:g.judgements.good};
+  g.overlay.querySelector('#beat-feedback').textContent='РАУНД ЗАВЕРШЁН';
+  g.overlay.querySelector('#beat-start').hidden=true;
+  const button=document.createElement('button');button.className='beat-start-button';button.textContent='Сохранить результат';g.overlay.querySelector('.onet-beat-shell').appendChild(button);
+  button.addEventListener('click',async()=>{
+    button.disabled=true;button.textContent='Сохраняем…';
+    try{await sendBeatEvent({type:'result',gameId:g.gameId,playerId:String(myProfile.id),result});const state=beatChallengeStates.get(g.gameId);if(state){state.results[String(myProfile.id)]=result;renderBeatChallenge(state);}showOnetToast('Beat Rush','Результат сохранён!');closeBeatGame();}
+    catch(e){button.disabled=false;button.textContent='Повторить сохранение';showOnetToast('Ошибка сохранения',e.message||'Попробуй ещё раз.');}
+  });
+}
+
+function raceRandom(seed)function raceRandom(seed){let s=seed>>>0;return()=>{s=(s+0x6D2B79F5)|0;let t=s;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296;};}
 function raceTrack(seed){
   const rnd=raceRandom(seed||1),controls=[],count=13;
   for(let i=0;i<count;i++){
