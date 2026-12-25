@@ -5057,10 +5057,10 @@ function beatHit(lane){
   let target=-1,best=Infinity;
   for(let i=0;i<g.notes.length;i++){const n=g.notes[i];if(n.done||n.time>elapsed+.20)continue;if(n.lane!==lane)continue;const d=Math.abs(n.time-elapsed);if(d<best){best=d;target=i;}}
   const feedback=g.overlay.querySelector('#beat-feedback');
-  if(target<0||best>.16){g.misses++;g.points=Math.max(0,g.points-15);g.streak=0;g.footFlash[lane]={until:elapsed+.95,good:false};g.footMood[lane]='cry';feedback.textContent='MISS';feedback.dataset.grade='miss';}
+  if(target<0||best>.16){g.misses++;g.points=Math.max(0,g.points-15);g.streak=0;g.footFlash[lane]={until:Infinity,good:false};g.footMood[lane]='cry';feedback.textContent='MISS';feedback.dataset.grade='miss';}
   else{
-    g.notes[target].done=true;g.hits++;g.streak++;g.bestStreak=Math.max(g.bestStreak,g.streak);g.footFlash[lane]={until:elapsed+.95,good:true};
-    let grade,score;if(best<=.045){grade='PERFECT';score=120;g.judgements.perfect++;g.footMood[lane]='happy';}else if(best<=.085){grade='GREAT';score=85;g.judgements.great++;g.footMood[lane]='🥹';}else{grade='GOOD';score=50;g.judgements.good++;g.footMood[lane]='sad';}
+    g.notes[target].done=true;g.hits++;g.streak++;g.bestStreak=Math.max(g.bestStreak,g.streak);g.footFlash[lane]={until:Infinity,good:true};
+    let grade,score;if(best<=.045){grade='PERFECT';score=120;g.judgements.perfect++;g.footMood[lane]='happy';}else if(best<=.085){grade='GREAT';score=85;g.judgements.great++;g.footMood[lane]='happy';}else{grade='GOOD';score=50;g.judgements.good++;g.footMood[lane]='sad';}
     g.points+=score+Math.min(50,g.streak*2);feedback.textContent=grade;feedback.dataset.grade=grade.toLowerCase();
   }
   g.overlay.querySelector('#beat-score').textContent=g.points.toLocaleString('ru-RU');
@@ -5093,16 +5093,16 @@ function beatDraw(g,elapsed){
     ctx.strokeStyle=n.lane?'#075b8d':'#9d245b';ctx.lineWidth=5;ctx.lineCap='round';ctx.lineJoin='round';ctx.beginPath();ctx.moveTo(-9,-7);ctx.lineTo(0,3);ctx.lineTo(9,-7);ctx.stroke();ctx.restore();
   }
   // Two large, clearly visible foot-shaped touch pads.
-  drawBeatFoot(ctx,90,555,'#ff70b8','#ffb4d7','ЛЕВАЯ',g,0,elapsed);
-  drawBeatFoot(ctx,270,555,'#38caff','#a7efff','ПРАВАЯ',g,1,elapsed);
+  drawBeatFoot(ctx,90,555,'#a98be8','#d8c8ff','ЛЕВАЯ',g,0,elapsed);
+  drawBeatFoot(ctx,270,555,'#a98be8','#d8c8ff','ПРАВАЯ',g,1,elapsed);
 }
 function roundRect(ctx,x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r);}
 function drawBeatFoot(ctx,x,y,main,light,label,g,lane,elapsed){
   ctx.save();ctx.translate(x,y);
   const flash=g.footFlash[lane],active=flash&&flash.until>elapsed,good=active&&flash.good,bad=active&&!flash.good;
-  const color=good?'#36e879':bad?'#ff3e56':main,deep=good?'#079a49':bad?'#bf1835':(lane?'#0879bd':'#c92d78');
+  const color=good?'#36e879':bad?'#ff3e56':main,deep=good?'#079a49':bad?'#bf1835':'#7252b6';
   const sole=ctx.createLinearGradient(-42,-55,45,78);
-  sole.addColorStop(0,'#fff');sole.addColorStop(.16,good?'#e1ffed':bad?'#ffe5e8':light);sole.addColorStop(.55,color);sole.addColorStop(1,deep);
+  sole.addColorStop(0,'#fff');sole.addColorStop(.16,good?'#e1ffed':bad?'#ffe5e8':'#e9ddff');sole.addColorStop(.55,color);sole.addColorStop(1,deep);
   ctx.save();ctx.shadowColor=color;ctx.shadowBlur=active?38:17;ctx.fillStyle=sole;ctx.strokeStyle='#ffffff9c';ctx.lineWidth=2;
   const toes=[[-30,-53,13,18],[-13,-62,12,19],[4,-65,11,18],[20,-59,10,16],[33,-48,9,14]];
   toes.forEach(([tx,ty,rx,ry])=>{ctx.beginPath();ctx.ellipse(tx,ty,rx,ry,-.08,0,Math.PI*2);ctx.fill();ctx.stroke();});
@@ -5133,7 +5133,7 @@ function drawBeatFoot(ctx,x,y,main,light,label,g,lane,elapsed){
 function beatAnimate(){
   const g=activeBeatGame;if(!g||g.finished||!g.started)return;
   const elapsed=g.audio.currentTime;
-  while(g.index<g.notes.length&&g.notes[g.index].time<elapsed-.16){const n=g.notes[g.index];if(!n.done){n.done=true;g.misses++;g.streak=0;g.points=Math.max(0,g.points-25);g.footFlash[n.lane]={until:elapsed+.95,good:false};g.footMood[n.lane]='😔';g.overlay.querySelector('#beat-feedback').textContent='MISS';g.overlay.querySelector('#beat-feedback').dataset.grade='miss';}g.index++;}
+  while(g.index<g.notes.length&&g.notes[g.index].time<elapsed-.16){const n=g.notes[g.index];if(!n.done){n.done=true;g.misses++;g.streak=0;g.points=Math.max(0,g.points-25);g.footFlash[n.lane]={until:elapsed+.95,good:false};g.footMood[n.lane]='cry';g.overlay.querySelector('#beat-feedback').textContent='MISS';g.overlay.querySelector('#beat-feedback').dataset.grade='miss';}g.index++;}
   const left=g.notes.filter(n=>!n.done).length;g.overlay.querySelector('#beat-left').textContent=left;
   g.overlay.querySelector('#beat-score').textContent=g.points.toLocaleString('ru-RU');
   beatDraw(g,elapsed);
@@ -5163,7 +5163,7 @@ function raceTrack(seed){
   const rnd=raceRandom(seed||1),controls=[],count=13;
   for(let i=0;i<count;i++){
     const angle=-Math.PI/2+i/count*Math.PI*2;
-    const rx=650+(rnd()-.5)*250,ry=850+(rnd()-.5)*260;
+    const rx=(650+(rnd()-.5)*250)*2.25,ry=(850+(rnd()-.5)*260)*2.25;
     controls.push({x:1150+Math.cos(angle)*rx,y:1150+Math.sin(angle)*ry});
   }
   const points=[];
@@ -5194,7 +5194,7 @@ function openRaceGame(gameId){
   if(state.results[String(myProfile.id)]){showOnetToast('Гонки','Ты уже проехал эту трассу.');return;}
   closeRaceGame();
   const overlay=document.createElement('div');overlay.id='onet-race-overlay';overlay.className='onet-race-overlay';
-  overlay.innerHTML='<div class="onet-race-shell"><header class="onet-race-top"><button type="button" class="onet-race-close" aria-label="Закрыть">×</button><div><strong>🏎️ Гонки</strong><small>Свободное вождение · вид сверху</small></div><span class="race-score-pill" id="race-score">0 очков</span></header><div class="race-progress"><div id="race-progress-fill"></div></div><div class="race-track-wrap"><canvas id="race-canvas" width="360" height="560"></canvas><div class="race-hud"><span>СКОРОСТЬ<b id="race-speed">0</b></span><span>ДРИФТ<b id="race-drift">0 м</b></span><span>ВРЕМЯ<b id="race-time">0:00</b></span></div></div><div class="race-controls"><div class="race-pedals"><button id="race-gas" class="race-pedal race-gas" type="button"><span>↑</span><small>ГАЗ</small></button><button id="race-brake" class="race-pedal race-brake" type="button"><span>↓</span><small>ТОРМОЗ / НАЗАД</small></button></div><div class="race-steer-area"><div class="race-steer-buttons"><button id="race-steer-left" class="race-steer-button" type="button" aria-label="Повернуть влево">↶<small>ВЛЕВО</small></button><button id="race-steer-right" class="race-steer-button" type="button" aria-label="Повернуть вправо">↷<small>ВПРАВО</small></button></div><small>РУЛЬ</small></div></div><div class="race-hint" id="race-hint">Газ — вперёд. Тормоз — замедление, после остановки движение назад. Руль задаёт направление машины.</div><button type="button" class="race-finish-button" id="race-finish-button" hidden>Сохранить результат</button></div>';
+  overlay.innerHTML='<div class="onet-race-shell"><header class="onet-race-top"><button type="button" class="onet-race-close" aria-label="Закрыть">×</button><div><strong>🏎️ Гонки</strong><small>Свободное вождение · вид сверху</small></div><span class="race-score-pill" id="race-score">0 очков</span></header><div class="race-progress"><div id="race-progress-fill"></div></div><div class="race-track-wrap"><canvas id="race-canvas" width="360" height="560"></canvas><div class="race-hud"><span>СКОРОСТЬ<b id="race-speed">0</b></span><span>ДРИФТ<b id="race-drift">0 м</b></span><span>ВРЕМЯ<b id="race-time">0:00</b></span></div></div><div class="race-controls"><div class="race-pedals"><button id="race-gas" class="race-pedal race-gas" type="button"><span>↑</span><small>ГАЗ</small></button><button id="race-brake" class="race-pedal race-brake" type="button"><span>↓</span><small>ТОРМОЗ / НАЗАД</small></button></div><div class="race-wheel-area"><div id="race-wheel" class="race-wheel" role="slider" aria-label="Руль" aria-valuemin="-100" aria-valuemax="100" aria-valuenow="0" tabindex="0"><div class="race-wheel-inner"><i></i><i></i><i></i><b></b></div></div><small>РУЛЬ</small></div></div><div class="race-hint" id="race-hint">Газ — вперёд. Тормоз — замедление, после остановки движение назад. Руль задаёт направление машины.</div><button type="button" class="race-finish-button" id="race-finish-button" hidden>Сохранить результат</button></div>';
   document.body.appendChild(overlay);
   const startPoint=racePointAt(state.track||raceTrack(Number(state.trackSeed)||1),0);
   const track=state.track||raceTrack(Number(state.trackSeed)||1);
@@ -5213,12 +5213,15 @@ function openRaceGame(gameId){
     ['pointerup','pointercancel','lostpointercapture'].forEach(ev=>button.addEventListener(ev,()=>g[key]=false));
   };
   hold(overlay.querySelector('#race-gas'),'accelerating');hold(overlay.querySelector('#race-brake'),'braking');
-  const steerHold=(button,value)=>{
-    button.addEventListener('pointerdown',e=>{e.preventDefault();button.setPointerCapture?.(e.pointerId);g.steeringTarget=value;});
-    ['pointerup','pointercancel','lostpointercapture'].forEach(ev=>button.addEventListener(ev,()=>{if(g.steeringTarget===value)g.steeringTarget=0;}));
-  };
-  steerHold(overlay.querySelector('#race-steer-left'),-1);
-  steerHold(overlay.querySelector('#race-steer-right'),1);
+  const wheel=overlay.querySelector('#race-wheel');
+  let wheelCenter=0;
+  const setWheel=value=>{g.steeringTarget=Math.max(-1,Math.min(1,value));wheel.style.transform='rotate('+(g.steeringTarget*145)+'deg)';wheel.setAttribute('aria-valuenow',String(Math.round(g.steeringTarget*100)));};
+  wheel.addEventListener('pointerdown',e=>{e.preventDefault();wheel.setPointerCapture?.(e.pointerId);const r=wheel.getBoundingClientRect();wheelCenter=Math.atan2(e.clientY-(r.top+r.height/2),e.clientX-(r.left+r.width/2));});
+  wheel.addEventListener('pointermove',e=>{if(!wheel.hasPointerCapture?.(e.pointerId))return;const r=wheel.getBoundingClientRect();const angle=Math.atan2(e.clientY-(r.top+r.height/2),e.clientX-(r.left+r.width/2));let delta=angle-wheelCenter;while(delta>Math.PI)delta-=Math.PI*2;while(delta< -Math.PI)delta+=Math.PI*2;setWheel(delta/1.05);});
+  const releaseWheel=()=>setWheel(0);
+  ['pointerup','pointercancel','lostpointercapture'].forEach(ev=>wheel.addEventListener(ev,releaseWheel));
+  wheel.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'){e.preventDefault();setWheel(-1);}else if(e.key==='ArrowRight'){e.preventDefault();setWheel(1);}else if(e.key==='Home'){e.preventDefault();setWheel(0);}});
+  wheel.addEventListener('keyup',e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight')setWheel(0);});
   raceAnimate();
 }
 function closeRaceGame(){
@@ -5284,8 +5287,9 @@ function drawRace(){
     if(list===g.smoke){ctx.fillStyle=p.color||'#777';ctx.beginPath();ctx.arc(p.x,p.y,p.size*(1+(1-p.life/p.maxLife)*1.5),0,Math.PI*2);ctx.fill();}
     else{ctx.strokeStyle='#ffc85a';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(p.x-p.vx*2,p.y-p.vy*2);ctx.stroke();}
   }ctx.globalAlpha=1;
-  // Car body, rotated independently from the camera
+  // Car body blinks during impact recovery.
   ctx.save();ctx.translate(g.worldX,g.worldY);ctx.rotate(g.heading);
+  if(g.crashUntil>Date.now()&&Math.floor(Date.now()/85)%2===0)ctx.globalAlpha=.18;
   if(g.exploded){
     ctx.fillStyle='#292321';ctx.beginPath();ctx.ellipse(0,0,40,65,0,0,Math.PI*2);ctx.fill();
     ctx.fillStyle='#ff8a24';ctx.beginPath();ctx.arc(-5,-4,30,0,Math.PI*2);ctx.fill();
@@ -5326,10 +5330,10 @@ function raceAnimate(){
     if(g.accelerating)g.speed=Math.min(430,g.speed+245*dt);
     else if(!g.braking)g.speed*=Math.max(0,1-dt*.42);
     if(g.braking){if(g.speed>0)g.speed=Math.max(-145,g.speed-390*dt);else g.speed=Math.max(-145,g.speed-115*dt);}
-    g.steer+=(g.steeringTarget-g.steer)*Math.min(1,dt*7);
+    g.steer+=(g.steeringTarget-g.steer)*Math.min(1,dt*18);
     const direction=g.speed>=0?1:-1;
     if(Math.abs(g.speed)>2){
-      const turnRate=1.12*g.steer*(.18+Math.min(1,Math.abs(g.speed)/300))*direction;
+      const turnRate=2.35*g.steer*(.28+Math.min(1,Math.abs(g.speed)/260))*direction;
       g.heading+=turnRate*dt;
       const vx=Math.sin(g.heading)*g.speed,vy=-Math.cos(g.heading)*g.speed;
       g.worldX+=vx*dt;g.worldY+=vy*dt;g.travel+=Math.abs(g.speed)*dt;
@@ -5337,15 +5341,15 @@ function raceAnimate(){
       g.points+=Math.max(0,g.speed)*dt*.045;
     }
     const nearest=raceNearestTrack(g.track,g.worldX,g.worldY);
-    if(nearest.distance>83&&g.speed>45&&now>g.collisionCooldown){
+    if(nearest.distance>83&&Math.abs(g.speed)>45&&now>g.collisionCooldown){
       g.crashes++;g.speed=0;g.collisionCooldown=now+1250;g.crashUntil=now+850;
       g.points=Math.max(0,g.points-80);
       const p=nearest.point;
       const sideX=g.worldX-p.x,sideY=g.worldY-p.y,len=Math.hypot(sideX,sideY)||1;
       g.worldX=p.x+sideX/len*78;g.worldY=p.y+sideY/len*78;
       g.overlay.querySelector('#race-hint').textContent='Удар об ограждение! Машина восстанавливается…';
-      if(g.crashes>=2)for(let i=0;i<5;i++)raceSpawnParticle(g.smoke,g.worldX,g.worldY,Math.random()*18-9,-15-Math.random()*12,1.8,12+Math.random()*7);
-      if(g.crashes>=4)for(let i=0;i<7;i++)raceSpawnParticle(g.sparks,g.worldX+(Math.random()-.5)*35,g.worldY+(Math.random()-.5)*35,Math.random()*50-25,Math.random()*-55,0.45,3);
+      for(let i=0;i<13;i++)raceSpawnParticle(g.smoke,g.worldX+(Math.random()-.5)*34,g.worldY+(Math.random()-.5)*38,(Math.random()-.5)*24,-12-Math.random()*26,1.5+Math.random()*.8,10+Math.random()*13);
+      for(let i=0;i<18;i++)raceSpawnParticle(g.sparks,g.worldX+(Math.random()-.5)*42,g.worldY+(Math.random()-.5)*48,Math.random()*170-85,Math.random()*-150-25,.38+Math.random()*.25,2+Math.random()*3);
       if(g.crashes>=5){
         g.exploded=true;g.speed=0;g.overlay.querySelector('#race-hint').textContent='Машина взорвалась! Игра окончена.';
         for(let i=0;i<30;i++)raceSpawnParticle(g.smoke,g.worldX+(Math.random()-.5)*65,g.worldY+(Math.random()-.5)*75,Math.random()*50-25,-Math.random()*65,2.4,10+Math.random()*14);
@@ -5355,15 +5359,17 @@ function raceAnimate(){
   }
   for(const p of [...g.smoke,...g.sparks]){p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt;}
   g.smoke=g.smoke.filter(p=>p.life>0);g.sparks=g.sparks.filter(p=>p.life>0);
-  if(g.crashes>=2&&!g.exploded&&Math.random()<.12)raceSpawnParticle(g.smoke,g.worldX- Math.sin(g.heading)*45,g.worldY+Math.cos(g.heading)*45,(Math.random()-.5)*10,-10-Math.random()*12,1.5,8+Math.random()*6);
-  if(g.crashes>=4&&!g.exploded&&Math.random()<.06)raceSpawnParticle(g.sparks,g.worldX+(Math.random()-.5)*28,g.worldY+(Math.random()-.5)*35,Math.random()*35-17,-Math.random()*35,.32,3);
+  if(g.crashes>=1&&!g.exploded&&Math.random()<.12)raceSpawnParticle(g.smoke,g.worldX- Math.sin(g.heading)*45,g.worldY+Math.cos(g.heading)*45,(Math.random()-.5)*10,-10-Math.random()*12,1.5,8+Math.random()*6);
+  if(g.crashes>=1&&!g.exploded&&Math.random()<.06)raceSpawnParticle(g.sparks,g.worldX+(Math.random()-.5)*28,g.worldY+(Math.random()-.5)*35,Math.random()*35-17,-Math.random()*35,.32,3);
   const speed=Math.round(Math.abs(g.speed)/2);
   g.overlay.querySelector('#race-speed').textContent=(g.speed<0?'−':'')+speed;
   g.overlay.querySelector('#race-drift').textContent=Math.round(g.drift)+' м';
   g.overlay.querySelector('#race-time').textContent=golfFormatSeconds(Math.floor((now-g.startedAt)/1000));
   g.overlay.querySelector('#race-score').textContent=Math.round(g.points)+' очков';
-  g.overlay.querySelector('#race-progress-fill').style.width=(Math.min(100,g.travel/Math.max(1,g.track.length)*100))+'%';
+  const lapProgress=Math.min(1,g.travel/Math.max(1,g.track.length));
+  g.overlay.querySelector('#race-progress-fill').style.width=(lapProgress*100)+'%';
   drawRace();
+  if(lapProgress>=1){finishRaceGame(false);return;}
   g.raf=requestAnimationFrame(raceAnimate);
 }
 document.addEventListener('DOMContentLoaded',()=>document.getElementById('attach-race-btn')?.addEventListener('click',startRaceChallenge));
