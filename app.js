@@ -5139,7 +5139,7 @@ function drawBeatFoot(ctx,x,y,main,light,label,g,lane,elapsed){
 function beatAnimate(){
   const g=activeBeatGame;if(!g||g.finished||!g.started)return;
   const elapsed=g.audio.currentTime;
-  while(g.index<g.notes.length&&g.notes[g.index].time<elapsed-.16){const n=g.notes[g.index];if(!n.done){n.done=true;g.misses++;g.streak=0;g.points=Math.max(0,g.points-25);g.footFlash[n.lane]={until:elapsed+.95,good:false};g.footMood[n.lane]='cry';setBeatFootState(g,n.lane,false,'cry');g.overlay.querySelector('#beat-feedback').textContent='MISS';g.overlay.querySelector('#beat-feedback').dataset.grade='miss';}g.index++;}
+  while(g.index<g.notes.length&&g.notes[g.index].time<elapsed-.16){const n=g.notes[g.index];if(!n.done){n.done=true;g.misses++;g.streak=0;g.points=Math.max(0,g.points-25);g.footFlash[n.lane]={until:Infinity,good:false};g.footMood[n.lane]='cry';setBeatFootState(g,n.lane,false,'cry');g.overlay.querySelector('#beat-feedback').textContent='MISS';g.overlay.querySelector('#beat-feedback').dataset.grade='miss';}g.index++;}
   const left=g.notes.filter(n=>!n.done).length;g.overlay.querySelector('#beat-left').textContent=left;
   g.overlay.querySelector('#beat-score').textContent=g.points.toLocaleString('ru-RU');
   beatDraw(g,elapsed);
@@ -5270,9 +5270,9 @@ function drawRace(){
   // Камера только следует за координатами автомобиля. Она не вращается:
   // машина может смотреть в любую сторону, в том числе ехать задним ходом.
   ctx.save();ctx.translate(w/2,h/2);ctx.scale(scale,scale);ctx.rotate(-g.heading);ctx.translate(-g.worldX,-g.worldY);
-  ctx.fillStyle='#648d4c';ctx.fillRect(-1200,-1200,3600,3600);
+  ctx.fillStyle='#648d4c';ctx.fillRect(-2500,-2500,6000,6000);
   const rnd=raceRandom(g.trackSeed+71);
-  for(let i=0;i<260;i++){const x=rnd()*3300-500,y=rnd()*3300-500;ctx.fillStyle=i%3?'rgba(190,205,126,.13)':'rgba(30,75,35,.12)';ctx.beginPath();ctx.ellipse(x,y,10+rnd()*24,5+rnd()*12,rnd()*3,0,Math.PI*2);ctx.fill();}
+  for(let i=0;i<260;i++){const x=rnd()*6000-2500,y=rnd()*6000-2500;ctx.fillStyle=i%3?'rgba(190,205,126,.13)':'rgba(30,75,35,.12)';ctx.beginPath();ctx.ellipse(x,y,10+rnd()*24,5+rnd()*12,rnd()*3,0,Math.PI*2);ctx.fill();}
   raceTrackPath(ctx,g.track);ctx.lineJoin='round';ctx.lineCap='round';ctx.strokeStyle='#4b633e';ctx.lineWidth=278;ctx.stroke();
   raceTrackPath(ctx,g.track);ctx.strokeStyle='#202326';ctx.lineWidth=244;ctx.stroke();
   raceTrackPath(ctx,g.track);ctx.strokeStyle='#777b7b';ctx.lineWidth=202;ctx.stroke();
