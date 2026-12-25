@@ -6016,3 +6016,17 @@ body.dark-theme .screen > .header::after {
 .race-steer-button small{font-size:8px;letter-spacing:.7px;color:#dce7ec}
 .race-steer-button:active{transform:scale(.94);background:linear-gradient(155deg,#7594a5,#344e5f)}
 @media(max-height:760px){.race-steer-button{height:66px;width:57px}.race-steer-area{min-width:122px}}
+
+
+/* Draggable steering wheel */
+.race-wheel-area{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:120px}
+.race-wheel-area>small{font-size:9px;letter-spacing:1px;color:#c2d0d7;font-weight:800}
+.race-wheel{width:116px;height:116px;border:10px solid #d6e0e5;border-radius:50%;background:radial-gradient(circle,#40515b 0 24%,#17232b 27% 100%);box-shadow:0 9px 22px #0007,inset 0 0 0 3px #71818a;touch-action:none;user-select:none;position:relative;transition:transform .06s linear;cursor:grab}
+.race-wheel:active{cursor:grabbing}
+.race-wheel-inner{position:absolute;inset:5px;border:5px solid #82949e;border-radius:50%}
+.race-wheel-inner i{position:absolute;left:50%;top:0;width:8px;height:42%;background:#c1cdd3;transform:translateX(-50%);border-radius:4px}
+.race-wheel-inner i:nth-child(2){left:18%;top:39%;width:39%;height:7px;transform:rotate(28deg);transform-origin:right center}
+.race-wheel-inner i:nth-child(3){left:50%;top:39%;width:39%;height:7px;transform:rotate(-28deg);transform-origin:left center}
+.race-wheel-inner b{position:absolute;left:50%;top:50%;width:28px;height:28px;transform:translate(-50%,-50%);border-radius:50%;background:linear-gradient(145deg,#a4b4bc,#35454e);border:2px solid #d2dce1}
+@media(max-height:760px){.race-wheel{width:96px;height:96px}}
+/* Same neutral starting colour; success or miss stays lit until the next tap. */
