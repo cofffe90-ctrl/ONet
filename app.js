@@ -5004,6 +5004,7 @@ function raceTrackPath(ctx,track){
   const pts=track.points;ctx.beginPath();ctx.moveTo(pts[0].x,pts[0].y);
   for(let i=1;i<pts.length;i++)ctx.lineTo(pts[i].x,pts[i].y);ctx.closePath();
 }
+function raceOffsetPath(ctx,track,offset){const pts=track.points;ctx.beginPath();for(let i=0;i<pts.length;i++){const p=pts[i],x=p.x-p.ty*offset,y=p.y+p.tx*offset;if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);}ctx.closePath();}
 function drawRace(){
   const g=activeRaceGame;if(!g)return;
   const ctx=g.canvas.getContext('2d'),w=360,h=560,car=racePointAt(g.track,g.distance),scale=.52;
@@ -5015,17 +5016,19 @@ function drawRace(){
   // broad outer grass verge and tire barrier
   raceTrackPath(ctx,g.track);ctx.lineJoin='round';ctx.lineCap='round';ctx.strokeStyle='#4b633e';ctx.lineWidth=278;ctx.stroke();
   raceTrackPath(ctx,g.track);ctx.strokeStyle='#202326';ctx.lineWidth=244;ctx.stroke();
-  // alternating red / white kerbs on both sides
-  raceTrackPath(ctx,g.track);ctx.setLineDash([42,34]);ctx.lineDashOffset=-g.distance*.7;ctx.strokeStyle='#f4f0e5';ctx.lineWidth=222;ctx.stroke();
-  raceTrackPath(ctx,g.track);ctx.lineDashOffset=0;ctx.strokeStyle='#d33d37';ctx.lineWidth=222;ctx.stroke();
-  ctx.setLineDash([]);
+  // asphalt and red-white kerbs running along both edges
   raceTrackPath(ctx,g.track);ctx.strokeStyle='#777b7b';ctx.lineWidth=202;ctx.stroke();
+  for(const side of [-1,1]){
+    raceOffsetPath(ctx,g.track,side*108);ctx.setLineDash([]);ctx.strokeStyle='#f4f0e5';ctx.lineWidth=17;ctx.stroke();
+    raceOffsetPath(ctx,g.track,side*108);ctx.setLineDash([28,23]);ctx.lineDashOffset=-g.distance*.45;ctx.strokeStyle='#d33d37';ctx.lineWidth=17;ctx.stroke();
+  }
+  ctx.setLineDash([]);
   // dark tire stacks along the outside edge
   const pts=g.track.points;
   for(let i=0;i<pts.length;i+=7){
     const p=pts[i],n=pts[(i+1)%pts.length],nx=-p.ty,ny=p.tx;
     for(const side of [-1,1]){
-      const x=p.x+nx*side*128,y=p.y+ny*side*128;
+      const x=p.x+nx*side*139,y=p.y+ny*side*139;
       ctx.fillStyle='#151719';ctx.beginPath();ctx.arc(x,y,13,0,Math.PI*2);ctx.fill();
       ctx.strokeStyle='#92999a';ctx.lineWidth=4;ctx.stroke();
       ctx.fillStyle='#34393b';ctx.beginPath();ctx.arc(x,y,5,0,Math.PI*2);ctx.fill();
