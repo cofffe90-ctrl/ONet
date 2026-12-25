@@ -5020,8 +5020,10 @@ function beatChart(seed){
   for(let i=0;i<125;i++){
     const time=offset+i*beat,dense=i%8===2||i%8===6;
     if(!dense&&i%4===3&&rnd()<.22)continue;
-    notes.push({time,lane:rnd()<.5?0:1,id:i,duration:dense?beat*.82:beat*.66,done:false,holding:false});
-    if(dense&&rnd()<.82)notes.push({time:time+beat/2,lane:rnd()<.5?0:1,id:i+100,duration:beat*.48,done:false,holding:false});
+    // Only two notes in the whole round are long hold blocks; the rest are quick taps.
+    const longHold=i===24||i===82;
+    notes.push({time,lane:rnd()<.5?0:1,id:i,duration:longHold?beat*2.15:beat*.16,done:false,holding:false});
+    if(dense&&rnd()<.82)notes.push({time:time+beat/2,lane:rnd()<.5?0:1,id:i+100,duration:beat*.14,done:false,holding:false});
   }
   return notes.sort((x,y)=>x.time-y.time);
 }
@@ -5251,7 +5253,7 @@ function openRaceGame(gameId){
   let wheelCenter=0;
   const setWheel=value=>{g.steeringTarget=Math.max(-1,Math.min(1,value));wheel.style.transform='rotate('+(g.steeringTarget*112)+'deg)';wheel.setAttribute('aria-valuenow',String(Math.round(g.steeringTarget*100)));};
   wheel.addEventListener('pointerdown',e=>{e.preventDefault();wheel.setPointerCapture?.(e.pointerId);const r=wheel.getBoundingClientRect();wheelCenter=Math.atan2(e.clientY-(r.top+r.height/2),e.clientX-(r.left+r.width/2));});
-  wheel.addEventListener('pointermove',e=>{if(!wheel.hasPointerCapture?.(e.pointerId))return;const r=wheel.getBoundingClientRect();const angle=Math.atan2(e.clientY-(r.top+r.height/2),e.clientX-(r.left+r.width/2));let delta=angle-wheelCenter;while(delta>Math.PI)delta-=Math.PI*2;while(delta< -Math.PI)delta+=Math.PI*2;setWheel(delta/2.35);});
+  wheel.addEventListener('pointermove',e=>{if(!wheel.hasPointerCapture?.(e.pointerId))return;const r=wheel.getBoundingClientRect();const angle=Math.atan2(e.clientY-(r.top+r.height/2),e.clientX-(r.left+r.width/2));let delta=angle-wheelCenter;while(delta>Math.PI)delta-=Math.PI*2;while(delta< -Math.PI)delta+=Math.PI*2;setWheel(delta/1.95);});
   const releaseWheel=()=>setWheel(0);
   ['pointerup','pointercancel','lostpointercapture'].forEach(ev=>wheel.addEventListener(ev,releaseWheel));
   wheel.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'){e.preventDefault();setWheel(-.55);}else if(e.key==='ArrowRight'){e.preventDefault();setWheel(.55);}else if(e.key==='Home'){e.preventDefault();setWheel(0);}});
@@ -5373,7 +5375,7 @@ function raceAnimate(){
     g.steer+=(g.steeringTarget-g.steer)*Math.min(1,dt*10);
     const direction=g.speed>=0?1:-1;
     if(Math.abs(g.speed)>2){
-      const turnRate=1.55*g.steer*(.28+Math.min(1,Math.abs(g.speed)/260))*direction;
+      const turnRate=1.95*g.steer*(.38+Math.min(1,Math.abs(g.speed)/220))*direction;
       g.heading+=turnRate*dt;
       const vx=Math.sin(g.heading)*g.speed,vy=-Math.cos(g.heading)*g.speed;
       g.worldX+=vx*dt;g.worldY+=vy*dt;g.travel+=Math.abs(g.speed)*dt;
@@ -5381,7 +5383,9 @@ function raceAnimate(){
       g.points+=Math.max(0,g.speed)*dt*.045;
     }
     const nearest=raceNearestTrack(g.track,g.worldX,g.worldY);
-    if(nearest.distance<82&&g.speed>8){let delta=nearest.trackDistance-g.lastTrackDistance;if(delta < -g.track.length/2)delta+=g.track.length;else if(delta > g.track.length/2)delta-=g.track.length;if(delta>0&&delta<Math.max(90,Math.abs(g.speed)*dt*3))g.lapDistance+=delta;g.lastTrackDistance=nearest.trackDistance;}else if(nearest.distance<120){g.lastTrackDistance=nearest.trackDistance;}
+    // Count real distance driven while the car stays on the asphalt.
+    // This avoids losing progress when nearest-point projection jitters on bends.
+    if(nearest.distance<100&&g.speed>8)g.lapDistance+=g.speed*dt;
     if(nearest.distance>83&&Math.abs(g.speed)>45&&now>g.collisionCooldown){
       g.crashes++;g.speed=0;g.collisionCooldown=now+900;g.crashUntil=now+420;
       g.points=Math.max(0,g.points-35);
