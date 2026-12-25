@@ -4,9 +4,7 @@ const SUPABASE_ANON_KEY = 'sb_publishable_NV7kwRXuF6oS92O1ITqRzA_N3CjpROu';
 if (typeof supabase === 'undefined') {
   console.error('❌ Supabase не загружен!');
 }
-// Используем тот же клиент, через который auth.js выполняет вход.
-const db = window.onetSupabaseClient || supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-window.onetSupabaseClient = db;
+const db = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
 let myProfile = JSON.parse(localStorage.getItem('airnet_profile_v1'));
 let currentChatId = 'global';
