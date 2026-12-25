@@ -5094,6 +5094,7 @@ function drawBeatFoot(ctx,x,y,main,light,label){
   ctx.strokeStyle='#33213e';ctx.lineWidth=4;ctx.lineCap='round';ctx.beginPath();ctx.arc(0,18,10,.15,Math.PI-.15);ctx.stroke();
   ctx.fillStyle='#ff8ba9';[-31,31].forEach(bx=>{ctx.beginPath();ctx.ellipse(bx,18,7,4,0,0,Math.PI*2);ctx.fill();});
   ctx.restore();
+  ctx.save();ctx.translate(x,y+76);ctx.fillStyle='#302337';ctx.strokeStyle=main;ctx.lineWidth=2;roundRect(ctx,-55,-14,110,28,14);ctx.fill();ctx.stroke();ctx.fillStyle=light;ctx.font='900 13px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(label,0,0);ctx.restore();
 }
 function beatAnimate(){
   const g=activeBeatGame;if(!g||g.finished||!g.started)return;
