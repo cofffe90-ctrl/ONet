@@ -5917,3 +5917,38 @@ body.dark-theme .screen > .header::after {
 .golf-next-button {width:min(100%,360px);align-self:center;min-height:49px;margin:2px auto 0;border-radius:15px;background:linear-gradient(135deg,#d9f3a5,#a9d87c);color:#183322;box-shadow:0 8px 20px rgba(0,0,0,.18);font-size:14px;letter-spacing:.1px;}
 @media(max-height:760px){.onet-golf-shell{padding-top:calc(6px + env(safe-area-inset-top));padding-bottom:calc(8px + env(safe-area-inset-bottom));}.golf-level-progress{margin:9px 0 11px;}.golf-stats{margin:8px auto;}.golf-canvas-wrap{width:min(100%, min(360px, calc((100dvh - 255px) * .642857)));}}
 @media(max-width:380px){.onet-golf-shell{padding-left:12px;padding-right:12px;}.golf-stats{gap:6px;}}
+
+
+/* Golf shot guide: clear power colors on touch screens. */
+.golf-power-legend {
+  width:min(100%,360px);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:clamp(10px,4vw,20px);
+  margin:10px auto 0;
+  padding:8px 11px;
+  border:1px solid rgba(255,255,255,.12);
+  border-radius:13px;
+  background:rgba(255,255,255,.065);
+}
+.golf-power-legend span {
+  display:inline-flex;
+  align-items:center;
+  gap:5px;
+  color:rgba(255,255,255,.78);
+  font-size:10px;
+  font-weight:650;
+  white-space:nowrap;
+}
+.golf-power-legend i {
+  display:block;
+  width:7px;
+  height:7px;
+  border-radius:50%;
+  box-shadow:0 0 8px currentColor;
+}
+.golf-power-legend .weak {color:#45e28a;background:#45e28a;}
+.golf-power-legend .medium {color:#ffd34e;background:#ffd34e;}
+.golf-power-legend .strong {color:#ff625e;background:#ff625e;}
+@media(max-height:760px){.golf-power-legend{margin-top:7px;padding:6px 9px;}}
