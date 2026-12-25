@@ -3544,59 +3544,9 @@ document.addEventListener('visibilitychange', () => {
   if (!document.hidden) document.title = 'ONet';
 });
 
-// ================= ВОССТАНОВЛЕНИЕ АВТОРИЗАЦИИ =================
-async function restoreOnetAuth() {
-  // Safari/PWA иногда теряет локальный маркер приложения, хотя Supabase-сессия
-  // остаётся сохранённой. Восстанавливаем профиль из действующей сессии.
-  const { data, error } = await db.auth.getSession();
-  if (error) throw error;
-
-  const session = data?.session;
-  const userId = session?.user?.id;
-  if (!userId) return false;
-
-  let profile = myProfile && typeof myProfile === 'object' ? myProfile : null;
-
-  if (!profile?.id) {
-    const { data: remoteProfile, error: profileError } = await db
-      .from('profiles')
-      .select('short_id, username, avatar_url')
-      .eq('user_id', userId)
-      .maybeSingle();
-
-    if (profileError) throw profileError;
-    if (!remoteProfile?.short_id) return false;
-
-    profile = {
-      id: String(remoteProfile.short_id),
-      name: remoteProfile.username || 'Пользователь',
-      user_id: userId,
-      avatar_url: remoteProfile.avatar_url || ''
-    };
-  } else {
-    profile.user_id = userId;
-  }
-
-  myProfile = profile;
-  localStorage.setItem('airnet_profile_v1', JSON.stringify(profile));
-  localStorage.setItem('onet_authenticated', '1');
-  return true;
-}
-
 // ================= ЗАПУСК =================
-window.onload = async () => {
-  let isAuthenticated =
-    localStorage.getItem('onet_authenticated') === '1' && !!myProfile;
-
-  if (!isAuthenticated) {
-    try {
-      isAuthenticated = await restoreOnetAuth();
-    } catch (error) {
-      console.error('Не удалось восстановить авторизацию ONet:', error);
-    }
-  }
-
-  if (!isAuthenticated) {
+window.onload = () => {
+  if (localStorage.getItem('onet_authenticated') !== '1' || !myProfile) {
     document.getElementById('auth-screen').style.display = 'flex';
     document.getElementById('app').style.display = 'none';
     return;
