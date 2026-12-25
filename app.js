@@ -5247,10 +5247,12 @@ function openRaceGame(gameId){
   document.body.appendChild(overlay);
   const startPoint=racePointAt(state.track||raceTrack(Number(state.trackSeed)||1),0);
   const track=state.track||raceTrack(Number(state.trackSeed)||1);
+  const raceCheckpoints=Array.from({length:10},(_,i)=>racePointAt(track,track.length*(i+1)/10));
   const g=activeRaceGame={gameId:String(gameId),trackSeed:Number(state.trackSeed)||1,track,overlay,canvas:overlay.querySelector('canvas'),
     worldX:startPoint.x,worldY:startPoint.y,heading:Math.atan2(startPoint.tx,-startPoint.ty),speed:0,steer:0,steeringTarget:0,
     drift:0,points:0,startedAt:Date.now(),lastAt:Date.now(),crashUntil:0,crashes:0,finished:false,raf:0,
-    wheelPointer:null,accelerating:false,braking:false,collisionCooldown:0,travel:0,lastTrackDistance:0,lapDistance:0,smoke:[],sparks:[],particles:[]};
+    wheelPointer:null,accelerating:false,braking:false,collisionCooldown:0,travel:0,lapDistance:0,
+    raceCheckpoints,checkpointIndex:0,finishCrossed:false,smoke:[],sparks:[],particles:[]};
   const close=()=>closeRaceGame();
   const closeButton=overlay.querySelector('.onet-race-close');
   closeButton.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();close();});
@@ -5396,24 +5398,18 @@ function raceAnimate(){
       g.points+=Math.max(0,g.speed)*dt*.045;
     }
     const nearest=raceNearestTrack(g.track,g.worldX,g.worldY);
-    // Считаем только реальное движение вперёд по трассе.
-    // Финиш засчитывается лишь при пересечении стартовой линии после почти полного круга.
-    if(nearest.distance<105){
-      const previousDistance=g.lastTrackDistance;
-      let delta=nearest.trackDistance-previousDistance;
-      if(delta< -g.track.length*.5)delta+=g.track.length;
+    // Прохождение фиксированных контрольных точек строго по порядку.
+    // Нельзя завершить круг, просто накрутив дистанцию или катаясь рядом с частью трассы.
+    const checkpoint=g.raceCheckpoints[g.checkpointIndex];
+    if(checkpoint&&g.speed>8){
+      const checkpointDistance=Math.hypot(g.worldX-checkpoint.x,g.worldY-checkpoint.y);
       const forwardX=Math.sin(g.heading),forwardY=-Math.cos(g.heading);
-      const alignedForward=forwardX*nearest.point.tx+forwardY*nearest.point.ty>.25;
-      const frameTravel=Math.abs(g.speed)*dt;
-      const plausibleStep=delta>0&&delta<=frameTravel*2.5+24;
-      if(g.speed>8&&alignedForward&&plausibleStep){
-        g.lapDistance+=delta;
-        if(previousDistance>g.track.length*.9&&nearest.trackDistance<g.track.length*.1&&g.lapDistance>=g.track.length*.85){
-          g.finishCrossed=true;
-        }
+      const alignedForward=forwardX*checkpoint.tx+forwardY*checkpoint.ty>.2;
+      if(checkpointDistance<112&&alignedForward){
+        g.checkpointIndex++;
+        g.lapDistance=g.track.length*(g.checkpointIndex/g.raceCheckpoints.length);
+        if(g.checkpointIndex>=g.raceCheckpoints.length)g.finishCrossed=true;
       }
-      // При выходе за пределы трассы большой скачок проекции не засчитывается.
-      g.lastTrackDistance=nearest.trackDistance;
     }
     if(nearest.distance>96&&Math.abs(g.speed)>45&&now>g.collisionCooldown){
       g.crashes++;g.speed=0;g.collisionCooldown=now+900;g.crashUntil=now+420;
@@ -5421,7 +5417,6 @@ function raceAnimate(){
       const p=nearest.point;
       // Respawn exactly on the road centre, facing along the track.
       g.worldX=p.x;g.worldY=p.y;g.heading=Math.atan2(p.tx,-p.ty);
-      g.lastTrackDistance=nearest.trackDistance;
       g.overlay.querySelector('#race-hint').textContent='Искры! Машина вернулась на дорогу — продолжай гонку.';
       // A curb impact creates sparks only: no smoke, fire, explosion or lost attempts.
       for(let i=0;i<22;i++)raceSpawnParticle(g.sparks,g.worldX+(Math.random()-.5)*34,g.worldY+(Math.random()-.5)*38,Math.random()*220-110,Math.random()*-190-20,.32+Math.random()*.28,2+Math.random()*3);
