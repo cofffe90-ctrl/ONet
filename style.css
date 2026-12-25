@@ -6051,3 +6051,31 @@ body.dark-theme .screen > .header::after {
 .beat-foot.is-bad .foot-shape{fill:#f04d61;stroke:#ffc0c9}
 .beat-foot.is-bad .eye,.beat-foot.is-bad .mouth{stroke:#7b1024;fill:#7b1024}
 @media(max-height:730px){.beat-board{max-height:calc(100dvh - 325px)}.beat-pad-row,.beat-pad.beat-foot{height:112px}.beat-foot svg{height:86px}}
+
+
+/* Compact attachment categories and centered solo-game picker */
+#attachment-menu{min-width:218px;padding:8px;display:none;flex-direction:column;gap:3px;border-radius:17px}
+#attachment-menu.show{display:flex}
+#attachment-menu>button{display:flex;align-items:center;gap:11px;width:100%;min-height:45px;padding:9px 11px;border:0;border-radius:11px;background:transparent;color:var(--text);font-size:14px;font-weight:650;text-align:left;white-space:nowrap}
+#attachment-menu>button:active{background:var(--accent-light)}
+.attachment-menu-icon{display:grid;place-items:center;width:27px;height:27px;border-radius:9px;background:var(--accent-light);color:var(--accent);font-size:17px;font-weight:800}
+.attachment-menu-chevron{margin-left:auto;color:var(--muted);font-size:22px;line-height:1}
+.solo-games-overlay{position:fixed;inset:0;z-index:1200;display:none;align-items:center;justify-content:center;padding:22px;background:#0908129c;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.solo-games-overlay.show{display:flex;animation:soloFadeIn .18s ease-out}
+.solo-games-dialog{position:relative;width:min(100%,360px);padding:23px 18px 18px;border:1px solid var(--border);border-radius:24px;background:var(--modal-bg);color:var(--text);box-shadow:0 24px 80px #0005;animation:soloPopIn .2s cubic-bezier(.2,.8,.2,1)}
+.solo-games-close{position:absolute;right:13px;top:12px;width:32px;height:32px;border:0;border-radius:50%;background:var(--accent-light);color:var(--text);font-size:23px;line-height:1}
+.solo-games-heading{display:flex;align-items:center;gap:12px;margin:2px 35px 20px 2px}
+.solo-games-heading>span{display:grid;place-items:center;width:48px;height:48px;border-radius:15px;background:var(--accent-light);font-size:25px}
+.solo-games-heading h2{margin:0;font-size:19px;font-weight:850}
+.solo-games-heading p{margin:4px 0 0;color:var(--muted);font-size:12px}
+.solo-games-list{display:flex;flex-direction:column;gap:9px}
+.solo-game-option{display:flex;align-items:center;gap:12px;width:100%;min-height:66px;padding:10px 12px;border:1px solid var(--border);border-radius:16px;background:var(--card-bg,var(--bg));color:var(--text);text-align:left;transition:transform .15s ease,background .15s ease}
+.solo-game-option:active{transform:scale(.975);background:var(--accent-light)}
+.solo-game-icon{display:grid;place-items:center;flex:0 0 43px;height:43px;border-radius:13px;font-size:23px;background:var(--accent-light)}
+.solo-game-icon.golf{background:#b5e9c733}.solo-game-icon.race{background:#ffad6a30}.solo-game-icon.beat{background:#b79aff35}
+.solo-game-option>span:nth-child(2){display:flex;flex:1;flex-direction:column;gap:4px}
+.solo-game-option strong{font-size:14px;font-weight:800}
+.solo-game-option small{font-size:11px;color:var(--muted)}
+.solo-game-option>b{font-size:23px;font-weight:400;color:var(--muted)}
+@keyframes soloFadeIn{from{opacity:0}to{opacity:1}}
+@keyframes soloPopIn{from{opacity:0;transform:translateY(9px) scale(.96)}to{opacity:1;transform:translateY(0) scale(1)}}
