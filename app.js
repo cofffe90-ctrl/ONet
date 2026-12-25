@@ -5171,9 +5171,12 @@ function beatAnimate(){
   const left=g.notes.filter(n=>!n.done).length;g.overlay.querySelector('#beat-left').textContent=left;
   g.overlay.querySelector('#beat-score').textContent=g.points.toLocaleString('ru-RU');
   beatDraw(g,elapsed);
-  const lastNote=g.notes[g.notes.length-1],finishAt=lastNote.time+0.15+2,fadeDuration=2,fadeStart=finishAt-fadeDuration;
-  if(elapsed>=fadeStart)g.audio.volume=Math.max(0,Math.min(1,(finishAt-elapsed)/fadeDuration));
-  if(elapsed>=finishAt){g.audio.volume=0;finishBeatGame();return;}
+  const lastNote=g.notes[g.notes.length-1],chartEnd=lastNote.time+0.15+2;
+  // Fade against the real music duration, not the last note in the chart.
+  const trackEnd=Number.isFinite(g.audio.duration)&&g.audio.duration>lastNote.time?g.audio.duration:chartEnd;
+  const fadeDuration=Math.min(4.5,Math.max(2,trackEnd*.12)),fadeStart=Math.max(0,trackEnd-fadeDuration);
+  if(elapsed>=fadeStart)g.audio.volume=Math.max(0,Math.min(1,(trackEnd-elapsed)/fadeDuration));
+  if(elapsed>=trackEnd){g.audio.volume=0;finishBeatGame();return;}
   g.raf=requestAnimationFrame(beatAnimate);
 }
 async function finishBeatGame(){
@@ -5251,7 +5254,7 @@ function openRaceGame(gameId){
   let wheelCenter=0;
   const setWheel=value=>{g.steeringTarget=Math.max(-1,Math.min(1,value));wheel.style.transform='rotate('+(g.steeringTarget*112)+'deg)';wheel.setAttribute('aria-valuenow',String(Math.round(g.steeringTarget*100)));};
   wheel.addEventListener('pointerdown',e=>{e.preventDefault();wheel.setPointerCapture?.(e.pointerId);const r=wheel.getBoundingClientRect();wheelCenter=Math.atan2(e.clientY-(r.top+r.height/2),e.clientX-(r.left+r.width/2));});
-  wheel.addEventListener('pointermove',e=>{if(!wheel.hasPointerCapture?.(e.pointerId))return;const r=wheel.getBoundingClientRect();const angle=Math.atan2(e.clientY-(r.top+r.height/2),e.clientX-(r.left+r.width/2));let delta=angle-wheelCenter;while(delta>Math.PI)delta-=Math.PI*2;while(delta< -Math.PI)delta+=Math.PI*2;setWheel(delta/1.95);});
+  wheel.addEventListener('pointermove',e=>{if(!wheel.hasPointerCapture?.(e.pointerId))return;const r=wheel.getBoundingClientRect();const angle=Math.atan2(e.clientY-(r.top+r.height/2),e.clientX-(r.left+r.width/2));let delta=angle-wheelCenter;while(delta>Math.PI)delta-=Math.PI*2;while(delta< -Math.PI)delta+=Math.PI*2;setWheel(delta/1.4);});
   const releaseWheel=()=>setWheel(0);
   ['pointerup','pointercancel','lostpointercapture'].forEach(ev=>wheel.addEventListener(ev,releaseWheel));
   wheel.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'){e.preventDefault();setWheel(-.55);}else if(e.key==='ArrowRight'){e.preventDefault();setWheel(.55);}else if(e.key==='Home'){e.preventDefault();setWheel(0);}});
@@ -5373,7 +5376,7 @@ function raceAnimate(){
     g.steer+=(g.steeringTarget-g.steer)*Math.min(1,dt*10);
     const direction=g.speed>=0?1:-1;
     if(Math.abs(g.speed)>2){
-      const turnRate=1.95*g.steer*(.38+Math.min(1,Math.abs(g.speed)/220))*direction;
+      const turnRate=2.45*g.steer*(.42+Math.min(1,Math.abs(g.speed)/190))*direction;
       g.heading+=turnRate*dt;
       const vx=Math.sin(g.heading)*g.speed,vy=-Math.cos(g.heading)*g.speed;
       g.worldX+=vx*dt;g.worldY+=vy*dt;g.travel+=Math.abs(g.speed)*dt;
