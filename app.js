@@ -4995,7 +4995,7 @@ function handleBeatMessage(message,event){
     if(!state.card){
       const intro=document.createElement('div');intro.className='message system golf-intro';intro.textContent=state.creatorId===String(myProfile?.id)?'Вы предложили сыграть в Beat Rush':state.creatorName+' предложил(а) сыграть в Beat Rush';messagesDiv.appendChild(intro);
       const card=document.createElement('section');card.className='golf-challenge-card beat-challenge-card';card.dataset.beatId=id;
-      card.innerHTML='<div class="golf-card-heading"><span class="golf-card-mark">🎵</span><div><strong>Одиночная игра</strong><small>Beat Rush · Not The One</small></div></div><p class="golf-card-note">Лови ритм и нажимай нужную сторону. Каждый играет отдельно, результаты сравнятся после двух попыток.</p><div class="golf-score-columns"><div class="golf-player-box" data-beat-player="own"></div><div class="golf-player-box" data-beat-player="rival"></div></div><div class="golf-winner" hidden></div>';
+      card.innerHTML='<div class="golf-card-heading"><span class="golf-card-mark">🎵</span><div><strong>Одиночная игра</strong><small>Музыкальные пятки · Not The One</small></div></div>'<p class="golf-card-note">Лови ритм и нажимай нужную сторону. Каждый играет отдельно, результаты сравнятся после двух попыток.</p><div class="golf-score-columns"><div class="golf-player-box" data-beat-player="own"></div><div class="golf-player-box" data-beat-player="rival"></div></div><div class="golf-winner" hidden></div>';
       messagesDiv.appendChild(card);state.card=card;
     }
     renderBeatChallenge(state);
@@ -5003,13 +5003,13 @@ function handleBeatMessage(message,event){
 }
 function beatRandom(seed){let s=seed>>>0;return()=>{s=(s+0x6D2B79F5)|0;let t=s;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296;};}
 function beatChart(seed){
-  const rnd=beatRandom(seed||1),notes=[],beat=.418;
-  // Full-track chart: 450 beats at the track's ~143.5 BPM pulse.
-  for(let i=0;i<450;i++){
-    const time=1.65+i*beat;
-    if(i%4===3&&rnd()<.35)continue;
-    notes.push({time,lane:rnd()<.5?0:1,id:i});
-    if(i%8===5&&rnd()<.45)notes.push({time:time+beat/2,lane:rnd()<.5?0:1,id:i+100});
+  const rnd=beatRandom(seed||1),notes=[],beat=60/143.55,offset=1.67;
+  // Compact ~43-second chart, driven by the actual audio clock.
+  for(let i=0;i<100;i++){
+    const time=offset+i*beat,dense=i%8===2||i%8===6;
+    if(!dense&&i%4===3&&rnd()<.22)continue;
+    notes.push({time,lane:rnd()<.5?0:1,id:i,done:false});
+    if(dense&&rnd()<.82)notes.push({time:time+beat/2,lane:rnd()<.5?0:1,id:i+100,done:false});
   }
   return notes.sort((x,y)=>x.time-y.time);
 }
@@ -5018,9 +5018,9 @@ function openBeatGame(gameId){
   if(state.results[String(myProfile.id)]){showOnetToast('Beat Rush','Ты уже прошёл этот раунд.');return;}
   closeBeatGame();
   const overlay=document.createElement('div');overlay.id='onet-beat-overlay';overlay.className='onet-beat-overlay';
-  overlay.innerHTML='<div class="onet-beat-shell"><header class="onet-beat-top"><button type="button" class="onet-beat-close" aria-label="Закрыть">×</button><div><strong>ROUND 1 / 6</strong><small>DJ HAI CENA · NOT THE ONE</small></div><span class="beat-score-pill" id="beat-score">0</span></header><div class="beat-progress" aria-label="Прогресс раунда"><i class="active"></i><i></i><i></i><i></i><i></i><i></i></div><div class="beat-meta"><span>ТОЧНОСТЬ <b id="beat-accuracy">—</b></span><span>СЕРИЯ <b id="beat-streak">0</b></span><span>ОСТАЛОСЬ <b id="beat-left">46</b></span></div><div class="beat-board"><canvas id="beat-canvas" width="360" height="650"></canvas><div class="beat-feedback" id="beat-feedback">ГОТОВ?</div></div><div class="beat-pad-row"><button type="button" class="beat-pad beat-left" id="beat-left-pad" aria-label="Левая дорожка"></button><button type="button" class="beat-pad beat-right" id="beat-right-pad" aria-label="Правая дорожка"></button></div><button type="button" class="beat-start-button" id="beat-start">НАЧАТЬ</button><p class="beat-instruction">Попадай по розовым и голубым стрелкам в момент касания линии.</p></div>';
+  overlay.innerHTML='<div class="onet-beat-shell"><header class="onet-beat-top"><button type="button" class="onet-beat-close" aria-label="Закрыть">×</button><div><strong>МУЗЫКАЛЬНЫЕ ПЯТКИ</strong><small>DJ HAI CENA · NOT THE ONE</small></div><span class="beat-score-pill" id="beat-score">0</span></header><div class="beat-progress" aria-label="Прогресс раунда"><i class="active"></i><i></i><i></i><i></i><i></i><i></i></div><div class="beat-meta"><span>ТОЧНОСТЬ <b id="beat-accuracy">—</b></span><span>СЕРИЯ <b id="beat-streak">0</b></span><span>ОСТАЛОСЬ <b id="beat-left">—</b></span></div><div class="beat-board"><canvas id="beat-canvas" width="360" height="650"></canvas><div class="beat-feedback" id="beat-feedback">ГОТОВ?</div></div><div class="beat-pad-row"><button type="button" class="beat-pad beat-left" id="beat-left-pad" aria-label="Левая дорожка"></button><button type="button" class="beat-pad beat-right" id="beat-right-pad" aria-label="Правая дорожка"></button></div><button type="button" class="beat-start-button" id="beat-start">НАЧАТЬ</button><p class="beat-instruction">Попадай по розовым и голубым стрелкам в момент касания линии.</p></div>';
   document.body.appendChild(overlay);
-  const g=activeBeatGame={gameId:String(gameId),overlay,canvas:overlay.querySelector('#beat-canvas'),ctx:overlay.querySelector('#beat-canvas').getContext('2d'),notes:beatChart(state.chartSeed),started:false,finished:false,startAt:0,raf:0,index:0,points:0,hits:0,misses:0,streak:0,bestStreak:0,judgements:{perfect:0,great:0,good:0},audio:new Audio(BEAT_AUDIO_URL)};
+  const g=activeBeatGame={gameId:String(gameId),overlay,canvas:overlay.querySelector('#beat-canvas'),ctx:overlay.querySelector('#beat-canvas').getContext('2d'),notes:beatChart(state.chartSeed),started:false,finished:false,startAt:0,raf:0,index:0,points:0,hits:0,misses:0,streak:0,bestStreak:0,judgements:{perfect:0,great:0,good:0},footFlash:[null,null],footMood:['🥹','🥹'],audio:new Audio(BEAT_AUDIO_URL)};
   g.audio.preload='auto';g.audio.loop=false;g.audio.volume=1;
   overlay.querySelector('#beat-left').textContent=String(g.notes.length);
   const close=()=>closeBeatGame();overlay.querySelector('.onet-beat-close').addEventListener('click',close);
@@ -5053,14 +5053,14 @@ function openBeatGame(gameId){
 function closeBeatGame(){const g=activeBeatGame;if(!g)return;g.finished=true;if(g.raf)cancelAnimationFrame(g.raf);if(g.audio){g.audio.pause();g.audio.currentTime=0;}g.overlay.remove();activeBeatGame=null;}
 function beatHit(lane){
   const g=activeBeatGame;if(!g||!g.started||g.finished)return;
-  const elapsed=(performance.now()-g.startAt)/1000;
+  const elapsed=g.audio.currentTime;
   let target=-1,best=Infinity;
-  for(let i=g.index;i<g.notes.length;i++){const n=g.notes[i];if(n.time>elapsed+.22)break;if(n.lane!==lane)continue;const d=Math.abs(n.time-elapsed);if(d<best){best=d;target=i;}}
+  for(let i=0;i<g.notes.length;i++){const n=g.notes[i];if(n.done||n.time>elapsed+.20)continue;if(n.lane!==lane)continue;const d=Math.abs(n.time-elapsed);if(d<best){best=d;target=i;}}
   const feedback=g.overlay.querySelector('#beat-feedback');
-  if(target<0||best>.19){g.misses++;g.points=Math.max(0,g.points-15);g.streak=0;feedback.textContent='MISS';feedback.dataset.grade='miss';}
+  if(target<0||best>.16){g.misses++;g.points=Math.max(0,g.points-15);g.streak=0;g.footFlash[lane]={until:elapsed+.95,good:false};g.footMood[lane]='😭';feedback.textContent='MISS';feedback.dataset.grade='miss';}
   else{
-    const n=g.notes[target];g.notes[target].done=true;g.hits++;g.streak++;g.bestStreak=Math.max(g.bestStreak,g.streak);
-    let grade,score;if(best<=.065){grade='PERFECT';score=100;g.judgements.perfect++;}else if(best<=.12){grade='GREAT';score=70;g.judgements.great++;}else{grade='GOOD';score=40;g.judgements.good++;}
+    g.notes[target].done=true;g.hits++;g.streak++;g.bestStreak=Math.max(g.bestStreak,g.streak);g.footFlash[lane]={until:elapsed+.95,good:true};
+    let grade,score;if(best<=.045){grade='PERFECT';score=120;g.judgements.perfect++;g.footMood[lane]='😂';}else if(best<=.085){grade='GREAT';score=85;g.judgements.great++;g.footMood[lane]='🥹';}else{grade='GOOD';score=50;g.judgements.good++;g.footMood[lane]='😔';}
     g.points+=score+Math.min(50,g.streak*2);feedback.textContent=grade;feedback.dataset.grade=grade.toLowerCase();
   }
   g.overlay.querySelector('#beat-score').textContent=g.points.toLocaleString('ru-RU');
@@ -5088,48 +5088,32 @@ function beatDraw(g,elapsed){
   }
   // glossy lane controls, matching the pink/blue reference
   for(let i=0;i<2;i++){const x=laneX[i],color=i?'#39caff':'#ff72b9';ctx.save();ctx.shadowColor=color;ctx.shadowBlur=18;ctx.strokeStyle=color;ctx.lineWidth=3;ctx.fillStyle='#ffffff0b';roundRect(ctx,x-69,hitY+105,138,48,24);ctx.fill();ctx.stroke();ctx.restore();ctx.strokeStyle=color;ctx.lineWidth=6;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(x-17,hitY+129);ctx.lineTo(x+17,hitY+129);ctx.stroke();}
-  drawBeatFoot(ctx,90,555,'#ff70b8','#ffb4d7','LEWA');
-  drawBeatFoot(ctx,270,555,'#38caff','#a7efff','PRAWA');
+  drawBeatFoot(ctx,90,555,'#ff70b8','#ffb4d7','ЛЕВАЯ',g,0,elapsed);
+  drawBeatFoot(ctx,270,555,'#38caff','#a7efff','ПРАВАЯ',g,1,elapsed);
 }
 function roundRect(ctx,x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r);}
-function drawBeatFoot(ctx,x,y,main,light,label){
+function drawBeatFoot(ctx,x,y,main,light,label,g,lane,elapsed){
   ctx.save();ctx.translate(x,y);
-  const deep=label==='LEWA'?'#e83e91':'#078bdc',face='#30213c';
-  ctx.save();ctx.shadowColor=main;ctx.shadowBlur=22;ctx.fillStyle=main+'35';ctx.beginPath();ctx.ellipse(0,22,49,65,0,0,Math.PI*2);ctx.fill();ctx.restore();
-  const toes=[{x:-38,y:-31,rx:14,ry:19},{x:-19,y:-48,rx:15,ry:22},{x:2,y:-55,rx:16,ry:24},{x:24,y:-47,rx:15,ry:22},{x:43,y:-29,rx:12,ry:18}];
-  toes.forEach(t=>{
-    ctx.save();ctx.shadowColor=deep;ctx.shadowBlur=9;
-    const tg=ctx.createRadialGradient(t.x-5,t.y-9,2,t.x,t.y+2,t.ry+8);
-    tg.addColorStop(0,'#ffffff');tg.addColorStop(.24,light);tg.addColorStop(.7,main);tg.addColorStop(1,deep);
-    ctx.fillStyle=tg;ctx.beginPath();ctx.ellipse(t.x,t.y,t.rx,t.ry,-.08,0,Math.PI*2);ctx.fill();
-    ctx.shadowBlur=0;ctx.strokeStyle='#ffffffb0';ctx.lineWidth=1.8;ctx.beginPath();ctx.ellipse(t.x-2,t.y-5,t.rx*.58,t.ry*.43,-.22,Math.PI*1.08,Math.PI*1.86);ctx.stroke();
-    ctx.fillStyle='#fff4f8b8';ctx.beginPath();ctx.ellipse(t.x+1,t.y+t.ry*.42,t.rx*.31,2.4,-.08,0,Math.PI*2);ctx.fill();ctx.restore();
-  });
-  ctx.save();ctx.shadowColor=deep;ctx.shadowBlur=13;
-  const sole=ctx.createRadialGradient(-17,-18,5,4,14,75);
-  sole.addColorStop(0,'#ffffff');sole.addColorStop(.2,'#fff8fd');sole.addColorStop(.48,light);sole.addColorStop(.78,main);sole.addColorStop(1,deep);
-  ctx.fillStyle=sole;ctx.beginPath();ctx.moveTo(-43,-30);ctx.bezierCurveTo(-55,-13,-52,22,-39,45);ctx.bezierCurveTo(-29,62,-13,68,2,67);ctx.bezierCurveTo(25,66,42,51,48,29);ctx.bezierCurveTo(55,7,49,-18,39,-32);ctx.bezierCurveTo(22,-42,-23,-43,-43,-30);ctx.closePath();ctx.fill();ctx.restore();
-  ctx.save();ctx.strokeStyle='#ffffff9a';ctx.lineWidth=2.2;ctx.beginPath();ctx.moveTo(-39,-17);ctx.quadraticCurveTo(-48,13,-34,39);ctx.quadraticCurveTo(-17,60,3,59);ctx.stroke();
-  const glow=ctx.createRadialGradient(0,48,1,0,48,28);glow.addColorStop(0,'#fff9d9c8');glow.addColorStop(1,'#fff9d900');ctx.fillStyle=glow;ctx.beginPath();ctx.ellipse(0,48,30,17,0,0,Math.PI*2);ctx.fill();ctx.restore();
-  ctx.fillStyle=face;
-  [-16,16].forEach(ex=>{ctx.beginPath();ctx.ellipse(ex,7,6.8,9.5,0,0,Math.PI*2);ctx.fill();ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(ex-2,3.5,2.3,0,Math.PI*2);ctx.fill();ctx.fillStyle=face;});
-  ctx.strokeStyle=face;ctx.lineWidth=3.7;ctx.lineCap='round';ctx.beginPath();ctx.arc(0,20,9,.18,Math.PI-.18);ctx.stroke();
-  ctx.fillStyle='#ff8da9b8';[-31,31].forEach(bx=>{ctx.beginPath();ctx.ellipse(bx,19,7.5,4.2,0,0,Math.PI*2);ctx.fill();});
-  ctx.fillStyle='#fff5f5';[-35,-27,27,35].forEach((bx,i)=>{ctx.beginPath();ctx.arc(bx,17+(i%2)*4,1.15,0,Math.PI*2);ctx.fill();});
+  const flash=g.footFlash[lane],active=flash&&flash.until>elapsed,good=active&&flash.good,bad=active&&!flash.good;
+  const base=good?'#45f08b':bad?'#ff4c61':main,glow=good?'#45ff9b':bad?'#ff354d':main;
+  ctx.save();ctx.shadowColor=glow;ctx.shadowBlur=active?34:20;ctx.fillStyle=base+'55';ctx.beginPath();ctx.ellipse(0,20,55,72,0,0,Math.PI*2);ctx.fill();ctx.restore();
+  const sole=ctx.createLinearGradient(-38,-48,42,66);
+  sole.addColorStop(0,'#fff');sole.addColorStop(.22,good?'#d8ffe7':bad?'#ffe0e4':light);sole.addColorStop(.62,base);sole.addColorStop(1,good?'#12a957':bad?'#c91f39':(lane?'#0879c9':'#d92e79'));
+  ctx.save();ctx.shadowColor=glow;ctx.shadowBlur=active?27:13;ctx.fillStyle=sole;ctx.beginPath();ctx.moveTo(-39,-42);ctx.bezierCurveTo(-55,-25,-53,18,-39,48);ctx.bezierCurveTo(-28,69,-10,76,7,70);ctx.bezierCurveTo(35,62,52,39,51,9);ctx.bezierCurveTo(51,-19,39,-42,20,-49);ctx.bezierCurveTo(1,-57,-25,-55,-39,-42);ctx.closePath();ctx.fill();ctx.restore();
+  const toes=[[-36,-37,11,15],[-19,-51,12,17],[0,-56,13,19],[20,-50,12,17],[38,-36,10,14]];
+  toes.forEach(([tx,ty,rx,ry])=>{ctx.save();ctx.shadowColor=glow;ctx.shadowBlur=7;ctx.fillStyle=good?'#aaffc8':bad?'#ffb3bd':light;ctx.beginPath();ctx.ellipse(tx,ty,rx,ry,-.08,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#ffffffb8';ctx.lineWidth=2;ctx.beginPath();ctx.arc(tx-2,ty-4,rx*.55,Math.PI*1.08,Math.PI*1.78);ctx.stroke();ctx.restore();});
+  ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='34px "Apple Color Emoji","Segoe UI Emoji",sans-serif';ctx.shadowColor='#43213b88';ctx.shadowBlur=5;ctx.fillText(g.footMood[lane]||'🥹',0,13);ctx.shadowBlur=0;
+  ctx.save();ctx.translate(0,91);ctx.fillStyle='#241a35';ctx.strokeStyle=glow;ctx.lineWidth=2;roundRect(ctx,-57,-14,114,28,14);ctx.fill();ctx.stroke();ctx.fillStyle=good?'#7dffb0':bad?'#ff9aa6':light;ctx.font='900 11px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(label,0,0);ctx.restore();
   ctx.restore();
-  ctx.save();ctx.translate(x,y+77);ctx.shadowColor='#00000055';ctx.shadowBlur=8;
-  const plate=ctx.createLinearGradient(0,-15,0,16);plate.addColorStop(0,'#51405b');plate.addColorStop(1,'#241d31');
-  ctx.fillStyle=plate;ctx.strokeStyle=main;ctx.lineWidth=2;roundRect(ctx,-55,-14,110,28,14);ctx.fill();ctx.stroke();
-  ctx.shadowBlur=0;ctx.fillStyle=light;ctx.font='900 13px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(label,0,0);ctx.restore();
 }
 function beatAnimate(){
   const g=activeBeatGame;if(!g||g.finished||!g.started)return;
-  const elapsed=Math.max(0,(performance.now()-g.startAt)/1000);
-  while(g.index<g.notes.length&&g.notes[g.index].time<elapsed-.2){const n=g.notes[g.index];if(!n.done){n.done=true;g.misses++;g.streak=0;g.points=Math.max(0,g.points-25);g.overlay.querySelector('#beat-feedback').textContent='MISS';}g.index++;}
+  const elapsed=g.audio.currentTime;
+  while(g.index<g.notes.length&&g.notes[g.index].time<elapsed-.16){const n=g.notes[g.index];if(!n.done){n.done=true;g.misses++;g.streak=0;g.points=Math.max(0,g.points-25);g.footFlash[n.lane]={until:elapsed+.95,good:false};g.footMood[n.lane]='😔';g.overlay.querySelector('#beat-feedback').textContent='MISS';g.overlay.querySelector('#beat-feedback').dataset.grade='miss';}g.index++;}
   const left=g.notes.filter(n=>!n.done).length;g.overlay.querySelector('#beat-left').textContent=left;
   g.overlay.querySelector('#beat-score').textContent=g.points.toLocaleString('ru-RU');
   beatDraw(g,elapsed);
-  if(elapsed>g.notes[g.notes.length-1].time+1.5){finishBeatGame();return;}
+  if(elapsed>g.notes[g.notes.length-1].time+1.15){finishBeatGame();return;}
   g.raf=requestAnimationFrame(beatAnimate);
 }
 async function finishBeatGame(){
@@ -5144,7 +5128,7 @@ async function finishBeatGame(){
     const state=beatChallengeStates.get(g.gameId);if(state){state.results[String(myProfile.id)]=result;renderBeatChallenge(state);}
     button.disabled=false;button.textContent='Готово · '+result.points+' очков';
     button.addEventListener('click',closeBeatGame,{once:true});
-    showOnetToast('Beat Rush','Результат автоматически сохранён!');
+    showOnetToast('Музыкальные пятки','Результат автоматически сохранён!');
   }catch(e){button.disabled=false;button.textContent='Повторить сохранение';button.addEventListener('click',async()=>{button.disabled=true;g.finished=false;await finishBeatGame();},{once:true});showOnetToast('Ошибка сохранения',e.message||'Попробуй ещё раз.');g.finished=true;}
 }
 
