@@ -5069,25 +5069,30 @@ function beatHit(lane){
 }
 function beatDraw(g,elapsed){
   const ctx=g.ctx,w=360,h=650;ctx.clearRect(0,0,w,h);
-  const bg=ctx.createLinearGradient(0,0,0,h);bg.addColorStop(0,'#100e1a');bg.addColorStop(1,'#1b1427');ctx.fillStyle=bg;ctx.fillRect(0,0,w,h);
-  const laneX=[90,270],laneW=146,top=18,bottom=470,hitY=400;
+  const bg=ctx.createLinearGradient(0,0,0,h);bg.addColorStop(0,'#100d1c');bg.addColorStop(.55,'#1b1630');bg.addColorStop(1,'#100d1b');ctx.fillStyle=bg;ctx.fillRect(0,0,w,h);
+  // Subtle stage lights and beat grid.
+  for(let i=0;i<2;i++){const x=i?270:90,c=i?'#3ccfff':'#ff70b8';const halo=ctx.createRadialGradient(x,230,4,x,230,175);halo.addColorStop(0,c+'22');halo.addColorStop(1,c+'00');ctx.fillStyle=halo;ctx.fillRect(x-175,55,350,350);}
+  const laneX=[90,270],laneW=146,top=20,bottom=470,hitY=400;
   for(let i=0;i<2;i++){
     const x=laneX[i]-laneW/2,accent=i?'#39c9ff':'#ff68b5';
-    ctx.save();ctx.shadowColor=accent;ctx.shadowBlur=16;ctx.fillStyle='#171426';ctx.strokeStyle=i?'#416b9a':'#99506f';ctx.lineWidth=3;
-    roundRect(ctx,x,top,laneW,bottom-top,29);ctx.fill();ctx.stroke();ctx.restore();
-    ctx.fillStyle='#ffffff09';roundRect(ctx,x+9,top+9,laneW-18,bottom-top-18,23);ctx.fill();
-    ctx.setLineDash([2,14]);ctx.strokeStyle=accent+'88';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(laneX[i],top+40);ctx.lineTo(laneX[i],hitY-18);ctx.stroke();ctx.setLineDash([]);
-    ctx.strokeStyle='#ffffff24';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x+8,hitY);ctx.lineTo(x+laneW-8,hitY);ctx.stroke();
+    ctx.save();ctx.shadowColor=accent;ctx.shadowBlur=18;ctx.fillStyle='#171426';ctx.strokeStyle=accent+'88';ctx.lineWidth=2;
+    roundRect(ctx,x,top,laneW,bottom-top,25);ctx.fill();ctx.stroke();ctx.restore();
+    ctx.fillStyle='#ffffff08';roundRect(ctx,x+8,top+8,laneW-16,bottom-top-16,19);ctx.fill();
+    ctx.setLineDash([3,13]);ctx.strokeStyle=accent+'55';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(laneX[i],top+30);ctx.lineTo(laneX[i],hitY-22);ctx.stroke();ctx.setLineDash([]);
+    // Hit zone glows when this lane was just pressed.
+    const flash=g.footFlash[i],on=flash&&flash.until>elapsed;
+    ctx.save();ctx.shadowColor=on?(flash.good?'#42ff91':'#ff354d'):accent;ctx.shadowBlur=on?30:10;
+    ctx.strokeStyle=on?(flash.good?'#59ffa0':'#ff5267'):accent+'aa';ctx.lineWidth=on?5:2;
+    ctx.beginPath();ctx.moveTo(x+10,hitY);ctx.lineTo(x+laneW-10,hitY);ctx.stroke();ctx.restore();
   }
-  for(const n of g.notes){if(n.done)continue;const y=hitY-(n.time-elapsed)*255;if(y<top-40||y>hitY+35)continue;const x=laneX[n.lane],color=n.lane?'#39caff':'#ff72b9';
-    ctx.save();ctx.translate(x,y);ctx.shadowColor=color;ctx.shadowBlur=19;
-    const gr=ctx.createLinearGradient(0,-19,0,20);gr.addColorStop(0,n.lane?'#c5f7ff':'#ffd5eb');gr.addColorStop(.48,color);gr.addColorStop(1,n.lane?'#0879d4':'#d92e79');ctx.fillStyle=gr;
-    roundRect(ctx,-57,-19,114,38,20);ctx.fill();
-    ctx.strokeStyle='#ffffffa8';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-42,-12);ctx.quadraticCurveTo(0,-19,42,-12);ctx.stroke();
-    ctx.shadowBlur=0;ctx.strokeStyle=n.lane?'#063e70':'#68133d';ctx.lineWidth=5;ctx.lineCap='round';ctx.lineJoin='round';ctx.beginPath();ctx.moveTo(-9,-4);ctx.lineTo(0,5);ctx.lineTo(9,-4);ctx.stroke();ctx.restore();
+  for(const n of g.notes){if(n.done)continue;const y=hitY-(n.time-elapsed)*300;if(y<top-35||y>hitY+38)continue;const x=laneX[n.lane],color=n.lane?'#39caff':'#ff72b9';
+    ctx.save();ctx.translate(x,y);ctx.shadowColor=color;ctx.shadowBlur=24;
+    const gr=ctx.createLinearGradient(0,-25,0,25);gr.addColorStop(0,'#fff');gr.addColorStop(.35,n.lane?'#9ceeff':'#ffc5e2');gr.addColorStop(.75,color);gr.addColorStop(1,n.lane?'#0879d4':'#d92e79');ctx.fillStyle=gr;
+    ctx.beginPath();ctx.moveTo(0,-25);ctx.lineTo(42,0);ctx.lineTo(0,25);ctx.lineTo(-42,0);ctx.closePath();ctx.fill();
+    ctx.shadowBlur=0;ctx.strokeStyle='#ffffffc9';ctx.lineWidth=2;ctx.stroke();
+    ctx.strokeStyle=n.lane?'#075b8d':'#9d245b';ctx.lineWidth=5;ctx.lineCap='round';ctx.lineJoin='round';ctx.beginPath();ctx.moveTo(-9,-7);ctx.lineTo(0,3);ctx.lineTo(9,-7);ctx.stroke();ctx.restore();
   }
-  // glossy lane controls, matching the pink/blue reference
-  for(let i=0;i<2;i++){const x=laneX[i],color=i?'#39caff':'#ff72b9';ctx.save();ctx.shadowColor=color;ctx.shadowBlur=18;ctx.strokeStyle=color;ctx.lineWidth=3;ctx.fillStyle='#ffffff0b';roundRect(ctx,x-69,hitY+105,138,48,24);ctx.fill();ctx.stroke();ctx.restore();ctx.strokeStyle=color;ctx.lineWidth=6;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(x-17,hitY+129);ctx.lineTo(x+17,hitY+129);ctx.stroke();}
+  // Two large, clearly visible foot-shaped touch pads.
   drawBeatFoot(ctx,90,555,'#ff70b8','#ffb4d7','ЛЕВАЯ',g,0,elapsed);
   drawBeatFoot(ctx,270,555,'#38caff','#a7efff','ПРАВАЯ',g,1,elapsed);
 }
@@ -5095,15 +5100,49 @@ function roundRect(ctx,x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r);}
 function drawBeatFoot(ctx,x,y,main,light,label,g,lane,elapsed){
   ctx.save();ctx.translate(x,y);
   const flash=g.footFlash[lane],active=flash&&flash.until>elapsed,good=active&&flash.good,bad=active&&!flash.good;
-  const base=good?'#45f08b':bad?'#ff4c61':main,glow=good?'#45ff9b':bad?'#ff354d':main;
-  ctx.save();ctx.shadowColor=glow;ctx.shadowBlur=active?34:20;ctx.fillStyle=base+'55';ctx.beginPath();ctx.ellipse(0,20,55,72,0,0,Math.PI*2);ctx.fill();ctx.restore();
-  const sole=ctx.createLinearGradient(-38,-48,42,66);
-  sole.addColorStop(0,'#fff');sole.addColorStop(.22,good?'#d8ffe7':bad?'#ffe0e4':light);sole.addColorStop(.62,base);sole.addColorStop(1,good?'#12a957':bad?'#c91f39':(lane?'#0879c9':'#d92e79'));
-  ctx.save();ctx.shadowColor=glow;ctx.shadowBlur=active?27:13;ctx.fillStyle=sole;ctx.beginPath();ctx.moveTo(-39,-42);ctx.bezierCurveTo(-55,-25,-53,18,-39,48);ctx.bezierCurveTo(-28,69,-10,76,7,70);ctx.bezierCurveTo(35,62,52,39,51,9);ctx.bezierCurveTo(51,-19,39,-42,20,-49);ctx.bezierCurveTo(1,-57,-25,-55,-39,-42);ctx.closePath();ctx.fill();ctx.restore();
-  const toes=[[-36,-37,11,15],[-19,-51,12,17],[0,-56,13,19],[20,-50,12,17],[38,-36,10,14]];
-  toes.forEach(([tx,ty,rx,ry])=>{ctx.save();ctx.shadowColor=glow;ctx.shadowBlur=7;ctx.fillStyle=good?'#aaffc8':bad?'#ffb3bd':light;ctx.beginPath();ctx.ellipse(tx,ty,rx,ry,-.08,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#ffffffb8';ctx.lineWidth=2;ctx.beginPath();ctx.arc(tx-2,ty-4,rx*.55,Math.PI*1.08,Math.PI*1.78);ctx.stroke();ctx.restore();});
-  ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='34px "Apple Color Emoji","Segoe UI Emoji",sans-serif';ctx.shadowColor='#43213b88';ctx.shadowBlur=5;ctx.fillText(g.footMood[lane]||'🥹',0,13);ctx.shadowBlur=0;
-  ctx.save();ctx.translate(0,91);ctx.fillStyle='#241a35';ctx.strokeStyle=glow;ctx.lineWidth=2;roundRect(ctx,-57,-14,114,28,14);ctx.fill();ctx.stroke();ctx.fillStyle=good?'#7dffb0':bad?'#ff9aa6':light;ctx.font='900 11px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(label,0,0);ctx.restore();
+  const color=good?'#36e879':bad?'#ff3e56':main,deep=good?'#079a49':bad?'#bf1835':(lane?'#0879bd':'#c92d78');
+  // Foot silhouette with five separate toes, not a sticker/emoji.
+  const sole=ctx.createLinearGradient(-40,-60,45,75);
+  sole.addColorStop(0,'#fff');sole.addColorStop(.18,good?'#e1ffed':bad?'#ffe5e8':light);
+  sole.addColorStop(.56,color);sole.addColorStop(1,deep);
+  ctx.save();ctx.shadowColor=color;ctx.shadowBlur=active?38:17;ctx.fillStyle=sole;
+  ctx.beginPath();ctx.moveTo(-34,-28);
+  ctx.bezierCurveTo(-49,-45,-45,-70,-30,-76);
+  ctx.bezierCurveTo(-17,-82,-10,-67,-6,-58);
+  ctx.bezierCurveTo(0,-76,12,-86,23,-77);
+  ctx.bezierCurveTo(35,-67,29,-48,27,-39);
+  ctx.bezierCurveTo(47,-36,53,-16,48,13);
+  ctx.bezierCurveTo(45,48,27,73,0,76);
+  ctx.bezierCurveTo(-28,76,-49,48,-49,17);
+  ctx.bezierCurveTo(-50,-5,-48,-22,-34,-28);ctx.closePath();ctx.fill();ctx.restore();
+  // Toe grooves and soft sole contour.
+  ctx.save();ctx.strokeStyle='#ffffffa8';ctx.lineWidth=2.2;ctx.lineCap='round';
+  ctx.beginPath();ctx.moveTo(-35,-31);ctx.quadraticCurveTo(-45,-8,-38,26);ctx.quadraticCurveTo(-25,62,0,64);ctx.quadraticCurveTo(30,58,39,20);ctx.stroke();
+  ctx.strokeStyle='#ffffff85';ctx.lineWidth=1.5;
+  [-29,-12,7,25].forEach((tx,k)=>{ctx.beginPath();ctx.moveTo(tx,-43+k*2);ctx.quadraticCurveTo(tx+4,-34+k*2,tx+2,-25+k*2);ctx.stroke();});
+  ctx.restore();
+  // Face is drawn directly on the foot: eyes, brows, cheeks and mouth.
+  const face=good?'#075b35':bad?'#7b1024':'#38213c';
+  ctx.fillStyle=face;ctx.strokeStyle=face;ctx.lineCap='round';
+  if(g.footMood[lane]==='😂'){
+    [-15,15].forEach(ex=>{ctx.lineWidth=4;ctx.beginPath();ctx.arc(ex,1,7,Math.PI,0);ctx.stroke();});
+    ctx.fillStyle='#ff9ab0';[-29,29].forEach(ex=>{ctx.beginPath();ctx.ellipse(ex,18,8,4,0,0,Math.PI*2);ctx.fill();});
+    ctx.strokeStyle=face;ctx.lineWidth=4;ctx.beginPath();ctx.arc(0,15,10,0,Math.PI);ctx.stroke();
+  }else if(g.footMood[lane]==='😭'){
+    [-15,15].forEach(ex=>{ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(ex-5,-2);ctx.lineTo(ex+5,4);ctx.stroke();});
+    ctx.fillStyle='#71dcff';[-15,15].forEach(ex=>{ctx.beginPath();ctx.ellipse(ex+3,17,3.5,8,0,0,Math.PI*2);ctx.fill();});
+    ctx.fillStyle=face;ctx.beginPath();ctx.ellipse(0,24,7,9,0,0,Math.PI*2);ctx.fill();
+  }else if(g.footMood[lane]==='😔'){
+    [-15,15].forEach(ex=>{ctx.lineWidth=4;ctx.beginPath();ctx.arc(ex,5,5,Math.PI,0);ctx.stroke();});
+    ctx.lineWidth=3.5;ctx.beginPath();ctx.arc(0,30,9,Math.PI,Math.PI*2);ctx.stroke();
+  }else{
+    [-15,15].forEach(ex=>{ctx.fillStyle=face;ctx.beginPath();ctx.ellipse(ex,4,5.5,8,0,0,Math.PI*2);ctx.fill();ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(ex-1.5,1,1.8,0,Math.PI*2);ctx.fill();});
+    ctx.fillStyle='#ff9ab0';[-29,29].forEach(ex=>{ctx.beginPath();ctx.ellipse(ex,17,7,4,0,0,Math.PI*2);ctx.fill();});
+    ctx.strokeStyle=face;ctx.lineWidth=3.5;ctx.beginPath();ctx.arc(0,19,8,.15,Math.PI-.15);ctx.stroke();
+  }
+  // A clear green/red flash surrounds the whole foot for one second.
+  if(active){ctx.save();ctx.strokeStyle=good?'#54ff9b':'#ff5369';ctx.lineWidth=5;ctx.shadowColor=ctx.strokeStyle;ctx.shadowBlur=28;ctx.beginPath();ctx.ellipse(0,0,57,88,0,0,Math.PI*2);ctx.stroke();ctx.restore();}
+  ctx.save();ctx.translate(0,95);ctx.fillStyle='#20192c';ctx.strokeStyle=color;ctx.lineWidth=2.5;roundRect(ctx,-58,-15,116,30,15);ctx.fill();ctx.stroke();ctx.fillStyle='#fff';ctx.font='900 11px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(label,0,0);ctx.restore();
   ctx.restore();
 }
 function beatAnimate(){
