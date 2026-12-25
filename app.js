@@ -4993,7 +4993,7 @@ function handleBeatMessage(message,event){
   if(event.type==='offer'){
     if(!state){state={gameId:id,creatorId:String(event.creatorId||message.sender_id),creatorName:String(event.creatorName||message.username||'Пользователь'),partnerId:String(event.partnerId||''),partnerName:String(event.partnerName||'Собеседник'),chartSeed:Number(event.chartSeed)||golfHashSeed(id),results:{},card:null};beatChallengeStates.set(id,state);}
     if(!state.card){
-      const intro=document.createElement('div');intro.className='message system golf-intro';intro.textContent=state.creatorId===String(myProfile?.id)?'Вы предложили сыграть в Beat Rush':state.creatorName+' предложил(а) сыграть в Beat Rush';messagesDiv.appendChild(intro);
+      const intro=document.createElement('div');intro.className='message system golf-intro';intro.textContent=state.creatorId===String(myProfile?.id)?'Вы предложили сыграть в «Музыкальные пятки»':state.creatorName+' предложил(а) сыграть в «Музыкальные пятки»';messagesDiv.appendChild(intro);
       const card=document.createElement('section');card.className='golf-challenge-card beat-challenge-card';card.dataset.beatId=id;
       card.innerHTML='<div class="golf-card-heading"><span class="golf-card-mark">🎵</span><div><strong>Одиночная игра</strong><small>Музыкальные пятки · Not The One</small></div></div><p class="golf-card-note">Лови ритм и нажимай нужную сторону. Каждый играет отдельно, результаты сравнятся после двух попыток.</p><div class="golf-score-columns"><div class="golf-player-box" data-beat-player="own"></div><div class="golf-player-box" data-beat-player="rival"></div></div><div class="golf-winner" hidden></div>';
       messagesDiv.appendChild(card);state.card=card;
@@ -5004,8 +5004,8 @@ function handleBeatMessage(message,event){
 function beatRandom(seed){let s=seed>>>0;return()=>{s=(s+0x6D2B79F5)|0;let t=s;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296;};}
 function beatChart(seed){
   const rnd=beatRandom(seed||1),notes=[],beat=60/143.55,offset=1.67;
-  // Compact ~43-second chart, driven by the actual audio clock.
-  for(let i=0;i<100;i++){
+  // Compact ~54-second chart, driven by the actual audio clock.
+  for(let i=0;i<125;i++){
     const time=offset+i*beat,dense=i%8===2||i%8===6;
     if(!dense&&i%4===3&&rnd()<.22)continue;
     notes.push({time,lane:rnd()<.5?0:1,id:i,done:false});
@@ -5015,7 +5015,7 @@ function beatChart(seed){
 }
 function openBeatGame(gameId){
   const state=beatChallengeStates.get(String(gameId));if(!state||!myProfile)return;
-  if(state.results[String(myProfile.id)]){showOnetToast('Beat Rush','Ты уже прошёл этот раунд.');return;}
+  if(state.results[String(myProfile.id)]){showOnetToast('Музыкальные пятки','Ты уже прошёл этот раунд.');return;}
   closeBeatGame();
   const overlay=document.createElement('div');overlay.id='onet-beat-overlay';overlay.className='onet-beat-overlay';
   overlay.innerHTML='<div class="onet-beat-shell"><header class="onet-beat-top"><button type="button" class="onet-beat-close" aria-label="Закрыть">×</button><div><strong>МУЗЫКАЛЬНЫЕ ПЯТКИ</strong><small>DJ HAI CENA · NOT THE ONE</small></div><span class="beat-score-pill" id="beat-score">0</span></header><div class="beat-progress" aria-label="Прогресс раунда"><i class="active"></i><i></i><i></i><i></i><i></i><i></i></div><div class="beat-meta"><span>ТОЧНОСТЬ <b id="beat-accuracy">—</b></span><span>СЕРИЯ <b id="beat-streak">0</b></span><span>ОСТАЛОСЬ <b id="beat-left">—</b></span></div><div class="beat-board"><canvas id="beat-canvas" width="360" height="650"></canvas><div class="beat-feedback" id="beat-feedback">ГОТОВ?</div></div><div class="beat-pad-row"><button type="button" class="beat-pad beat-left" id="beat-left-pad" aria-label="Левая дорожка"></button><button type="button" class="beat-pad beat-right" id="beat-right-pad" aria-label="Правая дорожка"></button></div><button type="button" class="beat-start-button" id="beat-start">НАЧАТЬ</button><p class="beat-instruction">Попадай по розовым и голубым стрелкам в момент касания линии.</p></div>';
@@ -5030,8 +5030,8 @@ function openBeatGame(gameId){
     const playPromise=g.audio.play();
     if(playPromise&&typeof playPromise.catch==='function'){
       playPromise.catch(error=>{
-        console.error('Beat Rush audio:',error);
-        if(activeBeatGame===g&&!g.finished){g.started=false;g.audio.pause();start.hidden=false;overlay.querySelector('#beat-feedback').textContent='НЕ УДАЛОСЬ ВКЛЮЧИТЬ МУЗЫКУ';showOnetToast('Beat Rush','Не удалось запустить музыку. Нажми «НАЧАТЬ» ещё раз.');}
+        console.error('Музыкальные пятки audio:',error);
+        if(activeBeatGame===g&&!g.finished){g.started=false;g.audio.pause();start.hidden=false;overlay.querySelector('#beat-feedback').textContent='НЕ УДАЛОСЬ ВКЛЮЧИТЬ МУЗЫКУ';showOnetToast('Музыкальные пятки','Не удалось запустить музыку. Нажми «НАЧАТЬ» ещё раз.');}
       });
     }
     g.started=true;g.startAt=performance.now();start.hidden=true;
@@ -5118,8 +5118,8 @@ function drawBeatFoot(ctx,x,y,main,light,label,g,lane,elapsed){
   // Toe grooves and soft sole contour.
   ctx.save();ctx.strokeStyle='#ffffffa8';ctx.lineWidth=2.2;ctx.lineCap='round';
   ctx.beginPath();ctx.moveTo(-35,-31);ctx.quadraticCurveTo(-45,-8,-38,26);ctx.quadraticCurveTo(-25,62,0,64);ctx.quadraticCurveTo(30,58,39,20);ctx.stroke();
-  ctx.strokeStyle='#ffffff85';ctx.lineWidth=1.5;
-  [-29,-12,7,25].forEach((tx,k)=>{ctx.beginPath();ctx.moveTo(tx,-43+k*2);ctx.quadraticCurveTo(tx+4,-34+k*2,tx+2,-25+k*2);ctx.stroke();});
+  ctx.strokeStyle='#ffffffb8';ctx.lineWidth=2.4;
+  ctx.beginPath();ctx.moveTo(-2,-66);ctx.quadraticCurveTo(-1,-51,0,-38);ctx.stroke();
   ctx.restore();
   // Face is drawn directly on the foot: eyes, brows, cheeks and mouth.
   const face=good?'#075b35':bad?'#7b1024':'#38213c';
@@ -5152,11 +5152,13 @@ function beatAnimate(){
   const left=g.notes.filter(n=>!n.done).length;g.overlay.querySelector('#beat-left').textContent=left;
   g.overlay.querySelector('#beat-score').textContent=g.points.toLocaleString('ru-RU');
   beatDraw(g,elapsed);
-  if(elapsed>g.notes[g.notes.length-1].time+1.15){finishBeatGame();return;}
+  const fadeStart=g.notes[g.notes.length-1].time+0.15,finishAt=fadeStart+3;
+  if(elapsed>=fadeStart)g.audio.volume=Math.max(0,Math.min(1,(finishAt-elapsed)/3));
+  if(elapsed>finishAt){g.audio.volume=0;finishBeatGame();return;}
   g.raf=requestAnimationFrame(beatAnimate);
 }
 async function finishBeatGame(){
-  const g=activeBeatGame;if(!g||g.finished)return;g.finished=true;if(g.raf)cancelAnimationFrame(g.raf);if(g.audio){g.audio.pause();}
+  const g=activeBeatGame;if(!g||g.finished)return;g.finished=true;if(g.raf)cancelAnimationFrame(g.raf);if(g.audio){g.audio.volume=0;g.audio.pause();}
   const accuracy=g.hits+g.misses?Math.round(g.hits/(g.hits+g.misses)*100):0;
   const result={points:g.points,accuracy,bestStreak:g.bestStreak,hits:g.hits,misses:g.misses,perfect:g.judgements.perfect,great:g.judgements.great,good:g.judgements.good};
   g.overlay.querySelector('#beat-feedback').textContent='РАУНД ЗАВЕРШЁН';
