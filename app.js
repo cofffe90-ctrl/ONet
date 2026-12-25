@@ -5021,6 +5021,22 @@ function raceNearestTrack(track,x,y){
 function raceSpawnParticle(list,x,y,vx,vy,life,size){
   list.push({x,y,vx,vy,life,maxLife:life,size});
 }
+function raceTrackPath(ctx,track){
+  const pts=track&&track.points;if(!pts||!pts.length)return;
+  ctx.beginPath();ctx.moveTo(pts[0].x,pts[0].y);
+  for(let i=1;i<pts.length;i++)ctx.lineTo(pts[i].x,pts[i].y);
+  ctx.closePath();
+}
+function raceOffsetPath(ctx,track,offset){
+  const pts=track&&track.points;if(!pts||!pts.length)return;
+  ctx.beginPath();
+  for(let i=0;i<pts.length;i++){
+    const p=pts[i],nx=-(p.ty||0),ny=(p.tx||0);
+    const x=p.x+nx*offset,y=p.y+ny*offset;
+    if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
+  }
+  ctx.closePath();
+}
 function drawRace(){
   const g=activeRaceGame;if(!g)return;
   const ctx=g.canvas.getContext('2d'),w=360,h=560,scale=.52;
