@@ -1527,9 +1527,9 @@ function golfSeededRandom(seed) {
 
 function golfCourses(seed) {
   const layouts = [
-    { name: 'Лужайка', difficulty: 'Лёгкий', start: [180, 475], hole: [180, 82], count: 1 },
-    { name: 'Поворот', difficulty: 'Средний', start: [55, 475], hole: [305, 82], count: 3 },
-    { name: 'Узкий проход', difficulty: 'Сложный', start: [180, 490], hole: [180, 70], count: 5 }
+    { name: 'Лужайка', difficulty: 'Лёгкий', start: [180, 475], hole: [180, 82], count: 2 },
+    { name: 'Поворот', difficulty: 'Средний', start: [55, 475], hole: [305, 82], count: 5 },
+    { name: 'Узкий проход', difficulty: 'Сложный', start: [180, 490], hole: [180, 70], count: 8 }
   ];
   return layouts.map((layout, level) => {
     const random = golfSeededRandom((Number(seed) || 1) + (level + 1) * 0x9E3779B9);
@@ -1537,9 +1537,10 @@ function golfCourses(seed) {
     let attempts = 0;
     while (obstacles.length < layout.count && attempts < 180) {
       attempts++;
-      const x = 54 + random() * 252;
-      const y = 132 + random() * 306;
-      const r = 21 + random() * (level === 0 ? 7 : level === 1 ? 10 : 13);
+      // Keep every obstacle in the central playing area; difficulty grows by density.
+      const x = 91 + random() * 178;
+      const y = 158 + random() * 252;
+      const r = 19 + random() * (level === 0 ? 5 : level === 1 ? 7 : 9);
       const fromStart = Math.hypot(x - layout.start[0], y - layout.start[1]);
       const fromHole = Math.hypot(x - layout.hole[0], y - layout.hole[1]);
       const clearOfOthers = obstacles.every(o => Math.hypot(x - o.x, y - o.y) > r + o.r + 24);
@@ -1614,7 +1615,7 @@ function startGolfLevel() {
   g.overlay.querySelector('#golf-strokes').textContent = '0';
   g.overlay.querySelector('#golf-hole-points').textContent = '—';
   g.overlay.querySelector('#golf-next-button').hidden = true;
-  g.overlay.querySelector('#golf-aim-hint').textContent = 'Потяни от мяча назад и отпусти';
+  g.overlay.querySelector('#golf-aim-hint').textContent = 'Потяни мяч назад — стрелка покажет направление и силу';
   g.overlay.querySelectorAll('.golf-level-progress i').forEach((el,i)=>el.classList.toggle('done',i<g.level));
   drawGolfCourse();
   golfAnimate();
@@ -1694,9 +1695,37 @@ function drawGolfCourse() {
   const flag=ctx.createLinearGradient(hole[0],hole[1]-48,hole[0]+27,hole[1]-30);flag.addColorStop(0,'#fff');flag.addColorStop(1,'#d7e8d9');ctx.fillStyle=flag;ctx.fill();ctx.restore();
   const b=g.ball;
   if(g.dragging&&g.pointer){
-    ctx.beginPath();ctx.moveTo(b.x,b.y);ctx.lineTo(g.pointer.x,g.pointer.y);ctx.strokeStyle='rgba(255,255,255,.85)';ctx.lineWidth=3;ctx.setLineDash([6,5]);ctx.stroke();ctx.setLineDash([]);
-    const p=Math.min(1,Math.hypot(b.x-g.pointer.x,b.y-g.pointer.y)/125);
-    ctx.beginPath();ctx.arc(b.x,b.y,13+p*7,0,Math.PI*2);ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.stroke();
+    const dx=b.x-g.pointer.x, dy=b.y-g.pointer.y;
+    const distance=Math.hypot(dx,dy);
+    const nx=dx/Math.max(1,distance), ny=dy/Math.max(1,distance);
+    const power=Math.min(13,distance*.105);
+    const ratio=Math.min(1,power/13);
+    const aimColor=ratio<.34?'#45e28a':ratio<.68?'#ffd34e':'#ff625e';
+    const arrowLength=38+ratio*55;
+    const tipX=b.x+nx*arrowLength, tipY=b.y+ny*arrowLength;
+    const wing=10+ratio*2.5;
+    ctx.save();
+    ctx.shadowColor=aimColor;ctx.shadowBlur=12;
+    ctx.strokeStyle=aimColor;ctx.fillStyle=aimColor;ctx.lineWidth=4.5;
+    ctx.lineCap='round';ctx.lineJoin='round';
+    ctx.beginPath();ctx.moveTo(b.x+nx*13,b.y+ny*13);ctx.lineTo(tipX,tipY);ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(tipX,tipY);
+    ctx.lineTo(tipX-nx*16-ny*wing,tipY-ny*16+nx*wing);
+    ctx.lineTo(tipX-nx*16+ny*wing,tipY-ny*16-nx*wing);
+    ctx.closePath();ctx.fill();
+    ctx.restore();
+    const label=ratio<.34?'СЛАБО':ratio<.68?'СРЕДНЕ':'СИЛЬНО';
+    const labelX=Math.max(54,Math.min(306,tipX));
+    const labelY=Math.max(34,Math.min(520,tipY-22));
+    ctx.save();ctx.font='800 10px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';
+    const labelWidth=ctx.measureText(label).width+18;
+    ctx.fillStyle='rgba(7,25,16,.82)';
+    ctx.beginPath();ctx.roundRect(labelX-labelWidth/2,labelY-10,labelWidth,20,10);ctx.fill();
+    ctx.strokeStyle=aimColor;ctx.lineWidth=1.2;ctx.stroke();
+    ctx.fillStyle='#fff';ctx.fillText(label,labelX,labelY+.5);ctx.restore();
+    ctx.beginPath();ctx.arc(b.x,b.y,14+ratio*7,0,Math.PI*2);
+    ctx.strokeStyle=aimColor;ctx.lineWidth=2.5;ctx.stroke();
   }
   ctx.save();ctx.beginPath();ctx.ellipse(b.x+2,b.y+5,b.r*1.05,b.r*.72,0,0,Math.PI*2);ctx.fillStyle='rgba(5,25,15,.3)';ctx.fill();
   const ballPaint=ctx.createRadialGradient(b.x-3,b.y-4,1,b.x,b.y,b.r+2);ballPaint.addColorStop(0,'#fff');ballPaint.addColorStop(1,'#cbd7d0');
