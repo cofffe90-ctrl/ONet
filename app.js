@@ -2571,7 +2571,7 @@ function onetComposerRefresh() {
 
 /* ===== ONet AR selfie camera ===== */
 let onetMaskStream=null, onetMaskFrame=0, onetMaskLandmarker=null, onetMaskLastVideoTime=-1, onetMaskLastLandmarks=null;
-let onetMaskCurrent='doll', onetMaskFacing='user', onetMaskBusy=false;
+let onetMaskCurrent='doll', onetMaskFacing='user', onetMaskBusy=false, onetMaskTorchEnabled=false, onetMaskLastDetectAt=0, onetMaskLastWarpAt=0;
 const onetMaskOptions=[
   {id:'doll',label:'Кукла',icon:'◉'},
   {id:'bigeyes',label:'Большие глаза',icon:'◎'},
@@ -2591,69 +2591,53 @@ async function onetMaskLoadTracker(){
   return onetMaskLandmarker;
 }
 function onetMaskPoint(landmarks,index,w,h){const p=landmarks[index];return{x:p.x*w,y:p.y*h};}
-function onetMaskWarp(ctx,source,landmarks,w,h){
-  const sw=source.width,sh=source.height,srcCtx=source.getContext('2d',{willReadFrequently:true});
-  srcCtx.drawImage(ctx.canvas,0,0,sw,sh);
-  const input=srcCtx.getImageData(0,0,sw,sh),output=srcCtx.createImageData(sw,sh),src=input.data,dst=output.data;
-  const point=i=>({x:landmarks[i].x*sw,y:landmarks[i].y*sh});
-  const leftEye=point(33),rightEye=point(263),mouth=point(13);
-  const leftEyeSize=Math.max(22,Math.hypot(point(133).x-point(33).x,point(133).y-point(33).y)*1.25);
-  const rightEyeSize=Math.max(22,Math.hypot(point(362).x-point(263).x,point(362).y-point(263).y)*1.25);
-  const mouthSize=Math.max(28,Math.hypot(point(61).x-point(291).x,point(61).y-point(291).y)*.8);
-  const presets=onetMaskCurrent==='doll'?{eyes:1.55,mouth:1.28,cheeks:.06}:onetMaskCurrent==='bigeyes'?{eyes:1.85,mouth:1,cheeks:0}:onetMaskCurrent==='bigmouth'?{eyes:1,mouth:1.9,cheeks:0}:{eyes:1,mouth:1,cheeks:.42};
+function onetMaskWarp(canvas,landmarks,mirror){
+  const ctx=canvas.getContext('2d',{willReadFrequently:true}),w=canvas.width,h=canvas.height;
+  const frame=ctx.getImageData(0,0,w,h),src=frame.data,dst=new Uint8ClampedArray(src);
+  const point=i=>({x:(mirror?1-landmarks[i].x:landmarks[i].x)*w,y:landmarks[i].y*h});
+  const le=point(33),re=point(263),mouth=point(13);
+  const leftEyeSize=Math.max(14,Math.hypot(point(133).x-le.x,point(133).y-le.y)*1.25);
+  const rightEyeSize=Math.max(14,Math.hypot(point(362).x-re.x,point(362).y-re.y)*1.25);
+  const mouthSize=Math.max(18,Math.hypot(point(61).x-point(291).x,point(61).y-point(291).y)*.8);
+  const preset=onetMaskCurrent==='doll'?{eyes:1.42,mouth:1.2,cheeks:.04}:onetMaskCurrent==='bigeyes'?{eyes:1.65,mouth:1,cheeks:0}:onetMaskCurrent==='bigmouth'?{eyes:1,mouth:1.55,cheeks:0}:{eyes:1,mouth:1,cheeks:.22};
   const regions=[];
-  if(presets.eyes>1){regions.push({p:leftEye,r:leftEyeSize*1.65,z:presets.eyes},{p:rightEye,r:rightEyeSize*1.65,z:presets.eyes});}
-  if(presets.mouth>1)regions.push({p:mouth,r:mouthSize*2.15,z:presets.mouth});
-  if(presets.cheeks>0)regions.push({p:point(234),r:sw*.10,z:1+presets.cheeks},{p:point(454),r:sw*.10,z:1+presets.cheeks});
-  for(let y=0;y<sh;y++)for(let x=0;x<sw;x++){
-    let sx=x,sy=y;
-    for(const region of regions){const dx=x-region.p.x,dy=y-region.p.y,d=Math.hypot(dx,dy);if(d<region.r){const t=1-d/region.r;const factor=1-(1-1/region.z)*t*t;sx=region.p.x+dx*factor;sy=region.p.y+dy*factor;}}
-    const ix=Math.max(0,Math.min(sw-1,Math.round(sx))),iy=Math.max(0,Math.min(sh-1,Math.round(sy))),from=(iy*sw+ix)*4,to=(y*sw+x)*4;
-    dst[to]=src[from];dst[to+1]=src[from+1];dst[to+2]=src[from+2];dst[to+3]=src[from+3];
+  if(preset.eyes>1)regions.push({p:le,r:leftEyeSize*1.6,z:preset.eyes},{p:re,r:rightEyeSize*1.6,z:preset.eyes});
+  if(preset.mouth>1)regions.push({p:mouth,r:mouthSize*2,z:preset.mouth});
+  if(preset.cheeks)regions.push({p:point(234),r:w*.075,z:1+preset.cheeks},{p:point(454),r:w*.075,z:1+preset.cheeks});
+  for(let y=0;y<h;y++){
+    const row=y*w*4;
+    for(let x=0;x<w;x++){
+      let sx=x,sy=y;
+      for(let k=0;k<regions.length;k++){
+        const r=regions[k],dx=x-r.p.x,dy=y-r.p.y,d2=dx*dx+dy*dy,rr=r.r*r.r;
+        if(d2<rr){const t=1-Math.sqrt(d2)/r.r,f=1-(1-1/r.z)*t*t;sx=r.p.x+dx*f;sy=r.p.y+dy*f;}
+      }
+      const ix=Math.max(0,Math.min(w-1,Math.round(sx))),iy=Math.max(0,Math.min(h-1,Math.round(sy))),to=row+x*4,from=(iy*w+ix)*4;
+      dst[to]=src[from];dst[to+1]=src[from+1];dst[to+2]=src[from+2];dst[to+3]=src[from+3];
+    }
   }
-  ctx.putImageData(output,0,0);
+  frame.data.set(dst);ctx.putImageData(frame,0,0);
 }
 function onetMaskRender(){
   const stage=document.getElementById('onet-mask-stage'),video=stage?.querySelector('video'),canvas=stage?.querySelector('canvas');
   if(!stage||!video||!canvas||!onetMaskStream)return;
   const ctx=canvas.getContext('2d');
   if(video.readyState>=2){
-    const vw=video.videoWidth||720,vh=video.videoHeight||960;
-    const scale=Math.min(1,720/vw,900/vh),cw=Math.round(vw*scale),ch=Math.round(vh*scale);
-    if(canvas.width!==cw||canvas.height!==ch){canvas.width=cw;canvas.height=ch;}
-    ctx.drawImage(video,0,0,cw,ch);
-    if(onetMaskLandmarker&&video.currentTime!==onetMaskLastVideoTime){
-      onetMaskLastVideoTime=video.currentTime;
-      try{const result=onetMaskLandmarker.detectForVideo(video,performance.now());onetMaskLastLandmarks=result.faceLandmarks?.[0]||null;}
+    const vw=video.videoWidth||640,vh=video.videoHeight||480;
+    const scale=Math.min(1,480/Math.max(vw,vh)),cw=Math.max(1,Math.round(vw*scale)),ch=Math.max(1,Math.round(vh*scale));
+    if(canvas.width!==cw||canvas.height!==ch){canvas.width=cw;canvas.height=ch;onetMaskLastWarpAt=0;}
+    ctx.save();if(onetMaskFacing==='user'){ctx.translate(cw,0);ctx.scale(-1,1);}ctx.drawImage(video,0,0,cw,ch);ctx.restore();
+    const now=performance.now();
+    if(onetMaskLandmarker&&video.currentTime!==onetMaskLastVideoTime&&now-onetMaskLastDetectAt>90){
+      onetMaskLastVideoTime=video.currentTime;onetMaskLastDetectAt=now;
+      try{const result=onetMaskLandmarker.detectForVideo(video,now);onetMaskLastLandmarks=result.faceLandmarks?.[0]||null;}
       catch(error){console.warn('ONet mask tracking:',error);}
     }
-    if(onetMaskLastLandmarks&&onetMaskCurrent!=='none'){
-      const processing=document.createElement('canvas');processing.width=cw;processing.height=ch;
-      const pctx=processing.getContext('2d',{willReadFrequently:true});pctx.drawImage(canvas,0,0);
-      onetMaskWarp(pctx,processing,onetMaskLastLandmarks,cw,ch);
-      ctx.clearRect(0,0,cw,ch);ctx.drawImage(processing,0,0);
+    if(onetMaskLastLandmarks&&onetMaskCurrent!=='none'&&now-onetMaskLastWarpAt>130){
+      onetMaskLastWarpAt=now;
+      try{onetMaskWarp(canvas,onetMaskLastLandmarks,onetMaskFacing==='user');}
+      catch(error){console.warn('ONet face filter:',error);}
     }
-    if(onetMaskFacing==='user'){ctx.save();ctx.translate(cw,0);ctx.scale(-1,1);const mirrored=document.createElement('canvas');mirrored.width=cw;mirrored.height=ch;mirrored.getContext('2d').drawImage(canvas,0,0);ctx.clearRect(0,0,cw,ch);ctx.drawImage(mirrored,0,0);ctx.restore();}
-  }
-  onetMaskFrame=requestAnimationFrame(onetMaskRender);
-}
-function onetMaskRender(){
-  const stage=document.getElementById('onet-mask-stage'),video=stage?.querySelector('video'),canvas=stage?.querySelector('canvas');
-  if(!stage||!video||!canvas||!onetMaskStream)return;
-  const ctx=canvas.getContext('2d');
-  if(video.readyState>=2){
-    const vw=video.videoWidth||720,vh=video.videoHeight||960;
-    if(canvas.width!==vw||canvas.height!==vh){canvas.width=vw;canvas.height=vh;}
-    ctx.save();
-    if(onetMaskFacing==='user'){ctx.translate(canvas.width,0);ctx.scale(-1,1);}
-    ctx.drawImage(video,0,0,canvas.width,canvas.height);
-    if(onetMaskLandmarker&&video.currentTime!==onetMaskLastVideoTime){
-      onetMaskLastVideoTime=video.currentTime;
-      try{const result=onetMaskLandmarker.detectForVideo(video,performance.now());onetMaskLastLandmarks=result.faceLandmarks?.[0]||null;}
-      catch(error){console.warn('ONet mask tracking:',error);}
-    }
-    if(onetMaskLastLandmarks)onetMaskDraw(ctx,onetMaskLastLandmarks,canvas.width,canvas.height);
-    ctx.restore();
   }
   onetMaskFrame=requestAnimationFrame(onetMaskRender);
 }
@@ -2662,15 +2646,29 @@ function onetMaskStage(close=false){
   if(close){if(existing)existing.remove();cancelAnimationFrame(onetMaskFrame);onetMaskStream?.getTracks().forEach(t=>t.stop());onetMaskStream=null;return;}
   if(existing)return;
   const stage=document.createElement('section');stage.id='onet-mask-stage';stage.className='onet-mask-stage';
-  stage.innerHTML='<div class="onet-mask-top"><button type="button" class="onet-mask-close" aria-label="Закрыть">‹</button><span>Камера с масками</span><button type="button" class="onet-mask-switch" aria-label="Переключить камеру">↻</button></div><div class="onet-mask-preview"><video autoplay muted playsinline hidden></video><canvas></canvas><div class="onet-mask-loading">Включаем камеру и загружаем маски…</div></div><div class="onet-mask-filters"></div><div class="onet-mask-bottom"><button type="button" class="onet-mask-switch" aria-label="Переключить камеру">↻</button><button type="button" class="onet-mask-shutter" aria-label="Сделать фото"></button><button type="button" class="onet-mask-send" aria-label="Отправить фото" disabled>➤</button></div>';
+  stage.innerHTML='<div class="onet-mask-top"><button type="button" class="onet-mask-close" aria-label="Закрыть">‹</button><span>Камера с масками</span><div class="onet-mask-top-actions"><button type="button" class="onet-mask-flash" aria-label="Вспышка" title="Вспышка">⚡</button><button type="button" class="onet-mask-switch" aria-label="Переключить камеру">↻</button></div></div><div class="onet-mask-preview"><video autoplay muted playsinline hidden></video><canvas></canvas><div class="onet-mask-loading">Включаем камеру и загружаем маски…</div></div><div class="onet-mask-filters"></div><div class="onet-mask-bottom"><button type="button" class="onet-mask-switch" aria-label="Переключить камеру">↻</button><button type="button" class="onet-mask-shutter" aria-label="Сделать фото"></button><button type="button" class="onet-mask-send" aria-label="Отправить фото" disabled>➤</button></div>';
   document.body.appendChild(stage);
   const filters=stage.querySelector('.onet-mask-filters');
   onetMaskOptions.forEach(item=>{const b=document.createElement('button');b.type='button';b.className='onet-mask-filter';b.dataset.mask=item.id;b.innerHTML='<span>'+item.icon+'</span>'+item.label;b.classList.toggle('active',item.id===onetMaskCurrent);b.addEventListener('click',()=>{onetMaskCurrent=item.id;filters.querySelectorAll('button').forEach(x=>x.classList.toggle('active',x===b));stage.querySelector('.onet-mask-send').disabled=true;});filters.appendChild(b);});
   const stop=()=>onetMaskStage(true);
   stage.querySelector('.onet-mask-close').addEventListener('click',stop);
+  stage.querySelector('.onet-mask-flash').addEventListener('click',async()=>{
+    const track=onetMaskStream?.getVideoTracks?.()[0];
+    if(!track){showOnetToast('Вспышка недоступна','Сначала включи камеру.');return;}
+    const next=!onetMaskTorchEnabled;
+    try{
+      await track.applyConstraints({advanced:[{torch:next}]});
+      onetMaskTorchEnabled=next;
+      stage.querySelector('.onet-mask-flash').classList.toggle('active',next);
+      stage.querySelector('.onet-mask-flash').textContent=next?'⚡':'♧';
+    }catch(error){
+      onetMaskTorchEnabled=false;
+      showOnetToast('Вспышка недоступна','На этой камере или iPhone браузер не поддерживает управление вспышкой. Попробуй заднюю камеру.');
+    }
+  });
   stage.querySelectorAll('.onet-mask-switch').forEach(b=>b.addEventListener('click',async()=>{
     onetMaskFacing=onetMaskFacing==='user'?'environment':'user';
-    try{onetMaskStream?.getTracks().forEach(t=>t.stop());onetMaskStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:onetMaskFacing},width:{ideal:1280},height:{ideal:1600}},audio:false});const v=stage.querySelector('video');v.srcObject=onetMaskStream;await v.play();onetMaskLastVideoTime=-1;onetMaskLastLandmarks=null;}
+    try{onetMaskTorchEnabled=false;onetMaskStream?.getTracks().forEach(t=>t.stop());onetMaskStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:onetMaskFacing},width:{ideal:1280},height:{ideal:1600}},audio:false});const v=stage.querySelector('video');v.srcObject=onetMaskStream;await v.play();onetMaskLastVideoTime=-1;onetMaskLastLandmarks=null;onetMaskLastDetectAt=0;onetMaskLastWarpAt=0;}
     catch(e){showOnetToast('Не удалось переключить камеру',e.message||'Камера недоступна.');}
   }));
   stage.querySelector('.onet-mask-shutter').addEventListener('click',()=>{
@@ -2689,7 +2687,7 @@ function onetMaskStage(close=false){
       if(!navigator.mediaDevices?.getUserMedia)throw new Error('Камера недоступна в этом браузере.');
       onetMaskFacing='user';
       onetMaskStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'user'},width:{ideal:1280},height:{ideal:1600}},audio:false});
-      const video=stage.querySelector('video');video.srcObject=onetMaskStream;await video.play();onetMaskLastLandmarks=null;
+      const video=stage.querySelector('video');video.srcObject=onetMaskStream;await video.play();onetMaskLastLandmarks=null;onetMaskLastDetectAt=0;onetMaskLastWarpAt=0;
       try{await onetMaskLoadTracker();}catch(e){console.warn('Face tracking unavailable:',e);stage.querySelector('.onet-mask-loading').textContent='Камера работает, но маски не загрузились. Проверь интернет.';return;}
       stage.querySelector('.onet-mask-loading').hidden=true;onetMaskLastVideoTime=-1;onetMaskRender();
     }catch(e){stage.querySelector('.onet-mask-loading').textContent=e.message||'Не удалось открыть камеру.';}
