@@ -6118,3 +6118,7 @@ body.dark-theme .screen > .header::after {
 .onet-mask-send:disabled{opacity:.35}
 .onet-mask-stage.is-closing{animation:onetVideoStageOut .2s ease both}
 @keyframes onetVideoStageOut{to{opacity:0}}
+
+.onet-mask-top-actions{display:flex;align-items:center;gap:9px}
+.onet-mask-flash{width:42px;height:42px;border:0;border-radius:50%;background:rgba(255,255,255,.15);color:#fff;font-size:21px}
+.onet-mask-flash.active{background:#fff;color:#161616;box-shadow:0 0 18px rgba(255,255,255,.55)}
