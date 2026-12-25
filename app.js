@@ -4949,7 +4949,7 @@ function handleRaceMessage(message,event){
   }else if(event.type==='result'&&state){const id=String(event.playerId||message.sender_id||'');if(id&&event.result&&!state.results[id]){state.results[id]=event.result;renderRaceChallenge(state);}}
 }
 
-const ONET_YANDEX_TRACK = 'https://music.yandex.ru/iframe/#track/63573671/17645808';
+const BEAT_AUDIO_URL = '/DJ%20HAI%20CENA%20%E2%80%94%20Not%20the%20One%20(Complete%20Version)%20(www.lightaudio.ru).m4a';
 function parseBeatEvent(content){
   if(typeof content!=='string'||!content.startsWith(ONET_BEAT_PREFIX))return null;
   try{const p=JSON.parse(content.slice(ONET_BEAT_PREFIX.length));return p&&typeof p==='object'?p:null;}catch(e){return null;}
@@ -5018,16 +5018,23 @@ function openBeatGame(gameId){
   if(state.results[String(myProfile.id)]){showOnetToast('Beat Rush','Ты уже прошёл этот раунд.');return;}
   closeBeatGame();
   const overlay=document.createElement('div');overlay.id='onet-beat-overlay';overlay.className='onet-beat-overlay';
-  overlay.innerHTML='<div class="onet-beat-shell"><header class="onet-beat-top"><button type="button" class="onet-beat-close" aria-label="Закрыть">×</button><div><strong>ROUND 1 / 6</strong><small>DJ HAI CENA · NOT THE ONE</small></div><span class="beat-score-pill" id="beat-score">0</span></header><div class="beat-progress" aria-label="Прогресс раунда"><i class="active"></i><i></i><i></i><i></i><i></i><i></i></div><div class="beat-meta"><span>ТОЧНОСТЬ <b id="beat-accuracy">—</b></span><span>СЕРИЯ <b id="beat-streak">0</b></span><span>ОСТАЛОСЬ <b id="beat-left">46</b></span></div><div class="beat-board"><canvas id="beat-canvas" width="360" height="650"></canvas><div class="beat-feedback" id="beat-feedback">ГОТОВ?</div></div><div class="beat-pad-row"><button type="button" class="beat-pad beat-left" id="beat-left-pad" aria-label="Левая дорожка"></button><button type="button" class="beat-pad beat-right" id="beat-right-pad" aria-label="Правая дорожка"></button></div><div class="beat-audio-host" aria-hidden="true"><iframe title="Музыка Beat Rush" allow="autoplay; encrypted-media; fullscreen"></iframe></div><button type="button" class="beat-start-button" id="beat-start">НАЧАТЬ</button><p class="beat-instruction">Попадай по розовым и голубым стрелкам в момент касания линии.</p></div>';
+  overlay.innerHTML='<div class="onet-beat-shell"><header class="onet-beat-top"><button type="button" class="onet-beat-close" aria-label="Закрыть">×</button><div><strong>ROUND 1 / 6</strong><small>DJ HAI CENA · NOT THE ONE</small></div><span class="beat-score-pill" id="beat-score">0</span></header><div class="beat-progress" aria-label="Прогресс раунда"><i class="active"></i><i></i><i></i><i></i><i></i><i></i></div><div class="beat-meta"><span>ТОЧНОСТЬ <b id="beat-accuracy">—</b></span><span>СЕРИЯ <b id="beat-streak">0</b></span><span>ОСТАЛОСЬ <b id="beat-left">46</b></span></div><div class="beat-board"><canvas id="beat-canvas" width="360" height="650"></canvas><div class="beat-feedback" id="beat-feedback">ГОТОВ?</div></div><div class="beat-pad-row"><button type="button" class="beat-pad beat-left" id="beat-left-pad" aria-label="Левая дорожка"></button><button type="button" class="beat-pad beat-right" id="beat-right-pad" aria-label="Правая дорожка"></button></div><button type="button" class="beat-start-button" id="beat-start">НАЧАТЬ</button><p class="beat-instruction">Попадай по розовым и голубым стрелкам в момент касания линии.</p></div>';
   document.body.appendChild(overlay);
-  const g=activeBeatGame={gameId:String(gameId),overlay,canvas:overlay.querySelector('#beat-canvas'),ctx:overlay.querySelector('#beat-canvas').getContext('2d'),notes:beatChart(state.chartSeed),started:false,finished:false,startAt:0,raf:0,index:0,points:0,hits:0,misses:0,streak:0,bestStreak:0,judgements:{perfect:0,great:0,good:0},audioStarted:false};
+  const g=activeBeatGame={gameId:String(gameId),overlay,canvas:overlay.querySelector('#beat-canvas'),ctx:overlay.querySelector('#beat-canvas').getContext('2d'),notes:beatChart(state.chartSeed),started:false,finished:false,startAt:0,raf:0,index:0,points:0,hits:0,misses:0,streak:0,bestStreak:0,judgements:{perfect:0,great:0,good:0},audio:new Audio(BEAT_AUDIO_URL)};
+  g.audio.preload='auto';g.audio.loop=false;g.audio.volume=1;
   overlay.querySelector('#beat-left').textContent=String(g.notes.length);
   const close=()=>closeBeatGame();overlay.querySelector('.onet-beat-close').addEventListener('click',close);
   const start=overlay.querySelector('#beat-start');start.addEventListener('click',()=>{
     if(g.started||g.finished)return;
-    g.started=true;g.startAt=performance.now()+2200;start.hidden=true;
-    const musicFrame=overlay.querySelector('.beat-audio-host iframe');
-    musicFrame.src=ONET_YANDEX_TRACK+'?autoplay=1';
+    g.audio.currentTime=0;
+    const playPromise=g.audio.play();
+    if(playPromise&&typeof playPromise.catch==='function'){
+      playPromise.catch(error=>{
+        console.error('Beat Rush audio:',error);
+        if(activeBeatGame===g&&!g.finished){g.started=false;g.audio.pause();start.hidden=false;overlay.querySelector('#beat-feedback').textContent='НЕ УДАЛОСЬ ВКЛЮЧИТЬ МУЗЫКУ';showOnetToast('Beat Rush','Не удалось запустить музыку. Нажми «НАЧАТЬ» ещё раз.');}
+      });
+    }
+    g.started=true;g.startAt=performance.now();start.hidden=true;
     overlay.querySelector('#beat-feedback').textContent='ПОЕХАЛИ!';
     beatAnimate();
   });
@@ -5043,7 +5050,7 @@ function openBeatGame(gameId){
   });
   beatDraw(g,0);
 }
-function closeBeatGame(){const g=activeBeatGame;if(!g)return;g.finished=true;if(g.raf)cancelAnimationFrame(g.raf);g.overlay.remove();activeBeatGame=null;}
+function closeBeatGame(){const g=activeBeatGame;if(!g)return;g.finished=true;if(g.raf)cancelAnimationFrame(g.raf);if(g.audio){g.audio.pause();g.audio.currentTime=0;}g.overlay.remove();activeBeatGame=null;}
 function beatHit(lane){
   const g=activeBeatGame;if(!g||!g.started||g.finished)return;
   const elapsed=(performance.now()-g.startAt)/1000;
@@ -5126,7 +5133,7 @@ function beatAnimate(){
   g.raf=requestAnimationFrame(beatAnimate);
 }
 async function finishBeatGame(){
-  const g=activeBeatGame;if(!g||g.finished)return;g.finished=true;if(g.raf)cancelAnimationFrame(g.raf);
+  const g=activeBeatGame;if(!g||g.finished)return;g.finished=true;if(g.raf)cancelAnimationFrame(g.raf);if(g.audio){g.audio.pause();}
   const accuracy=g.hits+g.misses?Math.round(g.hits/(g.hits+g.misses)*100):0;
   const result={points:g.points,accuracy,bestStreak:g.bestStreak,hits:g.hits,misses:g.misses,perfect:g.judgements.perfect,great:g.judgements.great,good:g.judgements.good};
   g.overlay.querySelector('#beat-feedback').textContent='РАУНД ЗАВЕРШЁН';
