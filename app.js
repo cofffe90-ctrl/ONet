@@ -1575,7 +1575,8 @@ function openGolfGame(gameId) {
       '<header class="onet-golf-top"><button type="button" class="onet-golf-close" aria-label="Закрыть">×</button><div><strong>⛳ Одиночная игра</strong><small id="golf-level-caption">Поле 1 из 3</small></div><span class="golf-total-score" id="golf-total-score">0 очков</span></header>' +
       '<div class="golf-level-progress"><i></i><i></i><i></i></div>' +
       '<div class="golf-course-meta"><strong id="golf-course-name">Лужайка</strong><span id="golf-course-difficulty">Лёгкий</span></div>' +
-      '<div class="golf-canvas-wrap"><canvas id="golf-course-canvas" width="360" height="560"></canvas><div class="golf-aim-hint" id="golf-aim-hint">Потяни от мяча назад и отпусти</div></div>' +
+      '<div class="golf-canvas-wrap"><canvas id="golf-course-canvas" width="360" height="560"></canvas><div class="golf-aim-hint" id="golf-aim-hint">Потяни мяч назад — стрелка покажет направление и силу</div></div>' +
+      '<div class="golf-power-legend"><span><i class="weak"></i>Слабый</span><span><i class="medium"></i>Средний</span><span><i class="strong"></i>Сильный</span></div>' +
       '<div class="golf-stats"><div><small>Удары</small><strong id="golf-strokes">0</strong></div><div><small>Время</small><strong id="golf-time">0:00</strong></div><div><small>Очки поля</small><strong id="golf-hole-points">—</strong></div></div>' +
       '<button type="button" class="golf-next-button" id="golf-next-button" hidden>Следующее поле</button>' +
     '</div>';
