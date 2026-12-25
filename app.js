@@ -5089,7 +5089,7 @@ async function finishBeatGame(){
   }catch(e){button.disabled=false;button.textContent='Повторить сохранение';button.addEventListener('click',async()=>{button.disabled=true;g.finished=false;await finishBeatGame();},{once:true});showOnetToast('Ошибка сохранения',e.message||'Попробуй ещё раз.');g.finished=true;}
 }
 
-function raceRandom(seed)function raceRandom(seed){let s=seed>>>0;return()=>{s=(s+0x6D2B79F5)|0;let t=s;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296;};}
+function raceRandom(seed){let s=seed>>>0;return()=>{s=(s+0x6D2B79F5)|0;let t=s;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296;};}
 function raceTrack(seed){
   const rnd=raceRandom(seed||1),controls=[],count=13;
   for(let i=0;i<count;i++){
