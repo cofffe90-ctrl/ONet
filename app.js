@@ -2570,7 +2570,7 @@ function onetComposerRefresh() {
 
 
 /* ===== ONet AR selfie camera ===== */
-let onetMaskStream=null, onetMaskFrame=0, onetMaskLandmarker=null, onetMaskLastVideoTime=-1;
+let onetMaskStream=null, onetMaskFrame=0, onetMaskLandmarker=null, onetMaskLastVideoTime=-1, onetMaskLastLandmarks=null;
 let onetMaskCurrent='dog', onetMaskFacing='user', onetMaskBusy=false;
 const onetMaskOptions=[
   {id:'dog',label:'Щенок',icon:'🐶'},
@@ -2644,9 +2644,10 @@ function onetMaskRender(){
     ctx.drawImage(video,0,0,canvas.width,canvas.height);
     if(onetMaskLandmarker&&video.currentTime!==onetMaskLastVideoTime){
       onetMaskLastVideoTime=video.currentTime;
-      try{const result=onetMaskLandmarker.detectForVideo(video,performance.now());if(result.faceLandmarks?.[0])onetMaskDraw(ctx,result.faceLandmarks[0],canvas.width,canvas.height);}
+      try{const result=onetMaskLandmarker.detectForVideo(video,performance.now());onetMaskLastLandmarks=result.faceLandmarks?.[0]||null;}
       catch(error){console.warn('ONet mask tracking:',error);}
     }
+    if(onetMaskLastLandmarks)onetMaskDraw(ctx,onetMaskLastLandmarks,canvas.width,canvas.height);
     ctx.restore();
   }
   onetMaskFrame=requestAnimationFrame(onetMaskRender);
@@ -2664,7 +2665,7 @@ function onetMaskStage(close=false){
   stage.querySelector('.onet-mask-close').addEventListener('click',stop);
   stage.querySelectorAll('.onet-mask-switch').forEach(b=>b.addEventListener('click',async()=>{
     onetMaskFacing=onetMaskFacing==='user'?'environment':'user';
-    try{onetMaskStream?.getTracks().forEach(t=>t.stop());onetMaskStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:onetMaskFacing},width:{ideal:1280},height:{ideal:1600}},audio:false});const v=stage.querySelector('video');v.srcObject=onetMaskStream;await v.play();onetMaskLastVideoTime=-1;}
+    try{onetMaskStream?.getTracks().forEach(t=>t.stop());onetMaskStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:onetMaskFacing},width:{ideal:1280},height:{ideal:1600}},audio:false});const v=stage.querySelector('video');v.srcObject=onetMaskStream;await v.play();onetMaskLastVideoTime=-1;onetMaskLastLandmarks=null;}
     catch(e){showOnetToast('Не удалось переключить камеру',e.message||'Камера недоступна.');}
   }));
   stage.querySelector('.onet-mask-shutter').addEventListener('click',()=>{
@@ -2683,7 +2684,7 @@ function onetMaskStage(close=false){
       if(!navigator.mediaDevices?.getUserMedia)throw new Error('Камера недоступна в этом браузере.');
       onetMaskFacing='user';
       onetMaskStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'user'},width:{ideal:1280},height:{ideal:1600}},audio:false});
-      const video=stage.querySelector('video');video.srcObject=onetMaskStream;await video.play();
+      const video=stage.querySelector('video');video.srcObject=onetMaskStream;await video.play();onetMaskLastLandmarks=null;
       try{await onetMaskLoadTracker();}catch(e){console.warn('Face tracking unavailable:',e);stage.querySelector('.onet-mask-loading').textContent='Камера работает, но маски не загрузились. Проверь интернет.';return;}
       stage.querySelector('.onet-mask-loading').hidden=true;onetMaskLastVideoTime=-1;onetMaskRender();
     }catch(e){stage.querySelector('.onet-mask-loading').textContent=e.message||'Не удалось открыть камеру.';}
