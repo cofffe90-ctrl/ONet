@@ -6086,3 +6086,13 @@ body.dark-theme .screen > .header::after {
 @media(max-height:760px){.race-wheel{width:132px;height:132px}}@media(max-width:370px){.race-wheel{width:122px;height:122px}}
 .beat-foot.is-holding{transform:translateY(-3px) scale(.98);border-color:#fff;box-shadow:0 0 0 2px #ffffff55,0 0 26px #ffffff44}
 .beat-foot.is-holding svg{transform:translateY(-5px) scale(1.04);filter:drop-shadow(0 0 15px #ffffffaa)}
+
+
+/* Prevent accidental text selection and iOS callouts while playing any solo game. */
+#onet-golf-overlay, #onet-race-overlay, #onet-beat-overlay,
+#onet-golf-overlay *, #onet-race-overlay *, #onet-beat-overlay * {
+  -webkit-user-select: none !important;
+  user-select: none !important;
+  -webkit-touch-callout: none !important;
+  -webkit-tap-highlight-color: transparent;
+}
