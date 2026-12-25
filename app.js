@@ -4978,7 +4978,7 @@ function openRaceGame(gameId){
   const startPoint=racePointAt(state.track||raceTrack(Number(state.trackSeed)||1),0);
   const track=state.track||raceTrack(Number(state.trackSeed)||1);
   const g=activeRaceGame={gameId:String(gameId),trackSeed:Number(state.trackSeed)||1,track,overlay,canvas:overlay.querySelector('canvas'),
-    worldX:startPoint.x,worldY:startPoint.y,heading:Math.atan2(startPoint.ty,startPoint.tx),speed:0,steer:0,steeringTarget:0,
+    worldX:startPoint.x,worldY:startPoint.y,heading:Math.atan2(startPoint.tx,-startPoint.ty),speed:0,steer:0,steeringTarget:0,
     drift:0,points:0,startedAt:Date.now(),lastAt:Date.now(),crashUntil:0,crashes:0,finished:false,raf:0,
     wheelPointer:null,accelerating:false,braking:false,collisionCooldown:0,travel:0,smoke:[],sparks:[],particles:[]};
   const close=()=>closeRaceGame();
@@ -5052,7 +5052,7 @@ function drawRace(){
     else{ctx.strokeStyle='#ffc85a';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(p.x-p.vx*2,p.y-p.vy*2);ctx.stroke();}
   }ctx.globalAlpha=1;
   // Car body, rotated independently from the camera
-  ctx.save();ctx.translate(g.worldX,g.worldY);ctx.rotate(g.heading+Math.PI/2);
+  ctx.save();ctx.translate(g.worldX,g.worldY);ctx.rotate(g.heading);
   if(g.exploded){
     ctx.fillStyle='#292321';ctx.beginPath();ctx.ellipse(0,0,40,65,0,0,Math.PI*2);ctx.fill();
     ctx.fillStyle='#ff8a24';ctx.beginPath();ctx.arc(-5,-4,30,0,Math.PI*2);ctx.fill();
