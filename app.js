@@ -3582,7 +3582,7 @@ window.onload = () => {
   }
 
   if (attachPhotoBtn && photoInput) {
-    attachPhotoBtn.addEventListener('click', () => photoInput.click());
+    attachPhotoBtn.addEventListener('click', () => { attachmentMenu?.classList.remove('show'); photoInput.click(); });
   }
 
   const soloGamesModal = document.getElementById('solo-games-modal');
@@ -3601,7 +3601,7 @@ window.onload = () => {
 
   const exchangePhotoBtn = document.getElementById('attach-photo-exchange-btn');
   if (exchangePhotoBtn) {
-    exchangePhotoBtn.addEventListener('click', () => startPhotoExchange());
+    exchangePhotoBtn.addEventListener('click', () => { attachmentMenu?.classList.remove('show'); startPhotoExchange(); });
   }
 
   if (photoExchangeInput) {
