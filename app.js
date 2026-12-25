@@ -4938,7 +4938,36 @@ function handleRaceMessage(message,event){
   }else if(event.type==='result'&&state){const id=String(event.playerId||message.sender_id||'');if(id&&event.result&&!state.results[id]){state.results[id]=event.result;renderRaceChallenge(state);}}
 }
 function raceRandom(seed){let s=seed>>>0;return()=>{s=(s+0x6D2B79F5)|0;let t=s;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296;};}
-function raceTrack(seed){const rnd=raceRandom(seed||1),bends=[];for(let i=0;i<22;i++)bends.push((rnd()-.5)*1.25);return bends;}
+function raceTrack(seed){
+  const rnd=raceRandom(seed||1),controls=[],count=13;
+  for(let i=0;i<count;i++){
+    const angle=-Math.PI/2+i/count*Math.PI*2;
+    const rx=650+(rnd()-.5)*250,ry=850+(rnd()-.5)*260;
+    controls.push({x:1150+Math.cos(angle)*rx,y:1150+Math.sin(angle)*ry});
+  }
+  const points=[];
+  for(let i=0;i<count;i++){
+    const p0=controls[(i-1+count)%count],p1=controls[i],p2=controls[(i+1)%count],p3=controls[(i+2)%count];
+    for(let j=0;j<20;j++){
+      const t=j/20,t2=t*t,t3=t2*t;
+      points.push({
+        x:.5*((2*p1.x)+(-p0.x+p2.x)*t+(2*p0.x-5*p1.x+4*p2.x-p3.x)*t2+(-p0.x+3*p1.x-3*p2.x+p3.x)*t3),
+        y:.5*((2*p1.y)+(-p0.y+p2.y)*t+(2*p0.y-5*p1.y+4*p2.y-p3.y)*t2+(-p0.y+3*p1.y-3*p2.y+p3.y)*t3)
+      });
+    }
+  }
+  let length=0;
+  for(let i=0;i<points.length;i++){const p=points[i],n=points[(i+1)%points.length];p.tx=n.x-p.x;p.ty=n.y-p.y;const len=Math.hypot(p.tx,p.ty)||1;p.tx/=len;p.ty/=len;p.length=len;p.distance=length;length+=len;}
+  return {points,length};
+}
+function racePointAt(track,distance){
+  const d=((distance%track.length)+track.length)%track.length,pts=track.points;
+  let lo=0,hi=pts.length-1;
+  while(lo<hi){const mid=(lo+hi+1)>>1;if(pts[mid].distance<=d)lo=mid;else hi=mid-1;}
+  const p=pts[lo],n=pts[(lo+1)%pts.length],t=p.length?((d-p.distance)/p.length):0;
+  const tx=p.tx,ty=p.ty;
+  return {x:p.x+(n.x-p.x)*t,y:p.y+(n.y-p.y)*t,tx,ty,nx:-ty,ny:tx};
+}
 function openRaceGame(gameId){
   const state=raceChallengeStates.get(String(gameId));if(!state||!myProfile)return;
   if(state.results[String(myProfile.id)]){showOnetToast('Гонки','Ты уже проехал эту трассу.');return;}
@@ -4946,23 +4975,58 @@ function openRaceGame(gameId){
   const overlay=document.createElement('div');overlay.id='onet-race-overlay';overlay.className='onet-race-overlay';
   overlay.innerHTML='<div class="onet-race-shell"><header class="onet-race-top"><button type="button" class="onet-race-close" aria-label="Закрыть">×</button><div><strong>🏎️ Гонки</strong><small>Одиночный заезд · общая трасса</small></div><span class="race-score-pill" id="race-score">0 очков</span></header><div class="race-progress"><div id="race-progress-fill"></div></div><div class="race-track-wrap"><canvas id="race-canvas" width="360" height="560"></canvas><div class="race-hud"><span>СКОРОСТЬ<b id="race-speed">0</b></span><span>ДРИФТ<b id="race-drift">0 м</b></span><span>ВРЕМЯ<b id="race-time">0:00</b></span></div></div><div class="race-controls"><div class="race-pedals"><button id="race-gas" class="race-pedal race-gas" type="button"><span>↑</span><small>ГАЗ</small></button><button id="race-brake" class="race-pedal race-brake" type="button"><span>↓</span><small>ТОРМОЗ</small></button></div><div class="race-wheel-area"><div id="race-wheel" class="race-wheel" role="slider" aria-label="Руль — поверните пальцем" aria-valuemin="-100" aria-valuemax="100" aria-valuenow="0"><div class="race-wheel-inner"><i></i><i></i><i></i><b></b></div></div><small>ПОВОРАЧИВАЙ РУЛЬ</small></div></div><div class="race-hint" id="race-hint">Удерживай газ и поворачивай руль. Не задевай отбойники!</div><button type="button" class="race-finish-button" id="race-finish-button" hidden>Сохранить результат</button></div>';
   document.body.appendChild(overlay);
-  const g=activeRaceGame={gameId:String(gameId),trackSeed:Number(state.trackSeed)||1,track:raceTrack(Number(state.trackSeed)||1),overlay,canvas:overlay.querySelector('canvas'),distance:0,carX:0,speed:0,steer:0,drift:0,points:0,startedAt:Date.now(),lastAt:Date.now(),crashUntil:0,crashes:0,finished:false,raf:0,wheelPointer:null,wheelAngle:0,accelerating:false,braking:false};
+  const g=activeRaceGame={gameId:String(gameId),trackSeed:Number(state.trackSeed)||1,track:raceTrack(Number(state.trackSeed)||1),overlay,canvas:overlay.querySelector('canvas'),distance:0,lane:0,headingOffset:0,speed:0,steer:0,drift:0,points:0,startedAt:Date.now(),lastAt:Date.now(),crashUntil:0,crashes:0,finished:false,raf:0,wheelPointer:null,wheelAngle:0,accelerating:false,braking:false};
   overlay.querySelector('.onet-race-close').addEventListener('click',closeRaceGame);
-  const hold=(button,key)=>{button.addEventListener('pointerdown',e=>{e.preventDefault();button.setPointerCapture?.(e.pointerId);g[key]=true;});['pointerup','pointercancel','lostpointercapture'].forEach(ev=>button.addEventListener(ev,()=>g[key]=false));};
-  hold(overlay.querySelector('#race-gas'),'accelerating');hold(overlay.querySelector('#race-brake'),'braking');
-  const wheel=overlay.querySelector('#race-wheel');
-  wheel.addEventListener('pointerdown',e=>{e.preventDefault();g.wheelPointer=e.pointerId;const r=wheel.getBoundingClientRect();g.wheelCenter={x:r.left+r.width/2,y:r.top+r.height/2};g.wheelAngle=Math.atan2(e.clientY-g.wheelCenter.y,e.clientX-g.wheelCenter.x);wheel.setPointerCapture?.(e.pointerId);});
-  wheel.addEventListener('pointermove',e=>{if(g.wheelPointer!==e.pointerId)return;const a=Math.atan2(e.clientY-g.wheelCenter.y,e.clientX-g.wheelCenter.x);let d=a-g.wheelAngle;while(d>Math.PI)d-=Math.PI*2;while(d< -Math.PI)d+=Math.PI*2;g.steer=Math.max(-1,Math.min(1,g.steer+d*1.7));g.wheelAngle=a;wheel.style.transform='rotate('+(g.steer*145)+'deg)';wheel.setAttribute('aria-valuenow',String(Math.round(g.steer*100)));});
-  ['pointerup','pointercancel','lostpointercapture'].forEach(ev=>wheel.addEventListener(ev,()=>g.wheelPointer=null));
-  raceAnimate();
+  const hold=(button,key)=>{button.addEventListener('pointerdown',e=>{e.preventDefault();button.setPointerCapture?.(e.pointerId);g[key]=true;});['poifunction raceTrackPath(ctx,track){
+  const pts=track.points;ctx.beginPath();ctx.moveTo(pts[0].x,pts[0].y);
+  for(let i=1;i<pts.length;i++)ctx.lineTo(pts[i].x,pts[i].y);ctx.closePath();
 }
-function closeRaceGame(){if(!activeRaceGame)return;cancelAnimationFrame(activeRaceGame.raf);activeRaceGame.overlay.remove();activeRaceGame=null;}
-function raceCurveAt(distance){const g=activeRaceGame;if(!g)return 0;const i=Math.floor(distance/330),f=(distance%330)/330,a=g.track[i%g.track.length],b=g.track[(i+1)%g.track.length];return(a+(b-a)*f)*1.25;}
 function drawRace(){
-  const g=activeRaceGame;if(!g)return;const ctx=g.canvas.getContext('2d'),w=360,h=560;ctx.clearRect(0,0,w,h);
-  const sky=ctx.createLinearGradient(0,0,0,h);sky.addColorStop(0,'#78c7e9');sky.addColorStop(.42,'#d7e9c9');sky.addColorStop(1,'#4e9b55');ctx.fillStyle=sky;ctx.fillRect(0,0,w,h);
-  for(let i=0;i<6;i++){const x=((i*83+g.distance*.16)%440)-40;ctx.fillStyle=i%2?'rgba(31,112,65,.25)':'rgba(255,255,255,.2)';ctx.beginPath();ctx.arc(x,170+(i%3)*16,45+(i%2)*18,0,Math.PI*2);ctx.fill();}
-  for(let y=90;y<560;y+=3){const t=(y-90)/470,look=g.distance+(1-t)*900,curve=raceCurveAt(look),center=180+curve*95*t-g.carX*36*t,half=28+112*t;ctx.fillStyle=Math.floor((y-90)/22)%2?'#eee':'#d94c43';ctx.fillRect(center-half-8,y,8,4);ctx.fillRect(center+half,y,8,4);ctx.fillStyle='#35383b';ctx.fillRect(center-half,y,half*2,4);if(Math.floor((y-90)/20)%2===0){ctx.fillStyle='rgba(255,255,255,.72)';ctx.fillRect(center-2,y,4,Math.max(2,7*t));}}
+  const g=activeRaceGame;if(!g)return;
+  const ctx=g.canvas.getContext('2d'),w=360,h=560,car=racePointAt(g.track,g.distance),scale=.52;
+  ctx.clearRect(0,0,w,h);ctx.save();ctx.translate(w/2-car.x*scale,h/2-car.y*scale);ctx.scale(scale,scale);
+  // grass with subtle texture
+  ctx.fillStyle='#648d4c';ctx.fillRect(-1200,-1200,3600,3600);
+  const rnd=raceRandom(g.trackSeed+71);
+  for(let i=0;i<260;i++){const x=rnd()*3300-500,y=rnd()*3300-500;ctx.fillStyle=i%3?'rgba(190,205,126,.13)':'rgba(30,75,35,.12)';ctx.beginPath();ctx.ellipse(x,y,10+rnd()*24,5+rnd()*12,rnd()*3,0,Math.PI*2);ctx.fill();}
+  // broad outer grass verge and tire barrier
+  raceTrackPath(ctx,g.track);ctx.lineJoin='round';ctx.lineCap='round';ctx.strokeStyle='#4b633e';ctx.lineWidth=278;ctx.stroke();
+  raceTrackPath(ctx,g.track);ctx.strokeStyle='#202326';ctx.lineWidth=244;ctx.stroke();
+  // alternating red / white kerbs on both sides
+  raceTrackPath(ctx,g.track);ctx.setLineDash([42,34]);ctx.lineDashOffset=-g.distance*.7;ctx.strokeStyle='#f4f0e5';ctx.lineWidth=222;ctx.stroke();
+  raceTrackPath(ctx,g.track);ctx.lineDashOffset=0;ctx.strokeStyle='#d33d37';ctx.lineWidth=222;ctx.stroke();
+  ctx.setLineDash([]);
+  raceTrackPath(ctx,g.track);ctx.strokeStyle='#777b7b';ctx.lineWidth=202;ctx.stroke();
+  // dark tire stacks along the outside edge
+  const pts=g.track.points;
+  for(let i=0;i<pts.length;i+=7){
+    const p=pts[i],n=pts[(i+1)%pts.length],nx=-p.ty,ny=p.tx;
+    for(const side of [-1,1]){
+      const x=p.x+nx*side*128,y=p.y+ny*side*128;
+      ctx.fillStyle='#151719';ctx.beginPath();ctx.arc(x,y,13,0,Math.PI*2);ctx.fill();
+      ctx.strokeStyle='#92999a';ctx.lineWidth=4;ctx.stroke();
+      ctx.fillStyle='#34393b';ctx.beginPath();ctx.arc(x,y,5,0,Math.PI*2);ctx.fill();
+    }
+  }
+  // start / finish stripe
+  const start=g.track.points[0],angle=Math.atan2(start.ty,start.tx);
+  ctx.save();ctx.translate(start.x,start.y);ctx.rotate(angle);
+  for(let i=0;i<12;i++){ctx.fillStyle=i%2?'#fff':'#202326';ctx.fillRect(-12,-101+i*17,24,17);}
+  ctx.restore();
+  // player's top-down car
+  const carX=car.x+car.nx*g.lane,carY=car.y+car.ny*g.lane;
+  ctx.save();ctx.translate(carX,carY);ctx.rotate(Math.atan2(car.ty,car.tx)+Math.PI/2);
+  if(Date.now()<g.crashUntil&&Math.floor(Date.now()/95)%2===0){ctx.restore();ctx.restore();return;}
+  ctx.fillStyle='rgba(0,0,0,.32)';ctx.beginPath();ctx.ellipse(0,8,35,55,0,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#15191d';ctx.fillRect(-34,-43,12,30);ctx.fillRect(22,-43,12,30);ctx.fillRect(-34,18,12,30);ctx.fillRect(22,18,12,30);
+  const body=ctx.createLinearGradient(-28,0,28,0);body.addColorStop(0,'#941b25');body.addColorStop(.5,'#ff5256');body.addColorStop(1,'#9b1823');
+  ctx.fillStyle=body;ctx.beginPath();ctx.moveTo(-20,-57);ctx.quadraticCurveTo(-31,-39,-29,26);ctx.quadraticCurveTo(-27,55,-12,59);ctx.lineTo(12,59);ctx.quadraticCurveTo(27,55,29,26);ctx.quadraticCurveTo(31,-39,20,-57);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#243f50';ctx.beginPath();ctx.moveTo(-19,-24);ctx.lineTo(19,-24);ctx.lineTo(15,13);ctx.lineTo(-15,13);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#ffe9ae';ctx.fillRect(-19,-51,12,6);ctx.fillRect(7,-51,12,6);
+  ctx.fillStyle='#b9e8ff';ctx.fillRect(-19,48,12,5);ctx.fillRect(7,48,12,5);
+  ctx.restore();ctx.restore();
+}
+yle=Math.floor((y-90)/22)%2?'#eee':'#d94c43';ctx.fillRect(center-half-8,y,8,4);ctx.fillRect(center+half,y,8,4);ctx.fillStyle='#35383b';ctx.fillRect(center-half,y,half*2,4);if(Math.floor((y-90)/20)%2===0){ctx.fillStyle='rgba(255,255,255,.72)';ctx.fillRect(center-2,y,4,Math.max(2,7*t));}}
   const carX=180+g.carX*105,carY=444;if(Date.now()<g.crashUntil&&Math.floor(Date.now()/95)%2===0)return;
   ctx.save();ctx.translate(carX,carY);ctx.fillStyle='rgba(0,0,0,.25)';ctx.beginPath();ctx.ellipse(0,13,27,42,0,0,Math.PI*2);ctx.fill();ctx.fillStyle='#161b20';ctx.fillRect(-24,-31,9,24);ctx.fillRect(15,-31,9,24);ctx.fillRect(-24,17,9,24);ctx.fillRect(15,17,9,24);
   const body=ctx.createLinearGradient(-22,0,22,0);body.addColorStop(0,'#a91f28');body.addColorStop(.48,'#fa4a4e');body.addColorStop(1,'#8e1620');ctx.fillStyle=body;ctx.beginPath();ctx.moveTo(-17,-42);ctx.quadraticCurveTo(-24,-28,-22,17);ctx.quadraticCurveTo(-20,39,-10,42);ctx.lineTo(10,42);ctx.quadraticCurveTo(20,39,22,17);ctx.quadraticCurveTo(24,-28,17,-42);ctx.closePath();ctx.fill();ctx.fillStyle='#263e50';ctx.beginPath();ctx.moveTo(-14,-24);ctx.lineTo(14,-24);ctx.lineTo(12,2);ctx.lineTo(-12,2);ctx.closePath();ctx.fill();ctx.fillStyle='#ffe9b2';ctx.fillRect(-15,-38,8,4);ctx.fillRect(7,-38,8,4);ctx.restore();
@@ -4976,15 +5040,38 @@ async function finishRaceGame(){
   button.onclick=async()=>{closeRaceGame();try{await sendRaceEvent({type:'result',gameId,playerId:String(myProfile.id),result});if(state){state.results[String(myProfile.id)]=result;renderRaceChallenge(state);}showOnetToast('Заезд завершён','Твой результат: '+points+' очков.');}catch(error){console.error('Сохранение результата гонки:',error);showOnetToast('Не удалось сохранить результат',error.message||'Попробуй ещё раз.');}};
 }
 function raceAnimate(){
-  const g=activeRaceGame;if(!g||g.finished)return;const now=Date.now(),dt=Math.min(.04,(now-g.lastAt)/1000);g.lastAt=now;const recovering=now<g.crashUntil;
+  const g=activeRaceGame;if(!g||g.finished)return;
+  const now=Date.now(),dt=Math.min(.04,(now-g.lastAt)/1000);g.lastAt=now;
+  const recovering=now<g.crashUntil;
   if(!recovering){
-    if(g.accelerating)g.speed=Math.min(220,g.speed+95*dt);else g.speed=Math.max(0,g.speed-23*dt);
-    if(g.braking)g.speed=Math.max(0,g.speed-155*dt);
-    const curve=raceCurveAt(g.distance);g.carX+=g.steer*(.42+g.speed/220*.95)*dt;g.carX-=curve*(g.speed/220)*dt*.42;g.carX=Math.max(-1.55,Math.min(1.55,g.carX));g.distance+=g.speed*dt*.72;
-    if(Math.abs(g.carX)>1.08&&g.speed>35){g.crashes++;g.speed=0;g.carX=Math.sign(g.carX)*.76;g.crashUntil=now+1450;g.points=Math.max(0,g.points-70);g.overlay.querySelector('#race-hint').textContent='Столкновение! Машина восстанавливается…';}
-    else{g.points+=g.speed*dt*.19;if(Math.abs(g.steer)>.48&&g.speed>95){g.drift+=Math.abs(g.steer)*g.speed*dt*.012;g.points+=Math.abs(g.steer)*g.speed*dt*.035;}}
-  }else if(now>=g.crashUntil){g.overlay.querySelector('#race-hint').textContent='Можно продолжать! Удерживай газ.';}
-  g.overlay.querySelector('#race-speed').textContent=Math.round(g.speed);g.overlay.querySelector('#race-drift').textContent=Math.round(g.drift)+' м';g.overlay.querySelector('#race-time').textContent=golfFormatSeconds(Math.floor((now-g.startedAt)/1000));g.overlay.querySelector('#race-score').textContent=Math.round(g.points)+' очков';g.overlay.querySelector('#race-progress-fill').style.width=Math.min(100,g.distance/3600*100)+'%';
-  drawRace();if(g.distance>=3600){finishRaceGame();return;}g.raf=requestAnimationFrame(raceAnimate);
+    if(g.accelerating)g.speed=Math.min(250,g.speed+105*dt);else g.speed=Math.max(0,g.speed-17*dt);
+    if(g.braking)g.speed=Math.max(0,g.speed-190*dt);
+    const steering=g.steer;
+    if(g.speed>5){
+      const turnRate=(.00065+g.speed/250*.0011)*steering;
+      g.headingOffset=(g.headingOffset||0)+turnRate*dt*60;
+      g.headingOffset=Math.max(-.75,Math.min(.75,g.headingOffset));
+      g.lane+=(steering*g.speed*dt*.48)+(Math.sin(g.headingOffset)*g.speed*dt*.22);
+      g.distance+=g.speed*dt*.68;
+    }
+    const edge=93;
+    if(Math.abs(g.lane)>edge&&g.speed>35){
+      g.crashes++;g.speed=0;g.lane=Math.sign(g.lane)*72;g.crashUntil=now+1550;
+      g.points=Math.max(0,g.points-90);g.overlay.querySelector('#race-hint').textContent='Столкновение с ограждением! Машина восстанавливается…';
+    }else{
+      g.points+=g.speed*dt*.2;
+      if(Math.abs(steering)>.42&&g.speed>105){g.drift+=Math.abs(steering)*g.speed*dt*.018;g.points+=Math.abs(steering)*g.speed*dt*.04;}
+      if(Math.abs(steering)<.12)g.headingOffset*=.985;
+    }
+  }else if(now>=g.crashUntil){g.overlay.querySelector('#race-hint').textContent='Машина восстановилась. Можно продолжать!';}
+  const laps=g.distance/g.track.length,progress=Math.min(1,laps);
+  g.overlay.querySelector('#race-speed').textContent=Math.round(g.speed/2.5);
+  g.overlay.querySelector('#race-drift').textContent=Math.round(g.drift)+' м';
+  g.overlay.querySelector('#race-time').textContent=golfFormatSeconds(Math.floor((now-g.startedAt)/1000));
+  g.overlay.querySelector('#race-score').textContent=Math.round(g.points)+' очков';
+  g.overlay.querySelector('#race-progress-fill').style.width=(progress*100)+'%';
+  drawRace();
+  if(g.distance>=g.track.length){finishRaceGame();return;}
+  g.raf=requestAnimationFrame(raceAnimate);
 }
 document.addEventListener('DOMContentLoaded',()=>document.getElementById('attach-race-btn')?.addEventListener('click',startRaceChallenge));
