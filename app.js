@@ -5025,13 +5025,18 @@ function openBeatGame(gameId){
   const close=()=>closeBeatGame();overlay.querySelector('.onet-beat-close').addEventListener('click',close);
   const start=overlay.querySelector('#beat-start');start.addEventListener('click',()=>{
     if(g.started||g.finished)return;
-    g.started=true;g.startAt=performance.now()+2200;start.disabled=true;start.textContent='ИГРА ИДЁТ';
+    g.started=true;g.startAt=performance.now()+2200;start.hidden=true;
     const musicFrame=overlay.querySelector('.beat-audio-host iframe');
     musicFrame.src=ONET_YANDEX_TRACK+'?autoplay=1';
     overlay.querySelector('#beat-feedback').textContent='ПОЕХАЛИ!';
     beatAnimate();
   });
   const hit=lane=>beatHit(lane);
+  g.canvas.addEventListener('pointerdown',event=>{
+    if(!g.started||g.finished)return;
+    const rect=g.canvas.getBoundingClientRect();
+    hit(event.clientX<rect.left+rect.width/2?0:1);
+  });
   ['pointerdown','click'].forEach(ev=>{
     overlay.querySelector('#beat-left-pad').addEventListener(ev,e=>{if(ev==='pointerdown'){e.preventDefault();hit(0);}});
     overlay.querySelector('#beat-right-pad').addEventListener(ev,e=>{if(ev==='pointerdown'){e.preventDefault();hit(1);}});
