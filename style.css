@@ -6030,3 +6030,24 @@ body.dark-theme .screen > .header::after {
 .race-wheel-inner b{position:absolute;left:50%;top:50%;width:28px;height:28px;transform:translate(-50%,-50%);border-radius:50%;background:linear-gradient(145deg,#a4b4bc,#35454e);border:2px solid #d2dce1}
 @media(max-height:760px){.race-wheel{width:96px;height:96px}}
 /* Same neutral starting colour; success or miss stays lit until the next tap. */
+
+
+/* Real, tappable foot characters: stable neutral colour, persistent green/red judgement. */
+.beat-board{max-height:calc(100dvh - 340px)}
+.beat-pad-row{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:14px;width:min(100%,390px);height:132px;margin:0 auto;pointer-events:auto}
+.beat-pad.beat-foot{position:relative;inset:auto;width:100%;height:132px;opacity:1;pointer-events:auto;border:1px solid #ffffff24;border-radius:20px;background:linear-gradient(160deg,#ffffff13,#ffffff08);display:flex;align-items:center;justify-content:center;gap:7px;flex-direction:column;box-shadow:0 9px 22px #0004;touch-action:manipulation}
+.beat-foot svg{height:102px;width:86px;overflow:visible;filter:drop-shadow(0 7px 8px #0006);transition:filter .16s ease,transform .16s ease}
+.beat-foot .foot-shape{fill:url(#sole-left);stroke:#f3eaff;stroke-width:2.5;stroke-linejoin:round}
+#beat-right-pad .foot-shape{fill:url(#sole-right)}
+.beat-foot .eye{fill:#34264b}.beat-foot .cheek{fill:#ee9ab9;opacity:.8}.beat-foot .mouth{fill:none;stroke:#34264b;stroke-width:3.5;stroke-linecap:round}
+.beat-foot .foot-sole-line{fill:none;stroke:#ffffff70;stroke-width:3;stroke-linecap:round}
+.beat-foot>span{font-size:9px;letter-spacing:1.6px;font-weight:900;color:#e9e2f5}
+.beat-foot.is-good{border-color:#54f39b;background:linear-gradient(150deg,#1d8053aa,#123b35aa);box-shadow:0 0 0 1px #54f39b66,0 0 24px #35f28c55}
+.beat-foot.is-good svg{filter:drop-shadow(0 0 16px #36ff98);transform:translateY(-2px)}
+.beat-foot.is-good .foot-shape{fill:#43e88a;stroke:#baffd5}
+.beat-foot.is-good .eye,.beat-foot.is-good .mouth{stroke:#075b35;fill:#075b35}
+.beat-foot.is-bad{border-color:#ff596d;background:linear-gradient(150deg,#96334baa,#421b32aa);box-shadow:0 0 0 1px #ff596d66,0 0 24px #ff354d55}
+.beat-foot.is-bad svg{filter:drop-shadow(0 0 16px #ff4058);transform:translateY(2px)}
+.beat-foot.is-bad .foot-shape{fill:#f04d61;stroke:#ffc0c9}
+.beat-foot.is-bad .eye,.beat-foot.is-bad .mouth{stroke:#7b1024;fill:#7b1024}
+@media(max-height:730px){.beat-board{max-height:calc(100dvh - 325px)}.beat-pad-row,.beat-pad.beat-foot{height:112px}.beat-foot svg{height:86px}}
