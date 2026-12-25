@@ -4973,11 +4973,34 @@ function openRaceGame(gameId){
   if(state.results[String(myProfile.id)]){showOnetToast('Гонки','Ты уже проехал эту трассу.');return;}
   closeRaceGame();
   const overlay=document.createElement('div');overlay.id='onet-race-overlay';overlay.className='onet-race-overlay';
-  overlay.innerHTML='<div class="onet-race-shell"><header class="onet-race-top"><button type="button" class="onet-race-close" aria-label="Закрыть">×</button><div><strong>🏎️ Гонки</strong><small>Одиночный заезд · общая трасса</small></div><span class="race-score-pill" id="race-score">0 очков</span></header><div class="race-progress"><div id="race-progress-fill"></div></div><div class="race-track-wrap"><canvas id="race-canvas" width="360" height="560"></canvas><div class="race-hud"><span>СКОРОСТЬ<b id="race-speed">0</b></span><span>ДРИФТ<b id="race-drift">0 м</b></span><span>ВРЕМЯ<b id="race-time">0:00</b></span></div></div><div class="race-controls"><div class="race-pedals"><button id="race-gas" class="race-pedal race-gas" type="button"><span>↑</span><small>ГАЗ</small></button><button id="race-brake" class="race-pedal race-brake" type="button"><span>↓</span><small>ТОРМОЗ</small></button></div><div class="race-wheel-area"><div id="race-wheel" class="race-wheel" role="slider" aria-label="Руль — поверните пальцем" aria-valuemin="-100" aria-valuemax="100" aria-valuenow="0"><div class="race-wheel-inner"><i></i><i></i><i></i><b></b></div></div><small>ПОВОРАЧИВАЙ РУЛЬ</small></div></div><div class="race-hint" id="race-hint">Удерживай газ и поворачивай руль. Не задевай отбойники!</div><button type="button" class="race-finish-button" id="race-finish-button" hidden>Сохранить результат</button></div>';
+  overlay.innerHTML='<div class="onet-race-shell"><header class="onet-race-top"><button type="button" class="onet-race-close" aria-label="Закрыть">×</button><div><strong>🏎️ Гонки</strong><small>2D · вид сверху · одна общая трасса</small></div><span class="race-score-pill" id="race-score">0 очков</span></header><div class="race-progress"><div id="race-progress-fill"></div></div><div class="race-track-wrap"><canvas id="race-canvas" width="360" height="560"></canvas><div class="race-hud"><span>СКОРОСТЬ<b id="race-speed">0</b></span><span>ДРИФТ<b id="race-drift">0 м</b></span><span>ВРЕМЯ<b id="race-time">0:00</b></span></div></div><div class="race-controls"><div class="race-pedals"><button id="race-gas" class="race-pedal race-gas" type="button"><span>↑</span><small>ГАЗ</small></button><button id="race-brake" class="race-pedal race-brake" type="button"><span>↓</span><small>ТОРМОЗ</small></button></div><div class="race-wheel-area"><div id="race-wheel" class="race-wheel" role="slider" aria-label="Руль — поверните пальцем" aria-valuemin="-100" aria-valuemax="100" aria-valuenow="0"><div class="race-wheel-inner"><i></i><i></i><i></i><b></b></div></div><small>ПОВОРАЧИВАЙ РУЛЬ</small></div></div><div class="race-hint" id="race-hint">Удерживай газ и поворачивай руль. Не задевай ограждения!</div><button type="button" class="race-finish-button" id="race-finish-button" hidden>Сохранить результат</button></div>';
   document.body.appendChild(overlay);
   const g=activeRaceGame={gameId:String(gameId),trackSeed:Number(state.trackSeed)||1,track:raceTrack(Number(state.trackSeed)||1),overlay,canvas:overlay.querySelector('canvas'),distance:0,lane:0,headingOffset:0,speed:0,steer:0,drift:0,points:0,startedAt:Date.now(),lastAt:Date.now(),crashUntil:0,crashes:0,finished:false,raf:0,wheelPointer:null,wheelAngle:0,accelerating:false,braking:false};
   overlay.querySelector('.onet-race-close').addEventListener('click',closeRaceGame);
-  const hold=(button,key)=>{button.addEventListener('pointerdown',e=>{e.preventDefault();button.setPointerCapture?.(e.pointerId);g[key]=true;});['poifunction raceTrackPath(ctx,track){
+  const hold=(button,key)=>{
+    button.addEventListener('pointerdown',e=>{e.preventDefault();button.setPointerCapture?.(e.pointerId);g[key]=true;});
+    ['pointerup','pointercancel','lostpointercapture'].forEach(ev=>button.addEventListener(ev,()=>g[key]=false));
+  };
+  hold(overlay.querySelector('#race-gas'),'accelerating');hold(overlay.querySelector('#race-brake'),'braking');
+  const wheel=overlay.querySelector('#race-wheel');
+  wheel.addEventListener('pointerdown',e=>{
+    e.preventDefault();g.wheelPointer=e.pointerId;const r=wheel.getBoundingClientRect();
+    g.wheelCenter={x:r.left+r.width/2,y:r.top+r.height/2};
+    g.wheelAngle=Math.atan2(e.clientY-g.wheelCenter.y,e.clientX-g.wheelCenter.x);
+    wheel.setPointerCapture?.(e.pointerId);
+  });
+  wheel.addEventListener('pointermove',e=>{
+    if(g.wheelPointer!==e.pointerId)return;
+    const angle=Math.atan2(e.clientY-g.wheelCenter.y,e.clientX-g.wheelCenter.x);let delta=angle-g.wheelAngle;
+    while(delta>Math.PI)delta-=Math.PI*2;while(delta< -Math.PI)delta+=Math.PI*2;
+    g.steer=Math.max(-1,Math.min(1,g.steer+delta*1.7));g.wheelAngle=angle;
+    wheel.style.transform='rotate('+(g.steer*145)+'deg)';wheel.setAttribute('aria-valuenow',String(Math.round(g.steer*100)));
+  });
+  ['pointerup','pointercancel','lostpointercapture'].forEach(ev=>wheel.addEventListener(ev,()=>g.wheelPointer=null));
+  raceAnimate();
+}
+function closeRaceGame(){if(!activeRaceGame)return;cancelAnimationFrame(activeRaceGame.raf);activeRaceGame.overlay.remove();activeRaceGame=null;}
+function raceTrackPath(ctx,track){
   const pts=track.points;ctx.beginPath();ctx.moveTo(pts[0].x,pts[0].y);
   for(let i=1;i<pts.length;i++)ctx.lineTo(pts[i].x,pts[i].y);ctx.closePath();
 }
