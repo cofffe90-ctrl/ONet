@@ -5018,7 +5018,7 @@ function openBeatGame(gameId){
   if(state.results[String(myProfile.id)]){showOnetToast('Музыкальные пятки','Ты уже прошёл этот раунд.');return;}
   closeBeatGame();
   const overlay=document.createElement('div');overlay.id='onet-beat-overlay';overlay.className='onet-beat-overlay';
-  overlay.innerHTML='<div class="onet-beat-shell"><header class="onet-beat-top"><button type="button" class="onet-beat-close" aria-label="Закрыть">×</button><div><strong>МУЗЫКАЛЬНЫЕ ПЯТКИ</strong><small>DJ HAI CENA · NOT THE ONE</small></div><span class="beat-score-pill" id="beat-score">0</span></header><div class="beat-progress" aria-label="Прогресс раунда"><i class="active"></i><i></i><i></i><i></i><i></i><i></i></div><div class="beat-meta"><span>ТОЧНОСТЬ <b id="beat-accuracy">—</b></span><span>СЕРИЯ <b id="beat-streak">0</b></span><span>ОСТАЛОСЬ <b id="beat-left">—</b></span></div><div class="beat-board"><canvas id="beat-canvas" width="360" height="650"></canvas><div class="beat-feedback" id="beat-feedback">ГОТОВ?</div></div><div class="beat-pad-row"><button type="button" class="beat-pad beat-left" id="beat-left-pad" aria-label="Левая дорожка"></button><button type="button" class="beat-pad beat-right" id="beat-right-pad" aria-label="Правая дорожка"></button></div><button type="button" class="beat-start-button" id="beat-start">НАЧАТЬ</button><p class="beat-instruction">Попадай по розовым и голубым стрелкам в момент касания линии.</p></div>';
+  overlay.innerHTML='<div class="onet-beat-shell"><header class="onet-beat-top"><button type="button" class="onet-beat-close" aria-label="Закрыть">×</button><div><strong>МУЗЫКАЛЬНЫЕ ПЯТКИ</strong><small>DJ HAI CENA · NOT THE ONE</small></div><span class="beat-score-pill" id="beat-score">0</span></header><div class="beat-progress" aria-label="Прогресс раунда"><i class="active"></i><i></i><i></i><i></i><i></i><i></i></div><div class="beat-meta"><span>ТОЧНОСТЬ <b id="beat-accuracy">—</b></span><span>СЕРИЯ <b id="beat-streak">0</b></span><span>ОСТАЛОСЬ <b id="beat-left">—</b></span></div><div class="beat-board"><canvas id="beat-canvas" width="360" height="650"></canvas><div class="beat-feedback" id="beat-feedback">ГОТОВ?</div></div><div class="beat-pad-row"><button type="button" class="beat-pad beat-left beat-foot" id="beat-left-pad" aria-label="leftя пятка"><svg viewBox="0 0 120 150" aria-hidden="true"><defs><linearGradient id="sole-left" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f0e9ff"/><stop offset=".48" stop-color="#b99ce9"/><stop offset="1" stop-color="#7759b7"/></linearGradient></defs><g class="foot-shape"><ellipse cx="22" cy="24" rx="11" ry="16"/><ellipse cx="43" cy="15" rx="10" ry="16"/><ellipse cx="63" cy="13" rx="10" ry="16"/><ellipse cx="82" cy="20" rx="9" ry="15"/><ellipse cx="99" cy="34" rx="8" ry="13"/><path d="M22 43C7 54 8 85 17 111c8 24 26 31 47 28 24-3 40-20 42-45 2-23-8-45-24-54-17-10-44-9-60 3Z"/></g><g class="foot-face"><ellipse class="eye" cx="43" cy="77" rx="5" ry="8"/><ellipse class="eye" cx="77" cy="77" rx="5" ry="8"/><circle class="cheek" cx="27" cy="94" r="6"/><circle class="cheek" cx="93" cy="94" r="6"/><path class="mouth" d="M49 103Q60 114 72 103"/></g><path class="foot-sole-line" d="M25 119Q59 139 88 112"/></svg><span>LEFT</span></button><button type="button" class="beat-pad beat-right beat-foot" id="beat-right-pad" aria-label="rightя пятка"><svg viewBox="0 0 120 150" aria-hidden="true"><defs><linearGradient id="sole-right" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f0e9ff"/><stop offset=".48" stop-color="#b99ce9"/><stop offset="1" stop-color="#7759b7"/></linearGradient></defs><g class="foot-shape"><ellipse cx="22" cy="24" rx="11" ry="16"/><ellipse cx="43" cy="15" rx="10" ry="16"/><ellipse cx="63" cy="13" rx="10" ry="16"/><ellipse cx="82" cy="20" rx="9" ry="15"/><ellipse cx="99" cy="34" rx="8" ry="13"/><path d="M22 43C7 54 8 85 17 111c8 24 26 31 47 28 24-3 40-20 42-45 2-23-8-45-24-54-17-10-44-9-60 3Z"/></g><g class="foot-face"><ellipse class="eye" cx="43" cy="77" rx="5" ry="8"/><ellipse class="eye" cx="77" cy="77" rx="5" ry="8"/><circle class="cheek" cx="27" cy="94" r="6"/><circle class="cheek" cx="93" cy="94" r="6"/><path class="mouth" d="M49 103Q60 114 72 103"/></g><path class="foot-sole-line" d="M25 119Q59 139 88 112"/></svg><span>RIGHT</span></button></div><button type="button" class="beat-start-button" id="beat-start">НАЧАТЬ</button><p class="beat-instruction">Попадай по розовым и голубым стрелкам в момент касания линии.</p></div>';
   document.body.appendChild(overlay);
   const g=activeBeatGame={gameId:String(gameId),overlay,canvas:overlay.querySelector('#beat-canvas'),ctx:overlay.querySelector('#beat-canvas').getContext('2d'),notes:beatChart(state.chartSeed),started:false,finished:false,startAt:0,raf:0,index:0,points:0,hits:0,misses:0,streak:0,bestStreak:0,judgements:{perfect:0,great:0,good:0},footFlash:[null,null],footMood:['normal','normal'],audio:new Audio(BEAT_AUDIO_URL)};
   g.audio.preload='auto';g.audio.loop=false;g.audio.volume=1;
@@ -5057,9 +5057,9 @@ function beatHit(lane){
   let target=-1,best=Infinity;
   for(let i=0;i<g.notes.length;i++){const n=g.notes[i];if(n.done||n.time>elapsed+.20)continue;if(n.lane!==lane)continue;const d=Math.abs(n.time-elapsed);if(d<best){best=d;target=i;}}
   const feedback=g.overlay.querySelector('#beat-feedback');
-  if(target<0||best>.16){g.misses++;g.points=Math.max(0,g.points-15);g.streak=0;g.footFlash[lane]={until:Infinity,good:false};g.footMood[lane]='cry';feedback.textContent='MISS';feedback.dataset.grade='miss';}
+  if(target<0||best>.16){g.misses++;g.points=Math.max(0,g.points-15);g.streak=0;g.footFlash[lane]={until:Infinity,good:false};g.footMood[lane]='cry';setBeatFootState(g,lane,false,'cry');feedback.textContent='MISS';feedback.dataset.grade='miss';}
   else{
-    g.notes[target].done=true;g.hits++;g.streak++;g.bestStreak=Math.max(g.bestStreak,g.streak);g.footFlash[lane]={until:Infinity,good:true};
+    g.notes[target].done=true;g.hits++;g.streak++;g.bestStreak=Math.max(g.bestStreak,g.streak);g.footFlash[lane]={until:Infinity,good:true};setBeatFootState(g,lane,true,'happy');
     let grade,score;if(best<=.045){grade='PERFECT';score=120;g.judgements.perfect++;g.footMood[lane]='happy';}else if(best<=.085){grade='GREAT';score=85;g.judgements.great++;g.footMood[lane]='happy';}else{grade='GOOD';score=50;g.judgements.good++;g.footMood[lane]='sad';}
     g.points+=score+Math.min(50,g.streak*2);feedback.textContent=grade;feedback.dataset.grade=grade.toLowerCase();
   }
@@ -5093,10 +5093,16 @@ function beatDraw(g,elapsed){
     ctx.strokeStyle=n.lane?'#075b8d':'#9d245b';ctx.lineWidth=5;ctx.lineCap='round';ctx.lineJoin='round';ctx.beginPath();ctx.moveTo(-9,-7);ctx.lineTo(0,3);ctx.lineTo(9,-7);ctx.stroke();ctx.restore();
   }
   // Two large, clearly visible foot-shaped touch pads.
-  drawBeatFoot(ctx,90,555,'#a98be8','#d8c8ff','ЛЕВАЯ',g,0,elapsed);
-  drawBeatFoot(ctx,270,555,'#a98be8','#d8c8ff','ПРАВАЯ',g,1,elapsed);
+  // Feet are real interface controls below the rhythm lanes; canvas only draws notes.
 }
 function roundRect(ctx,x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r);}
+function setBeatFootState(g,lane,good,mood){
+  const button=g.overlay.querySelector(lane===0?'#beat-left-pad':'#beat-right-pad');
+  if(!button)return;
+  button.classList.toggle('is-good',good);
+  button.classList.toggle('is-bad',!good);
+  button.dataset.mood=mood|| (good?'happy':'cry');
+}
 function drawBeatFoot(ctx,x,y,main,light,label,g,lane,elapsed){
   ctx.save();ctx.translate(x,y);
   const flash=g.footFlash[lane],active=flash&&flash.until>elapsed,good=active&&flash.good,bad=active&&!flash.good;
@@ -5133,7 +5139,7 @@ function drawBeatFoot(ctx,x,y,main,light,label,g,lane,elapsed){
 function beatAnimate(){
   const g=activeBeatGame;if(!g||g.finished||!g.started)return;
   const elapsed=g.audio.currentTime;
-  while(g.index<g.notes.length&&g.notes[g.index].time<elapsed-.16){const n=g.notes[g.index];if(!n.done){n.done=true;g.misses++;g.streak=0;g.points=Math.max(0,g.points-25);g.footFlash[n.lane]={until:elapsed+.95,good:false};g.footMood[n.lane]='cry';g.overlay.querySelector('#beat-feedback').textContent='MISS';g.overlay.querySelector('#beat-feedback').dataset.grade='miss';}g.index++;}
+  while(g.index<g.notes.length&&g.notes[g.index].time<elapsed-.16){const n=g.notes[g.index];if(!n.done){n.done=true;g.misses++;g.streak=0;g.points=Math.max(0,g.points-25);g.footFlash[n.lane]={until:elapsed+.95,good:false};g.footMood[n.lane]='cry';setBeatFootState(g,n.lane,false,'cry');g.overlay.querySelector('#beat-feedback').textContent='MISS';g.overlay.querySelector('#beat-feedback').dataset.grade='miss';}g.index++;}
   const left=g.notes.filter(n=>!n.done).length;g.overlay.querySelector('#beat-left').textContent=left;
   g.overlay.querySelector('#beat-score').textContent=g.points.toLocaleString('ru-RU');
   beatDraw(g,elapsed);
