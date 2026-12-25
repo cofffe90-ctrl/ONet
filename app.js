@@ -2568,6 +2568,128 @@ function onetComposerRefresh() {
   area.classList.toggle('composer-has-text',hasText);
 }
 
+
+/* ===== ONet AR selfie camera ===== */
+let onetMaskStream=null, onetMaskFrame=0, onetMaskLandmarker=null, onetMaskLastVideoTime=-1;
+let onetMaskCurrent='dog', onetMaskFacing='user', onetMaskBusy=false;
+const onetMaskOptions=[
+  {id:'dog',label:'Щенок',icon:'🐶'},
+  {id:'bunny',label:'Зайка',icon:'🐰'},
+  {id:'hearts',label:'Сердца',icon:'💗'},
+  {id:'glasses',label:'Очки',icon:'🕶️'},
+  {id:'glow',label:'Свечение',icon:'✨'},
+  {id:'none',label:'Без маски',icon:'◯'}
+];
+async function onetMaskLoadTracker(){
+  if(onetMaskLandmarker)return onetMaskLandmarker;
+  const vision=await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/+esm');
+  const files=await vision.FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm');
+  onetMaskLandmarker=await vision.FaceLandmarker.createFromOptions(files,{
+    baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task',delegate:'GPU'},
+    runningMode:'VIDEO',numFaces:1,
+    minFaceDetectionConfidence:.5,minFacePresenceConfidence:.5,minTrackingConfidence:.5
+  });
+  return onetMaskLandmarker;
+}
+function onetMaskPoint(landmarks,index,w,h){const p=landmarks[index];return{x:p.x*w,y:p.y*h};}
+function onetMaskLine(ctx,a,b,color,width){ctx.strokeStyle=color;ctx.lineWidth=width;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();}
+function onetMaskDraw(ctx,lm,w,h){
+  if(!lm||onetMaskCurrent==='none')return;
+  const p=i=>onetMaskPoint(lm,i,w,h), nose=p(1), forehead=p(10), chin=p(152), leftEye=p(33),rightEye=p(263),leftCheek=p(234),rightCheek=p(454),mouthL=p(61),mouthR=p(291);
+  const faceW=Math.hypot(rightCheek.x-leftCheek.x,rightCheek.y-leftCheek.y),scale=faceW/180;
+  ctx.save();ctx.translate(nose.x,nose.y);ctx.rotate(Math.atan2(rightEye.y-leftEye.y,rightEye.x-leftEye.x));
+  if(onetMaskCurrent==='dog'||onetMaskCurrent==='bunny'){
+    const earY=(forehead.y-nose.y)-faceW*.28;
+    const earColor=onetMaskCurrent==='dog'?'#9b6849':'#f4b7ca';
+    for(const side of [-1,1]){
+      ctx.save();ctx.translate(side*faceW*.31,-faceW*.48);ctx.rotate(side*.22);
+      ctx.fillStyle=earColor;ctx.beginPath();
+      if(onetMaskCurrent==='bunny'){ctx.ellipse(0,-faceW*.12,faceW*.105,faceW*.29,0,0,Math.PI*2);}
+      else{ctx.ellipse(0,-faceW*.04,faceW*.15,faceW*.23,side*.35,0,Math.PI*2);}
+      ctx.fill();
+      if(onetMaskCurrent==='bunny'){ctx.fillStyle='#f6d5df';ctx.beginPath();ctx.ellipse(0,-faceW*.12,faceW*.052,faceW*.20,0,0,Math.PI*2);ctx.fill();}
+      ctx.restore();
+    }
+    ctx.fillStyle=onetMaskCurrent==='dog'?'#fff':'#fff0f4';
+    for(const side of [-1,1]){ctx.beginPath();ctx.ellipse(side*faceW*.17,faceW*.15,faceW*.18,faceW*.13,0,0,Math.PI*2);ctx.fill();}
+    ctx.fillStyle=onetMaskCurrent==='dog'?'#30201d':'#e98ba9';
+    ctx.beginPath();ctx.ellipse(0,faceW*.17,faceW*.075,faceW*.055,0,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='rgba(255,120,150,.38)';
+    for(const side of [-1,1]){ctx.beginPath();ctx.ellipse(side*faceW*.34,faceW*.08,faceW*.10,faceW*.055,0,0,Math.PI*2);ctx.fill();}
+    if(onetMaskCurrent==='dog'){ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(0,faceW*.27,faceW*.035,0,Math.PI*2);ctx.fill();}
+  }else if(onetMaskCurrent==='hearts'){
+    ctx.font=` ${Math.max(24,faceW*.22)}px sans-serif`;ctx.textAlign='center';ctx.fillText('♥',-faceW*.27,-faceW*.28);ctx.fillText('♥',faceW*.27,-faceW*.28);
+    ctx.font=`${Math.max(18,faceW*.14)}px sans-serif`;ctx.fillText('♥',-faceW*.43,faceW*.18);ctx.fillText('♥',faceW*.43,faceW*.18);
+  }else if(onetMaskCurrent==='glasses'){
+    const eyeDist=Math.hypot(rightEye.x-leftEye.x,rightEye.y-leftEye.y);
+    ctx.strokeStyle='#171923';ctx.lineWidth=Math.max(4,faceW*.035);ctx.fillStyle='rgba(35,42,58,.68)';
+    for(const side of [-1,1]){ctx.beginPath();ctx.ellipse(side*eyeDist*.25,-faceW*.02,eyeDist*.24,eyeDist*.16,0,0,Math.PI*2);ctx.fill();ctx.stroke();}
+    onetMaskLine(ctx,{x:-eyeDist*.03,y:-faceW*.02},{x:eyeDist*.03,y:-faceW*.02},'#171923',Math.max(4,faceW*.035));
+  }else if(onetMaskCurrent==='glow'){
+    const grad=ctx.createRadialGradient(0,0,faceW*.12,0,0,faceW*.68);grad.addColorStop(0,'rgba(255,220,245,0)');grad.addColorStop(1,'rgba(255,190,235,.35)');
+    ctx.fillStyle=grad;ctx.beginPath();ctx.ellipse(0,0,faceW*.65,faceW*.72,0,0,Math.PI*2);ctx.fill();
+    ctx.font=`${Math.max(20,faceW*.17)}px sans-serif`;ctx.textAlign='center';ctx.fillText('✦',-faceW*.45,-faceW*.38);ctx.fillText('✧',faceW*.45,-faceW*.25);
+  }
+  ctx.restore();
+}
+function onetMaskRender(){
+  const stage=document.getElementById('onet-mask-stage'),video=stage?.querySelector('video'),canvas=stage?.querySelector('canvas');
+  if(!stage||!video||!canvas||!onetMaskStream)return;
+  const ctx=canvas.getContext('2d');
+  if(video.readyState>=2){
+    const vw=video.videoWidth||720,vh=video.videoHeight||960;
+    if(canvas.width!==vw||canvas.height!==vh){canvas.width=vw;canvas.height=vh;}
+    ctx.save();
+    if(onetMaskFacing==='user'){ctx.translate(canvas.width,0);ctx.scale(-1,1);}
+    ctx.drawImage(video,0,0,canvas.width,canvas.height);
+    if(onetMaskLandmarker&&video.currentTime!==onetMaskLastVideoTime){
+      onetMaskLastVideoTime=video.currentTime;
+      try{const result=onetMaskLandmarker.detectForVideo(video,performance.now());if(result.faceLandmarks?.[0])onetMaskDraw(ctx,result.faceLandmarks[0],canvas.width,canvas.height);}
+      catch(error){console.warn('ONet mask tracking:',error);}
+    }
+    ctx.restore();
+  }
+  onetMaskFrame=requestAnimationFrame(onetMaskRender);
+}
+function onetMaskStage(close=false){
+  const existing=document.getElementById('onet-mask-stage');
+  if(close){if(existing)existing.remove();cancelAnimationFrame(onetMaskFrame);onetMaskStream?.getTracks().forEach(t=>t.stop());onetMaskStream=null;return;}
+  if(existing)return;
+  const stage=document.createElement('section');stage.id='onet-mask-stage';stage.className='onet-mask-stage';
+  stage.innerHTML='<div class="onet-mask-top"><button type="button" class="onet-mask-close" aria-label="Закрыть">‹</button><span>Камера с масками</span><button type="button" class="onet-mask-switch" aria-label="Переключить камеру">↻</button></div><div class="onet-mask-preview"><video autoplay muted playsinline hidden></video><canvas></canvas><div class="onet-mask-loading">Включаем камеру и загружаем маски…</div></div><div class="onet-mask-filters"></div><div class="onet-mask-bottom"><button type="button" class="onet-mask-switch" aria-label="Переключить камеру">↻</button><button type="button" class="onet-mask-shutter" aria-label="Сделать фото"></button><button type="button" class="onet-mask-send" aria-label="Отправить фото" disabled>➤</button></div>';
+  document.body.appendChild(stage);
+  const filters=stage.querySelector('.onet-mask-filters');
+  onetMaskOptions.forEach(item=>{const b=document.createElement('button');b.type='button';b.className='onet-mask-filter';b.dataset.mask=item.id;b.innerHTML='<span>'+item.icon+'</span>'+item.label;b.classList.toggle('active',item.id===onetMaskCurrent);b.addEventListener('click',()=>{onetMaskCurrent=item.id;filters.querySelectorAll('button').forEach(x=>x.classList.toggle('active',x===b));stage.querySelector('.onet-mask-send').disabled=true;});filters.appendChild(b);});
+  const stop=()=>onetMaskStage(true);
+  stage.querySelector('.onet-mask-close').addEventListener('click',stop);
+  stage.querySelectorAll('.onet-mask-switch').forEach(b=>b.addEventListener('click',async()=>{
+    onetMaskFacing=onetMaskFacing==='user'?'environment':'user';
+    try{onetMaskStream?.getTracks().forEach(t=>t.stop());onetMaskStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:onetMaskFacing},width:{ideal:1280},height:{ideal:1600}},audio:false});const v=stage.querySelector('video');v.srcObject=onetMaskStream;await v.play();onetMaskLastVideoTime=-1;}
+    catch(e){showOnetToast('Не удалось переключить камеру',e.message||'Камера недоступна.');}
+  }));
+  stage.querySelector('.onet-mask-shutter').addEventListener('click',()=>{
+    const source=stage.querySelector('canvas');if(!source.width||!source.height)return;
+    const output=document.createElement('canvas');output.width=source.width;output.height=source.height;output.getContext('2d').drawImage(source,0,0);
+    output.toBlob(blob=>{if(!blob)return;stage.dataset.photoUrl=URL.createObjectURL(blob);stage.querySelector('.onet-mask-send').disabled=false;stage.querySelector('.onet-mask-shutter').style.boxShadow='0 0 0 5px rgba(255,255,255,.35)';},'image/jpeg',.92);
+  });
+  stage.querySelector('.onet-mask-send').addEventListener('click',async()=>{
+    const url=stage.dataset.photoUrl;if(!url)return;
+    try{const response=await fetch(url);const blob=await response.blob();const file=new File([blob],'onet-mask-selfie.jpg',{type:'image/jpeg'});stop();await sendPhoto(file);}
+    catch(e){showOnetToast('Не удалось подготовить фото',e.message||'Попробуй ещё раз.');}
+    finally{if(url)URL.revokeObjectURL(url);}
+  });
+  (async()=>{
+    try{
+      if(!navigator.mediaDevices?.getUserMedia)throw new Error('Камера недоступна в этом браузере.');
+      onetMaskFacing='user';
+      onetMaskStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'user'},width:{ideal:1280},height:{ideal:1600}},audio:false});
+      const video=stage.querySelector('video');video.srcObject=onetMaskStream;await video.play();
+      try{await onetMaskLoadTracker();}catch(e){console.warn('Face tracking unavailable:',e);stage.querySelector('.onet-mask-loading').textContent='Камера работает, но маски не загрузились. Проверь интернет.';return;}
+      stage.querySelector('.onet-mask-loading').hidden=true;onetMaskLastVideoTime=-1;onetMaskRender();
+    }catch(e){stage.querySelector('.onet-mask-loading').textContent=e.message||'Не удалось открыть камеру.';}
+  })();
+}
+
 async function onetVideoNoteToggle() {
   if (onetVideoBusy) return;
   if (onetVideoRecorder?.state === 'recording') { onetVideoRecorder.stop(); return; }
@@ -3597,6 +3719,8 @@ window.onload = () => {
       attachmentMenu.classList.toggle('show');
     });
   }
+
+  document.getElementById('attach-mask-camera-btn')?.addEventListener('click', () => { attachmentMenu?.classList.remove('show'); onetMaskStage(); });
 
   if (attachPhotoBtn && photoInput) {
     attachPhotoBtn.addEventListener('click', () => { attachmentMenu?.classList.remove('show'); photoInput.click(); });
