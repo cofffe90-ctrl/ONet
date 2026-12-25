@@ -2571,14 +2571,13 @@ function onetComposerRefresh() {
 
 /* ===== ONet AR selfie camera ===== */
 let onetMaskStream=null, onetMaskFrame=0, onetMaskLandmarker=null, onetMaskLastVideoTime=-1, onetMaskLastLandmarks=null;
-let onetMaskCurrent='dog', onetMaskFacing='user', onetMaskBusy=false;
+let onetMaskCurrent='doll', onetMaskFacing='user', onetMaskBusy=false;
 const onetMaskOptions=[
-  {id:'dog',label:'Щенок',icon:'🐶'},
-  {id:'bunny',label:'Зайка',icon:'🐰'},
-  {id:'hearts',label:'Сердца',icon:'💗'},
-  {id:'glasses',label:'Очки',icon:'🕶️'},
-  {id:'glow',label:'Свечение',icon:'✨'},
-  {id:'none',label:'Без маски',icon:'◯'}
+  {id:'doll',label:'Кукла',icon:'◉'},
+  {id:'bigeyes',label:'Большие глаза',icon:'◎'},
+  {id:'bigmouth',label:'Большой рот',icon:'◒'},
+  {id:'cheeks',label:'Пухлые щёки',icon:'●'},
+  {id:'none',label:'Без эффекта',icon:'○'}
 ];
 async function onetMaskLoadTracker(){
   if(onetMaskLandmarker)return onetMaskLandmarker;
@@ -2592,45 +2591,51 @@ async function onetMaskLoadTracker(){
   return onetMaskLandmarker;
 }
 function onetMaskPoint(landmarks,index,w,h){const p=landmarks[index];return{x:p.x*w,y:p.y*h};}
-function onetMaskLine(ctx,a,b,color,width){ctx.strokeStyle=color;ctx.lineWidth=width;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();}
-function onetMaskDraw(ctx,lm,w,h){
-  if(!lm||onetMaskCurrent==='none')return;
-  const p=i=>onetMaskPoint(lm,i,w,h), nose=p(1), forehead=p(10), chin=p(152), leftEye=p(33),rightEye=p(263),leftCheek=p(234),rightCheek=p(454),mouthL=p(61),mouthR=p(291);
-  const faceW=Math.hypot(rightCheek.x-leftCheek.x,rightCheek.y-leftCheek.y),scale=faceW/180;
-  ctx.save();ctx.translate(nose.x,nose.y);ctx.rotate(Math.atan2(rightEye.y-leftEye.y,rightEye.x-leftEye.x));
-  if(onetMaskCurrent==='dog'||onetMaskCurrent==='bunny'){
-    const earY=(forehead.y-nose.y)-faceW*.28;
-    const earColor=onetMaskCurrent==='dog'?'#9b6849':'#f4b7ca';
-    for(const side of [-1,1]){
-      ctx.save();ctx.translate(side*faceW*.31,-faceW*.48);ctx.rotate(side*.22);
-      ctx.fillStyle=earColor;ctx.beginPath();
-      if(onetMaskCurrent==='bunny'){ctx.ellipse(0,-faceW*.12,faceW*.105,faceW*.29,0,0,Math.PI*2);}
-      else{ctx.ellipse(0,-faceW*.04,faceW*.15,faceW*.23,side*.35,0,Math.PI*2);}
-      ctx.fill();
-      if(onetMaskCurrent==='bunny'){ctx.fillStyle='#f6d5df';ctx.beginPath();ctx.ellipse(0,-faceW*.12,faceW*.052,faceW*.20,0,0,Math.PI*2);ctx.fill();}
-      ctx.restore();
-    }
-    ctx.fillStyle=onetMaskCurrent==='dog'?'#fff':'#fff0f4';
-    for(const side of [-1,1]){ctx.beginPath();ctx.ellipse(side*faceW*.17,faceW*.15,faceW*.18,faceW*.13,0,0,Math.PI*2);ctx.fill();}
-    ctx.fillStyle=onetMaskCurrent==='dog'?'#30201d':'#e98ba9';
-    ctx.beginPath();ctx.ellipse(0,faceW*.17,faceW*.075,faceW*.055,0,0,Math.PI*2);ctx.fill();
-    ctx.fillStyle='rgba(255,120,150,.38)';
-    for(const side of [-1,1]){ctx.beginPath();ctx.ellipse(side*faceW*.34,faceW*.08,faceW*.10,faceW*.055,0,0,Math.PI*2);ctx.fill();}
-    if(onetMaskCurrent==='dog'){ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(0,faceW*.27,faceW*.035,0,Math.PI*2);ctx.fill();}
-  }else if(onetMaskCurrent==='hearts'){
-    ctx.font=` ${Math.max(24,faceW*.22)}px sans-serif`;ctx.textAlign='center';ctx.fillText('♥',-faceW*.27,-faceW*.28);ctx.fillText('♥',faceW*.27,-faceW*.28);
-    ctx.font=`${Math.max(18,faceW*.14)}px sans-serif`;ctx.fillText('♥',-faceW*.43,faceW*.18);ctx.fillText('♥',faceW*.43,faceW*.18);
-  }else if(onetMaskCurrent==='glasses'){
-    const eyeDist=Math.hypot(rightEye.x-leftEye.x,rightEye.y-leftEye.y);
-    ctx.strokeStyle='#171923';ctx.lineWidth=Math.max(4,faceW*.035);ctx.fillStyle='rgba(35,42,58,.68)';
-    for(const side of [-1,1]){ctx.beginPath();ctx.ellipse(side*eyeDist*.25,-faceW*.02,eyeDist*.24,eyeDist*.16,0,0,Math.PI*2);ctx.fill();ctx.stroke();}
-    onetMaskLine(ctx,{x:-eyeDist*.03,y:-faceW*.02},{x:eyeDist*.03,y:-faceW*.02},'#171923',Math.max(4,faceW*.035));
-  }else if(onetMaskCurrent==='glow'){
-    const grad=ctx.createRadialGradient(0,0,faceW*.12,0,0,faceW*.68);grad.addColorStop(0,'rgba(255,220,245,0)');grad.addColorStop(1,'rgba(255,190,235,.35)');
-    ctx.fillStyle=grad;ctx.beginPath();ctx.ellipse(0,0,faceW*.65,faceW*.72,0,0,Math.PI*2);ctx.fill();
-    ctx.font=`${Math.max(20,faceW*.17)}px sans-serif`;ctx.textAlign='center';ctx.fillText('✦',-faceW*.45,-faceW*.38);ctx.fillText('✧',faceW*.45,-faceW*.25);
+function onetMaskWarp(ctx,source,landmarks,w,h){
+  const sw=source.width,sh=source.height,srcCtx=source.getContext('2d',{willReadFrequently:true});
+  srcCtx.drawImage(ctx.canvas,0,0,sw,sh);
+  const input=srcCtx.getImageData(0,0,sw,sh),output=srcCtx.createImageData(sw,sh),src=input.data,dst=output.data;
+  const point=i=>({x:landmarks[i].x*sw,y:landmarks[i].y*sh});
+  const leftEye=point(33),rightEye=point(263),mouth=point(13);
+  const leftEyeSize=Math.max(22,Math.hypot(point(133).x-point(33).x,point(133).y-point(33).y)*1.25);
+  const rightEyeSize=Math.max(22,Math.hypot(point(362).x-point(263).x,point(362).y-point(263).y)*1.25);
+  const mouthSize=Math.max(28,Math.hypot(point(61).x-point(291).x,point(61).y-point(291).y)*.8);
+  const presets=onetMaskCurrent==='doll'?{eyes:1.55,mouth:1.28,cheeks:.06}:onetMaskCurrent==='bigeyes'?{eyes:1.85,mouth:1,cheeks:0}:onetMaskCurrent==='bigmouth'?{eyes:1,mouth:1.9,cheeks:0}:{eyes:1,mouth:1,cheeks:.42};
+  const regions=[];
+  if(presets.eyes>1){regions.push({p:leftEye,r:leftEyeSize*1.65,z:presets.eyes},{p:rightEye,r:rightEyeSize*1.65,z:presets.eyes});}
+  if(presets.mouth>1)regions.push({p:mouth,r:mouthSize*2.15,z:presets.mouth});
+  if(presets.cheeks>0)regions.push({p:point(234),r:sw*.10,z:1+presets.cheeks},{p:point(454),r:sw*.10,z:1+presets.cheeks});
+  for(let y=0;y<sh;y++)for(let x=0;x<sw;x++){
+    let sx=x,sy=y;
+    for(const region of regions){const dx=x-region.p.x,dy=y-region.p.y,d=Math.hypot(dx,dy);if(d<region.r){const t=1-d/region.r;const factor=1-(1-1/region.z)*t*t;sx=region.p.x+dx*factor;sy=region.p.y+dy*factor;}}
+    const ix=Math.max(0,Math.min(sw-1,Math.round(sx))),iy=Math.max(0,Math.min(sh-1,Math.round(sy))),from=(iy*sw+ix)*4,to=(y*sw+x)*4;
+    dst[to]=src[from];dst[to+1]=src[from+1];dst[to+2]=src[from+2];dst[to+3]=src[from+3];
   }
-  ctx.restore();
+  ctx.putImageData(output,0,0);
+}
+function onetMaskRender(){
+  const stage=document.getElementById('onet-mask-stage'),video=stage?.querySelector('video'),canvas=stage?.querySelector('canvas');
+  if(!stage||!video||!canvas||!onetMaskStream)return;
+  const ctx=canvas.getContext('2d');
+  if(video.readyState>=2){
+    const vw=video.videoWidth||720,vh=video.videoHeight||960;
+    const scale=Math.min(1,720/vw,900/vh),cw=Math.round(vw*scale),ch=Math.round(vh*scale);
+    if(canvas.width!==cw||canvas.height!==ch){canvas.width=cw;canvas.height=ch;}
+    ctx.drawImage(video,0,0,cw,ch);
+    if(onetMaskLandmarker&&video.currentTime!==onetMaskLastVideoTime){
+      onetMaskLastVideoTime=video.currentTime;
+      try{const result=onetMaskLandmarker.detectForVideo(video,performance.now());onetMaskLastLandmarks=result.faceLandmarks?.[0]||null;}
+      catch(error){console.warn('ONet mask tracking:',error);}
+    }
+    if(onetMaskLastLandmarks&&onetMaskCurrent!=='none'){
+      const processing=document.createElement('canvas');processing.width=cw;processing.height=ch;
+      const pctx=processing.getContext('2d',{willReadFrequently:true});pctx.drawImage(canvas,0,0);
+      onetMaskWarp(pctx,processing,onetMaskLastLandmarks,cw,ch);
+      ctx.clearRect(0,0,cw,ch);ctx.drawImage(processing,0,0);
+    }
+    if(onetMaskFacing==='user'){ctx.save();ctx.translate(cw,0);ctx.scale(-1,1);const mirrored=document.createElement('canvas');mirrored.width=cw;mirrored.height=ch;mirrored.getContext('2d').drawImage(canvas,0,0);ctx.clearRect(0,0,cw,ch);ctx.drawImage(mirrored,0,0);ctx.restore();}
+  }
+  onetMaskFrame=requestAnimationFrame(onetMaskRender);
 }
 function onetMaskRender(){
   const stage=document.getElementById('onet-mask-stage'),video=stage?.querySelector('video'),canvas=stage?.querySelector('canvas');
