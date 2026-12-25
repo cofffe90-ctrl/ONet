@@ -1594,10 +1594,12 @@ function openGolfGame(gameId) {
   overlay.querySelector('.onet-golf-close').addEventListener('click', closeGolfGame);
   overlay.querySelector('#golf-next-button').addEventListener('click', advanceGolfLevel);
   const canvas = overlay.querySelector('canvas');
-  canvas.addEventListener('pointerdown', golfPointerDown);
-  canvas.addEventListener('pointermove', golfPointerMove);
-  canvas.addEventListener('pointerup', golfPointerUp);
-  canvas.addEventListener('pointercancel', golfPointerUp);
+  canvas.style.touchAction = 'none';
+  canvas.addEventListener('pointerdown', golfPointerDown, {passive:false});
+  canvas.addEventListener('pointermove', golfPointerMove, {passive:false});
+  canvas.addEventListener('pointerup', golfPointerUp, {passive:false});
+  canvas.addEventListener('pointercancel', golfPointerCancel);
+  canvas.addEventListener('lostpointercapture', golfPointerCancel);
   startGolfLevel();
 }
 
@@ -1639,23 +1641,27 @@ function golfCanvasPoint(event) {
 }
 function golfPointerDown(event) {
   const g = activeGolfGame;
-  if (!g || g.completed || Math.hypot(g.velocity.x,g.velocity.y)>.15) return;
+  if (event.cancelable) event.preventDefault();
+  if (!g || g.completed || !event.isPrimary || Math.hypot(g.velocity.x,g.velocity.y)>.15) return;
   const p = golfCanvasPoint(event);
   if (Math.hypot(p.x-g.ball.x,p.y-g.ball.y)>38) return;
   g.dragging = true;
+  g.pointerId = event.pointerId;
   g.pointer = p;
-  event.currentTarget.setPointerCapture?.(event.pointerId);
+  try { event.currentTarget.setPointerCapture(event.pointerId); } catch (_) {}
   drawGolfCourse();
 }
 function golfPointerMove(event) {
   const g = activeGolfGame;
-  if (!g?.dragging) return;
+  if (!g?.dragging || event.pointerId !== g.pointerId) return;
+  if (event.cancelable) event.preventDefault();
   g.pointer = golfCanvasPoint(event);
   drawGolfCourse();
 }
 function golfPointerUp(event) {
   const g = activeGolfGame;
-  if (!g?.dragging) return;
+  if (!g?.dragging || event.pointerId !== g.pointerId) return;
+  if (event.cancelable) event.preventDefault();
   g.pointer = golfCanvasPoint(event);
   const dx = g.ball.x-g.pointer.x, dy = g.ball.y-g.pointer.y;
   const length = Math.hypot(dx,dy);
@@ -1668,6 +1674,16 @@ function golfPointerUp(event) {
   }
   g.dragging = false;
   g.pointer = null;
+  g.pointerId = null;
+  drawGolfCourse();
+}
+// Системная отмена касания не должна превращаться в удар.
+function golfPointerCancel(event) {
+  const g = activeGolfGame;
+  if (!g?.dragging || event.pointerId !== g.pointerId) return;
+  g.dragging = false;
+  g.pointer = null;
+  g.pointerId = null;
   drawGolfCourse();
 }
 function drawGolfCourse() {
