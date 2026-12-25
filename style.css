@@ -6098,3 +6098,40 @@ body.dark-theme .screen > .header::after {
 }
 
 
+
+
+/* Разделители дней в переписке */
+.chat-day-divider {
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  width: 100%;
+  margin: 12px 0 8px;
+  padding: 2px 0;
+  color: var(--text-light);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: .015em;
+  line-height: 1.3;
+  user-select: none;
+  pointer-events: none;
+  animation: chatDayDividerIn .28s ease both;
+}
+.chat-day-divider::before,
+.chat-day-divider::after {
+  content: "";
+  display: block;
+  flex: 1 1 0;
+  height: 1px;
+  min-width: 12px;
+  background: linear-gradient(90deg, transparent 0%, color-mix(in srgb, var(--text-light) 38%, transparent) 100%);
+}
+.chat-day-divider::after {
+  transform: scaleX(-1);
+}
+@keyframes chatDayDividerIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
