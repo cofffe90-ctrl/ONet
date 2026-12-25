@@ -1211,6 +1211,9 @@ const chatTitleCount = document.getElementById('chat-title-count');
 const ONET_IMAGE_PREFIX = 'ONET_IMAGE:';
 const ONET_PHOTO_EXCHANGE_PREFIX = 'ONET_PHOTO_EXCHANGE:';
 const ONET_GOLF_PREFIX = 'ONET_GOLF:';
+const ONET_RACE_PREFIX = 'ONET_RACE:';
+const raceChallengeStates = new Map();
+let activeRaceGame = null;
 const golfChallengeStates = new Map();
 let activeGolfGame = null;
 const ONET_AUDIO_PREFIX = 'ONET_AUDIO:';
@@ -1248,6 +1251,7 @@ async function loadMessages() {
   lastMessageId = 0;
   photoExchangeStates.clear();
   golfChallengeStates.clear();
+  raceChallengeStates.clear();
 
   try {
     let query = db.from('messages').select('*').order('created_at', { ascending: true });
@@ -1273,7 +1277,8 @@ async function loadMessages() {
       if (message.username === 'Система') return false;
       const event = parsePhotoExchangeEvent(message.content);
       const golfEvent = parseGolfEvent(message.content);
-      return (!event || event.type === 'offer') && (!golfEvent || golfEvent.type === 'offer');
+      const raceEvent = parseRaceEvent(message.content);
+      return (!event || event.type === 'offer') && (!golfEvent || golfEvent.type === 'offer') && (!raceEvent || raceEvent.type === 'offer');
     }).length;
     updateTitle();
 
@@ -2106,6 +2111,12 @@ async function loadPrivateChatPhoto(imageElement, filePath) {
 function addMessageToScreen(msg, isNew = false) {
   onetEnsureHeartClip();
   if (!messagesDiv || document.querySelector(`[data-msg-id="${msg.id}"]`)) return;
+
+  const raceEvent = parseRaceEvent(msg.content);
+  if (raceEvent) {
+    const marker = document.createElement('span'); marker.hidden = true; marker.dataset.msgId = msg.id; messagesDiv.appendChild(marker);
+    handleRaceMessage(msg, raceEvent); messagesDiv.scrollTop = messagesDiv.scrollHeight; return;
+  }
 
   const golfEvent = parseGolfEvent(msg.content);
   if (golfEvent) {
@@ -4874,3 +4885,106 @@ document.addEventListener('DOMContentLoaded', () => {
     if (event.target.id === 'partner-profile-overlay') window.closePartnerProfile();
   });
 });
+
+function parseRaceEvent(content) {
+  if (typeof content !== 'string' || !content.startsWith(ONET_RACE_PREFIX)) return null;
+  try { const payload=JSON.parse(content.slice(ONET_RACE_PREFIX.length)); return payload&&typeof payload==='object'?payload:null; }
+  catch(error){console.warn('Некорректное событие гонки:',error);return null;}
+}
+async function sendRaceEvent(payload) {
+  const {data,error}=await db.from('messages').insert([{username:myProfile.name,content:ONET_RACE_PREFIX+JSON.stringify(payload),chat_id:String(currentChatId),sender_id:String(myProfile.id)}]).select().single();
+  if(error)throw error;
+  if(data&&String(currentChatId)===String(data.chat_id))addMessageToScreen(data);
+  if(data?.id&&Number(data.id)>Number(lastMessageId))lastMessageId=Number(data.id);
+}
+async function startRaceChallenge(){
+  if(!myProfile)return;
+  if(!currentChatId||currentChatId==='global'||!currentPartnerId){showOnetToast('Гонки','Предложить игру можно только в личном чате.');return;}
+  const gameId=window.crypto?.randomUUID?window.crypto.randomUUID():'race-'+Date.now()+'-'+Math.random().toString(36).slice(2);
+  try{
+    await sendRaceEvent({type:'offer',gameId,creatorId:String(myProfile.id),creatorName:String(myProfile.name||'Пользователь'),partnerId:String(currentPartnerId),partnerName:String(currentPartnerName||currentPartnerId),trackSeed:Math.floor(Math.random()*2147483000)+1});
+    attachmentMenu?.classList.remove('show');
+  }catch(error){console.error('Предложение гонки:',error);showOnetToast('Не удалось предложить гонку',error.message||'Попробуй ещё раз.');}
+}
+function racePlayerLabel(state,id){return String(id)===String(state.creatorId)?state.creatorName:state.partnerName;}
+function renderRaceChallenge(state){
+  if(!state?.card||!myProfile)return;
+  const me=String(myProfile.id),other=String(state.creatorId)===me?String(state.partnerId):String(state.creatorId),own=state.results[me],rival=state.results[other];
+  const fill=(box,label,result,isMe)=>{
+    if(!box)return;box.replaceChildren();
+    const name=document.createElement('strong');name.textContent=label;
+    const score=document.createElement('span');score.className='golf-player-score';score.textContent=result?result.points.toLocaleString('ru-RU')+' очков':'Ожидает заезд';
+    const detail=document.createElement('small');detail.textContent=result?'Время: '+result.seconds+' сек. · Дрифт: '+result.drift+' м':'Одна трасса для обоих игроков';
+    box.append(name,score,detail);
+    if(isMe&&!result){const play=document.createElement('button');play.type='button';play.className='golf-play-button';play.textContent='Играть';play.addEventListener('click',()=>openRaceGame(state.gameId));box.appendChild(play);}
+    else if(isMe&&result){const done=document.createElement('span');done.className='golf-done-label';done.textContent='Вы проехали';box.appendChild(done);}
+  };
+  fill(state.card.querySelector('[data-race-player="own"]'),'Вы',own,true);
+  fill(state.card.querySelector('[data-race-player="rival"]'),racePlayerLabel(state,other),rival,false);
+  const note=state.card.querySelector('.golf-card-note'),winner=state.card.querySelector('.golf-winner');
+  if(own&&rival){winner.textContent=(own.points===rival.points?'Ничья!':own.points>rival.points?'Вы победили!':racePlayerLabel(state,other)+' победил(а)!')+' Итог: '+own.points+' : '+rival.points;winner.hidden=false;note.textContent='Оба игрока завершили заезд.';}
+  else{winner.hidden=true;note.textContent=own?'Ваш результат сохранён. Ждём заезд собеседника.':rival?racePlayerLabel(state,other)+' уже проехал(а). Теперь ваша очередь!':'Каждый проходит одну и ту же трассу отдельно. Побеждает лучший результат.';}
+}
+function handleRaceMessage(message,event){
+  if(!event?.gameId)return;const gameId=String(event.gameId);let state=raceChallengeStates.get(gameId);
+  if(event.type==='offer'){
+    if(!state){state={gameId,creatorId:String(event.creatorId||message.sender_id),creatorName:String(event.creatorName||message.username||'Пользователь'),partnerId:String(event.partnerId||''),partnerName:String(event.partnerName||'Собеседник'),trackSeed:Number(event.trackSeed)||golfHashSeed(gameId),results:{},card:null};raceChallengeStates.set(gameId,state);}
+    if(!state.card){
+      const intro=document.createElement('div');intro.className='message system golf-intro';intro.textContent=state.creatorId===String(myProfile?.id)?'Вы предложили гоночный заезд':state.creatorName+' предложил(а) вам гонку';messagesDiv.appendChild(intro);
+      const card=document.createElement('section');card.className='golf-challenge-card race-challenge-card';card.dataset.raceId=gameId;
+      card.innerHTML='<div class="golf-card-heading"><span class="golf-card-mark">🏎️</span><div><strong>Одиночная игра</strong><small>Гонки · одна случайная трасса</small></div></div><p class="golf-card-note">У каждого будет отдельная попытка на одной и той же трассе. Наберите больше очков!</p><div class="golf-score-columns"><div class="golf-player-box" data-race-player="own"></div><div class="golf-player-box" data-race-player="rival"></div></div><div class="golf-winner" hidden></div>';
+      messagesDiv.appendChild(card);state.card=card;
+    }renderRaceChallenge(state);
+  }else if(event.type==='result'&&state){const id=String(event.playerId||message.sender_id||'');if(id&&event.result&&!state.results[id]){state.results[id]=event.result;renderRaceChallenge(state);}}
+}
+function raceRandom(seed){let s=seed>>>0;return()=>{s=(s+0x6D2B79F5)|0;let t=s;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296;};}
+function raceTrack(seed){const rnd=raceRandom(seed||1),bends=[];for(let i=0;i<22;i++)bends.push((rnd()-.5)*1.25);return bends;}
+function openRaceGame(gameId){
+  const state=raceChallengeStates.get(String(gameId));if(!state||!myProfile)return;
+  if(state.results[String(myProfile.id)]){showOnetToast('Гонки','Ты уже проехал эту трассу.');return;}
+  closeRaceGame();
+  const overlay=document.createElement('div');overlay.id='onet-race-overlay';overlay.className='onet-race-overlay';
+  overlay.innerHTML='<div class="onet-race-shell"><header class="onet-race-top"><button type="button" class="onet-race-close" aria-label="Закрыть">×</button><div><strong>🏎️ Гонки</strong><small>Одиночный заезд · общая трасса</small></div><span class="race-score-pill" id="race-score">0 очков</span></header><div class="race-progress"><div id="race-progress-fill"></div></div><div class="race-track-wrap"><canvas id="race-canvas" width="360" height="560"></canvas><div class="race-hud"><span>СКОРОСТЬ<b id="race-speed">0</b></span><span>ДРИФТ<b id="race-drift">0 м</b></span><span>ВРЕМЯ<b id="race-time">0:00</b></span></div></div><div class="race-controls"><div class="race-pedals"><button id="race-gas" class="race-pedal race-gas" type="button"><span>↑</span><small>ГАЗ</small></button><button id="race-brake" class="race-pedal race-brake" type="button"><span>↓</span><small>ТОРМОЗ</small></button></div><div class="race-wheel-area"><div id="race-wheel" class="race-wheel" role="slider" aria-label="Руль — поверните пальцем" aria-valuemin="-100" aria-valuemax="100" aria-valuenow="0"><div class="race-wheel-inner"><i></i><i></i><i></i><b></b></div></div><small>ПОВОРАЧИВАЙ РУЛЬ</small></div></div><div class="race-hint" id="race-hint">Удерживай газ и поворачивай руль. Не задевай отбойники!</div><button type="button" class="race-finish-button" id="race-finish-button" hidden>Сохранить результат</button></div>';
+  document.body.appendChild(overlay);
+  const g=activeRaceGame={gameId:String(gameId),trackSeed:Number(state.trackSeed)||1,track:raceTrack(Number(state.trackSeed)||1),overlay,canvas:overlay.querySelector('canvas'),distance:0,carX:0,speed:0,steer:0,drift:0,points:0,startedAt:Date.now(),lastAt:Date.now(),crashUntil:0,crashes:0,finished:false,raf:0,wheelPointer:null,wheelAngle:0,accelerating:false,braking:false};
+  overlay.querySelector('.onet-race-close').addEventListener('click',closeRaceGame);
+  const hold=(button,key)=>{button.addEventListener('pointerdown',e=>{e.preventDefault();button.setPointerCapture?.(e.pointerId);g[key]=true;});['pointerup','pointercancel','lostpointercapture'].forEach(ev=>button.addEventListener(ev,()=>g[key]=false));};
+  hold(overlay.querySelector('#race-gas'),'accelerating');hold(overlay.querySelector('#race-brake'),'braking');
+  const wheel=overlay.querySelector('#race-wheel');
+  wheel.addEventListener('pointerdown',e=>{e.preventDefault();g.wheelPointer=e.pointerId;const r=wheel.getBoundingClientRect();g.wheelCenter={x:r.left+r.width/2,y:r.top+r.height/2};g.wheelAngle=Math.atan2(e.clientY-g.wheelCenter.y,e.clientX-g.wheelCenter.x);wheel.setPointerCapture?.(e.pointerId);});
+  wheel.addEventListener('pointermove',e=>{if(g.wheelPointer!==e.pointerId)return;const a=Math.atan2(e.clientY-g.wheelCenter.y,e.clientX-g.wheelCenter.x);let d=a-g.wheelAngle;while(d>Math.PI)d-=Math.PI*2;while(d< -Math.PI)d+=Math.PI*2;g.steer=Math.max(-1,Math.min(1,g.steer+d*1.7));g.wheelAngle=a;wheel.style.transform='rotate('+(g.steer*145)+'deg)';wheel.setAttribute('aria-valuenow',String(Math.round(g.steer*100)));});
+  ['pointerup','pointercancel','lostpointercapture'].forEach(ev=>wheel.addEventListener(ev,()=>g.wheelPointer=null));
+  raceAnimate();
+}
+function closeRaceGame(){if(!activeRaceGame)return;cancelAnimationFrame(activeRaceGame.raf);activeRaceGame.overlay.remove();activeRaceGame=null;}
+function raceCurveAt(distance){const g=activeRaceGame;if(!g)return 0;const i=Math.floor(distance/330),f=(distance%330)/330,a=g.track[i%g.track.length],b=g.track[(i+1)%g.track.length];return(a+(b-a)*f)*1.25;}
+function drawRace(){
+  const g=activeRaceGame;if(!g)return;const ctx=g.canvas.getContext('2d'),w=360,h=560;ctx.clearRect(0,0,w,h);
+  const sky=ctx.createLinearGradient(0,0,0,h);sky.addColorStop(0,'#78c7e9');sky.addColorStop(.42,'#d7e9c9');sky.addColorStop(1,'#4e9b55');ctx.fillStyle=sky;ctx.fillRect(0,0,w,h);
+  for(let i=0;i<6;i++){const x=((i*83+g.distance*.16)%440)-40;ctx.fillStyle=i%2?'rgba(31,112,65,.25)':'rgba(255,255,255,.2)';ctx.beginPath();ctx.arc(x,170+(i%3)*16,45+(i%2)*18,0,Math.PI*2);ctx.fill();}
+  for(let y=90;y<560;y+=3){const t=(y-90)/470,look=g.distance+(1-t)*900,curve=raceCurveAt(look),center=180+curve*95*t-g.carX*36*t,half=28+112*t;ctx.fillStyle=Math.floor((y-90)/22)%2?'#eee':'#d94c43';ctx.fillRect(center-half-8,y,8,4);ctx.fillRect(center+half,y,8,4);ctx.fillStyle='#35383b';ctx.fillRect(center-half,y,half*2,4);if(Math.floor((y-90)/20)%2===0){ctx.fillStyle='rgba(255,255,255,.72)';ctx.fillRect(center-2,y,4,Math.max(2,7*t));}}
+  const carX=180+g.carX*105,carY=444;if(Date.now()<g.crashUntil&&Math.floor(Date.now()/95)%2===0)return;
+  ctx.save();ctx.translate(carX,carY);ctx.fillStyle='rgba(0,0,0,.25)';ctx.beginPath();ctx.ellipse(0,13,27,42,0,0,Math.PI*2);ctx.fill();ctx.fillStyle='#161b20';ctx.fillRect(-24,-31,9,24);ctx.fillRect(15,-31,9,24);ctx.fillRect(-24,17,9,24);ctx.fillRect(15,17,9,24);
+  const body=ctx.createLinearGradient(-22,0,22,0);body.addColorStop(0,'#a91f28');body.addColorStop(.48,'#fa4a4e');body.addColorStop(1,'#8e1620');ctx.fillStyle=body;ctx.beginPath();ctx.moveTo(-17,-42);ctx.quadraticCurveTo(-24,-28,-22,17);ctx.quadraticCurveTo(-20,39,-10,42);ctx.lineTo(10,42);ctx.quadraticCurveTo(20,39,22,17);ctx.quadraticCurveTo(24,-28,17,-42);ctx.closePath();ctx.fill();ctx.fillStyle='#263e50';ctx.beginPath();ctx.moveTo(-14,-24);ctx.lineTo(14,-24);ctx.lineTo(12,2);ctx.lineTo(-12,2);ctx.closePath();ctx.fill();ctx.fillStyle='#ffe9b2';ctx.fillRect(-15,-38,8,4);ctx.fillRect(7,-38,8,4);ctx.restore();
+}
+async function finishRaceGame(){
+  const g=activeRaceGame;if(!g||g.finished)return;g.finished=true;cancelAnimationFrame(g.raf);
+  const seconds=Math.max(1,Math.round((Date.now()-g.startedAt)/1000)),points=Math.max(0,Math.round(650+g.points+g.drift*1.8-Math.max(0,seconds-45)*3-g.crashes*125));
+  const result={points,seconds,drift:Math.round(g.drift),crashes:g.crashes},gameId=g.gameId,state=raceChallengeStates.get(gameId);
+  g.overlay.querySelector('#race-hint').textContent='Финиш! Результат: '+points+' очков';
+  const button=g.overlay.querySelector('#race-finish-button');button.hidden=false;
+  button.onclick=async()=>{closeRaceGame();try{await sendRaceEvent({type:'result',gameId,playerId:String(myProfile.id),result});if(state){state.results[String(myProfile.id)]=result;renderRaceChallenge(state);}showOnetToast('Заезд завершён','Твой результат: '+points+' очков.');}catch(error){console.error('Сохранение результата гонки:',error);showOnetToast('Не удалось сохранить результат',error.message||'Попробуй ещё раз.');}};
+}
+function raceAnimate(){
+  const g=activeRaceGame;if(!g||g.finished)return;const now=Date.now(),dt=Math.min(.04,(now-g.lastAt)/1000);g.lastAt=now;const recovering=now<g.crashUntil;
+  if(!recovering){
+    if(g.accelerating)g.speed=Math.min(220,g.speed+95*dt);else g.speed=Math.max(0,g.speed-23*dt);
+    if(g.braking)g.speed=Math.max(0,g.speed-155*dt);
+    const curve=raceCurveAt(g.distance);g.carX+=g.steer*(.42+g.speed/220*.95)*dt;g.carX-=curve*(g.speed/220)*dt*.42;g.carX=Math.max(-1.55,Math.min(1.55,g.carX));g.distance+=g.speed*dt*.72;
+    if(Math.abs(g.carX)>1.08&&g.speed>35){g.crashes++;g.speed=0;g.carX=Math.sign(g.carX)*.76;g.crashUntil=now+1450;g.points=Math.max(0,g.points-70);g.overlay.querySelector('#race-hint').textContent='Столкновение! Машина восстанавливается…';}
+    else{g.points+=g.speed*dt*.19;if(Math.abs(g.steer)>.48&&g.speed>95){g.drift+=Math.abs(g.steer)*g.speed*dt*.012;g.points+=Math.abs(g.steer)*g.speed*dt*.035;}}
+  }else if(now>=g.crashUntil){g.overlay.querySelector('#race-hint').textContent='Можно продолжать! Удерживай газ.';}
+  g.overlay.querySelector('#race-speed').textContent=Math.round(g.speed);g.overlay.querySelector('#race-drift').textContent=Math.round(g.drift)+' м';g.overlay.querySelector('#race-time').textContent=golfFormatSeconds(Math.floor((now-g.startedAt)/1000));g.overlay.querySelector('#race-score').textContent=Math.round(g.points)+' очков';g.overlay.querySelector('#race-progress-fill').style.width=Math.min(100,g.distance/3600*100)+'%';
+  drawRace();if(g.distance>=3600){finishRaceGame();return;}g.raf=requestAnimationFrame(raceAnimate);
+}
+document.addEventListener('DOMContentLoaded',()=>document.getElementById('attach-race-btn')?.addEventListener('click',startRaceChallenge));
