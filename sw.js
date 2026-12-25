@@ -1,4 +1,4 @@
-const CACHE_NAME = 'onet-shell-v158';
+const CACHE_NAME = 'onet-shell-v159';
 const APP_SHELL = ['/', '/index.html', '/style.css', '/app.js', '/auth.js', '/manifest.json', '/icons/apple-touch-icon.png', '/DJ%20HAI%20CENA%20%E2%80%94%20Not%20the%20One%20(Complete%20Version)%20(www.lightaudio.ru).m4a'];
 
 self.addEventListener('install', event => {
