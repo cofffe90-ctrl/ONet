@@ -5004,8 +5004,8 @@ function handleBeatMessage(message,event){
 function beatRandom(seed){let s=seed>>>0;return()=>{s=(s+0x6D2B79F5)|0;let t=s;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296;};}
 function beatChart(seed){
   const rnd=beatRandom(seed||1),notes=[],beat=.418;
-  // A fixed 20-second chart based on the track's ~143.5 BPM pulse.
-  for(let i=0;i<46;i++){
+  // Full-track chart: 450 beats at the track's ~143.5 BPM pulse.
+  for(let i=0;i<450;i++){
     const time=1.65+i*beat;
     if(i%4===3&&rnd()<.35)continue;
     notes.push({time,lane:rnd()<.5?0:1,id:i});
