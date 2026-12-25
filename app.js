@@ -3585,8 +3585,19 @@ window.onload = () => {
     attachPhotoBtn.addEventListener('click', () => photoInput.click());
   }
 
-  document.getElementById('attach-beat-btn')?.addEventListener('click', startBeatChallenge);
-  document.getElementById('attach-golf-btn')?.addEventListener('click', startGolfChallenge);
+  const soloGamesModal = document.getElementById('solo-games-modal');
+  const closeSoloGames = () => { soloGamesModal?.classList.remove('show'); soloGamesModal?.setAttribute('aria-hidden','true'); };
+  const openSoloGames = () => { attachmentMenu?.classList.remove('show'); soloGamesModal?.classList.add('show'); soloGamesModal?.setAttribute('aria-hidden','false'); };
+  document.getElementById('attach-solo-games-btn')?.addEventListener('click', openSoloGames);
+  document.getElementById('solo-games-close')?.addEventListener('click', closeSoloGames);
+  soloGamesModal?.addEventListener('click', event => { if(event.target===soloGamesModal) closeSoloGames(); });
+  soloGamesModal?.querySelectorAll('[data-solo-game]').forEach(button => button.addEventListener('click', () => {
+    const game = button.dataset.soloGame;
+    closeSoloGames();
+    if(game==='golf') startGolfChallenge();
+    else if(game==='race') startRaceChallenge();
+    else if(game==='beat') startBeatChallenge();
+  }));
 
   const exchangePhotoBtn = document.getElementById('attach-photo-exchange-btn');
   if (exchangePhotoBtn) {
@@ -5378,4 +5389,4 @@ function raceAnimate(){
   if(lapProgress>=1){finishRaceGame(false);return;}
   g.raf=requestAnimationFrame(raceAnimate);
 }
-document.addEventListener('DOMContentLoaded',()=>document.getElementById('attach-race-btn')?.addEventListener('click',startRaceChallenge));
+
