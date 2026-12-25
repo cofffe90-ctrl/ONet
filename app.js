@@ -4962,7 +4962,7 @@ async function sendBeatEvent(payload){
 }
 async function startBeatChallenge(){
   if(!myProfile)return;
-  if(!currentChatId||currentChatId==='global'||!currentPartnerId){showOnetToast('Beat Rush','Предложить игру можно только в личном чате.');return;}
+  if(!currentChatId||currentChatId==='global'||!currentPartnerId){showOnetToast('Музыкальные пятки','Предложить игру можно только в личном чате.');return;}
   const gameId=window.crypto?.randomUUID?window.crypto.randomUUID():'beat-'+Date.now()+'-'+Math.random().toString(36).slice(2);
   try{
     await sendBeatEvent({type:'offer',gameId,creatorId:String(myProfile.id),creatorName:String(myProfile.name||'Пользователь'),partnerId:String(currentPartnerId),partnerName:String(currentPartnerName||currentPartnerId),chartSeed:Math.floor(Math.random()*2147483000)+1,trackId:'63573671'});
