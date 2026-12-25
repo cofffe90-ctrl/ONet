@@ -5020,7 +5020,7 @@ function openBeatGame(gameId){
   const overlay=document.createElement('div');overlay.id='onet-beat-overlay';overlay.className='onet-beat-overlay';
   overlay.innerHTML='<div class="onet-beat-shell"><header class="onet-beat-top"><button type="button" class="onet-beat-close" aria-label="Закрыть">×</button><div><strong>МУЗЫКАЛЬНЫЕ ПЯТКИ</strong><small>DJ HAI CENA · NOT THE ONE</small></div><span class="beat-score-pill" id="beat-score">0</span></header><div class="beat-progress" aria-label="Прогресс раунда"><i class="active"></i><i></i><i></i><i></i><i></i><i></i></div><div class="beat-meta"><span>ТОЧНОСТЬ <b id="beat-accuracy">—</b></span><span>СЕРИЯ <b id="beat-streak">0</b></span><span>ОСТАЛОСЬ <b id="beat-left">—</b></span></div><div class="beat-board"><canvas id="beat-canvas" width="360" height="650"></canvas><div class="beat-feedback" id="beat-feedback">ГОТОВ?</div></div><div class="beat-pad-row"><button type="button" class="beat-pad beat-left" id="beat-left-pad" aria-label="Левая дорожка"></button><button type="button" class="beat-pad beat-right" id="beat-right-pad" aria-label="Правая дорожка"></button></div><button type="button" class="beat-start-button" id="beat-start">НАЧАТЬ</button><p class="beat-instruction">Попадай по розовым и голубым стрелкам в момент касания линии.</p></div>';
   document.body.appendChild(overlay);
-  const g=activeBeatGame={gameId:String(gameId),overlay,canvas:overlay.querySelector('#beat-canvas'),ctx:overlay.querySelector('#beat-canvas').getContext('2d'),notes:beatChart(state.chartSeed),started:false,finished:false,startAt:0,raf:0,index:0,points:0,hits:0,misses:0,streak:0,bestStreak:0,judgements:{perfect:0,great:0,good:0},footFlash:[null,null],footMood:['🥹','🥹'],audio:new Audio(BEAT_AUDIO_URL)};
+  const g=activeBeatGame={gameId:String(gameId),overlay,canvas:overlay.querySelector('#beat-canvas'),ctx:overlay.querySelector('#beat-canvas').getContext('2d'),notes:beatChart(state.chartSeed),started:false,finished:false,startAt:0,raf:0,index:0,points:0,hits:0,misses:0,streak:0,bestStreak:0,judgements:{perfect:0,great:0,good:0},footFlash:[null,null],footMood:['normal','normal'],audio:new Audio(BEAT_AUDIO_URL)};
   g.audio.preload='auto';g.audio.loop=false;g.audio.volume=1;
   overlay.querySelector('#beat-left').textContent=String(g.notes.length);
   const close=()=>closeBeatGame();overlay.querySelector('.onet-beat-close').addEventListener('click',close);
@@ -5057,10 +5057,10 @@ function beatHit(lane){
   let target=-1,best=Infinity;
   for(let i=0;i<g.notes.length;i++){const n=g.notes[i];if(n.done||n.time>elapsed+.20)continue;if(n.lane!==lane)continue;const d=Math.abs(n.time-elapsed);if(d<best){best=d;target=i;}}
   const feedback=g.overlay.querySelector('#beat-feedback');
-  if(target<0||best>.16){g.misses++;g.points=Math.max(0,g.points-15);g.streak=0;g.footFlash[lane]={until:elapsed+.95,good:false};g.footMood[lane]='😭';feedback.textContent='MISS';feedback.dataset.grade='miss';}
+  if(target<0||best>.16){g.misses++;g.points=Math.max(0,g.points-15);g.streak=0;g.footFlash[lane]={until:elapsed+.95,good:false};g.footMood[lane]='cry';feedback.textContent='MISS';feedback.dataset.grade='miss';}
   else{
     g.notes[target].done=true;g.hits++;g.streak++;g.bestStreak=Math.max(g.bestStreak,g.streak);g.footFlash[lane]={until:elapsed+.95,good:true};
-    let grade,score;if(best<=.045){grade='PERFECT';score=120;g.judgements.perfect++;g.footMood[lane]='😂';}else if(best<=.085){grade='GREAT';score=85;g.judgements.great++;g.footMood[lane]='🥹';}else{grade='GOOD';score=50;g.judgements.good++;g.footMood[lane]='😔';}
+    let grade,score;if(best<=.045){grade='PERFECT';score=120;g.judgements.perfect++;g.footMood[lane]='happy';}else if(best<=.085){grade='GREAT';score=85;g.judgements.great++;g.footMood[lane]='🥹';}else{grade='GOOD';score=50;g.judgements.good++;g.footMood[lane]='sad';}
     g.points+=score+Math.min(50,g.streak*2);feedback.textContent=grade;feedback.dataset.grade=grade.toLowerCase();
   }
   g.overlay.querySelector('#beat-score').textContent=g.points.toLocaleString('ru-RU');
@@ -5101,49 +5101,34 @@ function drawBeatFoot(ctx,x,y,main,light,label,g,lane,elapsed){
   ctx.save();ctx.translate(x,y);
   const flash=g.footFlash[lane],active=flash&&flash.until>elapsed,good=active&&flash.good,bad=active&&!flash.good;
   const color=good?'#36e879':bad?'#ff3e56':main,deep=good?'#079a49':bad?'#bf1835':(lane?'#0879bd':'#c92d78');
-  // Foot silhouette with five separate toes, not a sticker/emoji.
-  const sole=ctx.createLinearGradient(-40,-60,45,75);
-  sole.addColorStop(0,'#fff');sole.addColorStop(.18,good?'#e1ffed':bad?'#ffe5e8':light);
-  sole.addColorStop(.56,color);sole.addColorStop(1,deep);
-  ctx.save();ctx.shadowColor=color;ctx.shadowBlur=active?38:17;ctx.fillStyle=sole;
-  ctx.beginPath();ctx.moveTo(-34,-28);
-  ctx.bezierCurveTo(-49,-45,-45,-70,-30,-76);
-  ctx.bezierCurveTo(-17,-82,-10,-67,-6,-58);
-  ctx.bezierCurveTo(0,-76,12,-86,23,-77);
-  ctx.bezierCurveTo(35,-67,29,-48,27,-39);
-  ctx.bezierCurveTo(47,-36,53,-16,48,13);
-  ctx.bezierCurveTo(45,48,27,73,0,76);
-  ctx.bezierCurveTo(-28,76,-49,48,-49,17);
-  ctx.bezierCurveTo(-50,-5,-48,-22,-34,-28);ctx.closePath();ctx.fill();ctx.restore();
-  // Toe grooves and soft sole contour.
-  ctx.save();ctx.strokeStyle='#ffffffa8';ctx.lineWidth=2.2;ctx.lineCap='round';
-  ctx.beginPath();ctx.moveTo(-35,-31);ctx.quadraticCurveTo(-45,-8,-38,26);ctx.quadraticCurveTo(-25,62,0,64);ctx.quadraticCurveTo(30,58,39,20);ctx.stroke();
-  ctx.strokeStyle='#ffffffb8';ctx.lineWidth=2.4;
-  ctx.beginPath();ctx.moveTo(-2,-66);ctx.quadraticCurveTo(-1,-51,0,-38);ctx.stroke();
-  ctx.restore();
-  // Face is drawn directly on the foot: eyes, brows, cheeks and mouth.
-  const face=good?'#075b35':bad?'#7b1024':'#38213c';
-  ctx.fillStyle=face;ctx.strokeStyle=face;ctx.lineCap='round';
-  if(g.footMood[lane]==='😂'){
+  const sole=ctx.createLinearGradient(-42,-55,45,78);
+  sole.addColorStop(0,'#fff');sole.addColorStop(.16,good?'#e1ffed':bad?'#ffe5e8':light);sole.addColorStop(.55,color);sole.addColorStop(1,deep);
+  ctx.save();ctx.shadowColor=color;ctx.shadowBlur=active?38:17;ctx.fillStyle=sole;ctx.strokeStyle='#ffffff9c';ctx.lineWidth=2;
+  const toes=[[-30,-53,13,18],[-13,-62,12,19],[4,-65,11,18],[20,-59,10,16],[33,-48,9,14]];
+  toes.forEach(([tx,ty,rx,ry])=>{ctx.beginPath();ctx.ellipse(tx,ty,rx,ry,-.08,0,Math.PI*2);ctx.fill();ctx.stroke();});
+  ctx.beginPath();ctx.moveTo(-38,-31);ctx.bezierCurveTo(-49,-18,-49,12,-42,39);ctx.bezierCurveTo(-35,67,-17,80,2,79);ctx.bezierCurveTo(27,78,43,58,47,30);ctx.bezierCurveTo(51,2,45,-23,29,-34);ctx.bezierCurveTo(9,-45,-18,-43,-38,-31);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();
+  ctx.save();ctx.strokeStyle='#ffffffa8';ctx.lineWidth=2;ctx.lineCap='round';
+  [[-30,-42,-23,-29],[-13,-45,-10,-31],[4,-47,4,-32],[20,-43,17,-31],[33,-36,27,-26]].forEach(a=>{ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.quadraticCurveTo(a[0]+2,a[1]+6,a[2],a[3]);ctx.stroke();});
+  ctx.strokeStyle='#ffffff55';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-33,4);ctx.quadraticCurveTo(-30,56,1,65);ctx.quadraticCurveTo(30,60,37,24);ctx.stroke();ctx.restore();
+  const mood=g.footMood[lane]||'normal',face=good?'#075b35':bad?'#7b1024':'#38213c';ctx.fillStyle=face;ctx.strokeStyle=face;ctx.lineCap='round';ctx.lineJoin='round';
+  if(mood==='happy'){
     [-15,15].forEach(ex=>{ctx.lineWidth=4;ctx.beginPath();ctx.arc(ex,1,7,Math.PI,0);ctx.stroke();});
     ctx.fillStyle='#ff9ab0';[-29,29].forEach(ex=>{ctx.beginPath();ctx.ellipse(ex,18,8,4,0,0,Math.PI*2);ctx.fill();});
-    ctx.strokeStyle=face;ctx.lineWidth=4;ctx.beginPath();ctx.arc(0,15,10,0,Math.PI);ctx.stroke();
-  }else if(g.footMood[lane]==='😭'){
+    ctx.fillStyle=face;ctx.beginPath();ctx.ellipse(0,20,10,12,0,0,Math.PI*2);ctx.fill();ctx.fillStyle='#fff';ctx.fillRect(-5,12,10,4);
+  }else if(mood==='cry'){
     [-15,15].forEach(ex=>{ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(ex-5,-2);ctx.lineTo(ex+5,4);ctx.stroke();});
-    ctx.fillStyle='#71dcff';[-15,15].forEach(ex=>{ctx.beginPath();ctx.ellipse(ex+3,17,3.5,8,0,0,Math.PI*2);ctx.fill();});
-    ctx.fillStyle=face;ctx.beginPath();ctx.ellipse(0,24,7,9,0,0,Math.PI*2);ctx.fill();
-  }else if(g.footMood[lane]==='😔'){
-    [-15,15].forEach(ex=>{ctx.lineWidth=4;ctx.beginPath();ctx.arc(ex,5,5,Math.PI,0);ctx.stroke();});
-    ctx.lineWidth=3.5;ctx.beginPath();ctx.arc(0,30,9,Math.PI,Math.PI*2);ctx.stroke();
+    ctx.fillStyle='#71dcff';[-15,15].forEach(ex=>{ctx.beginPath();ctx.ellipse(ex+3,18,3.5,8,0,0,Math.PI*2);ctx.fill();});
+    ctx.fillStyle=face;ctx.beginPath();ctx.ellipse(0,27,7,9,0,0,Math.PI*2);ctx.fill();
+  }else if(mood==='sad'){
+    [-15,15].forEach(ex=>{ctx.lineWidth=4;ctx.beginPath();ctx.arc(ex,7,5,Math.PI,0);ctx.stroke();});
+    ctx.lineWidth=3.5;ctx.beginPath();ctx.arc(0,34,9,Math.PI,Math.PI*2);ctx.stroke();
   }else{
     [-15,15].forEach(ex=>{ctx.fillStyle=face;ctx.beginPath();ctx.ellipse(ex,4,5.5,8,0,0,Math.PI*2);ctx.fill();ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(ex-1.5,1,1.8,0,Math.PI*2);ctx.fill();});
     ctx.fillStyle='#ff9ab0';[-29,29].forEach(ex=>{ctx.beginPath();ctx.ellipse(ex,17,7,4,0,0,Math.PI*2);ctx.fill();});
-    ctx.strokeStyle=face;ctx.lineWidth=3.5;ctx.beginPath();ctx.arc(0,19,8,.15,Math.PI-.15);ctx.stroke();
+    ctx.strokeStyle=face;ctx.lineWidth=3.5;ctx.beginPath();ctx.arc(0,22,8,.15,Math.PI-.15);ctx.stroke();
   }
-  // A clear green/red flash surrounds the whole foot for one second.
   if(active){ctx.save();ctx.strokeStyle=good?'#54ff9b':'#ff5369';ctx.lineWidth=5;ctx.shadowColor=ctx.strokeStyle;ctx.shadowBlur=28;ctx.beginPath();ctx.ellipse(0,0,57,88,0,0,Math.PI*2);ctx.stroke();ctx.restore();}
-  ctx.save();ctx.translate(0,95);ctx.fillStyle='#20192c';ctx.strokeStyle=color;ctx.lineWidth=2.5;roundRect(ctx,-58,-15,116,30,15);ctx.fill();ctx.stroke();ctx.fillStyle='#fff';ctx.font='900 11px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(label,0,0);ctx.restore();
-  ctx.restore();
+  ctx.save();ctx.translate(0,95);ctx.fillStyle='#20192c';ctx.strokeStyle=color;ctx.lineWidth=2.5;roundRect(ctx,-58,-15,116,30,15);ctx.fill();ctx.stroke();ctx.fillStyle='#fff';ctx.font='900 11px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(label,0,0);ctx.restore();ctx.restore();
 }
 function beatAnimate(){
   const g=activeBeatGame;if(!g||g.finished||!g.started)return;
@@ -5209,7 +5194,7 @@ function openRaceGame(gameId){
   if(state.results[String(myProfile.id)]){showOnetToast('Гонки','Ты уже проехал эту трассу.');return;}
   closeRaceGame();
   const overlay=document.createElement('div');overlay.id='onet-race-overlay';overlay.className='onet-race-overlay';
-  overlay.innerHTML='<div class="onet-race-shell"><header class="onet-race-top"><button type="button" class="onet-race-close" aria-label="Закрыть">×</button><div><strong>🏎️ Гонки</strong><small>Свободное вождение · вид сверху</small></div><span class="race-score-pill" id="race-score">0 очков</span></header><div class="race-progress"><div id="race-progress-fill"></div></div><div class="race-track-wrap"><canvas id="race-canvas" width="360" height="560"></canvas><div class="race-hud"><span>СКОРОСТЬ<b id="race-speed">0</b></span><span>ДРИФТ<b id="race-drift">0 м</b></span><span>ВРЕМЯ<b id="race-time">0:00</b></span></div></div><div class="race-controls"><div class="race-pedals"><button id="race-gas" class="race-pedal race-gas" type="button"><span>↑</span><small>ГАЗ</small></button><button id="race-brake" class="race-pedal race-brake" type="button"><span>↓</span><small>ТОРМОЗ / НАЗАД</small></button></div><div class="race-wheel-area"><div id="race-wheel" class="race-wheel" role="slider" aria-label="Руль — веди пальцем влево или вправо" aria-valuemin="-100" aria-valuemax="100" aria-valuenow="0"><div class="race-wheel-inner"><i></i><i></i><i></i><b></b></div></div><small>ПОВОРОТ РУЛЯ</small></div></div><div class="race-hint" id="race-hint">Газ — вперёд. Тормоз — замедление, после остановки движение назад. Руль задаёт направление машины.</div><button type="button" class="race-finish-button" id="race-finish-button" hidden>Сохранить результат</button></div>';
+  overlay.innerHTML='<div class="onet-race-shell"><header class="onet-race-top"><button type="button" class="onet-race-close" aria-label="Закрыть">×</button><div><strong>🏎️ Гонки</strong><small>Свободное вождение · вид сверху</small></div><span class="race-score-pill" id="race-score">0 очков</span></header><div class="race-progress"><div id="race-progress-fill"></div></div><div class="race-track-wrap"><canvas id="race-canvas" width="360" height="560"></canvas><div class="race-hud"><span>СКОРОСТЬ<b id="race-speed">0</b></span><span>ДРИФТ<b id="race-drift">0 м</b></span><span>ВРЕМЯ<b id="race-time">0:00</b></span></div></div><div class="race-controls"><div class="race-pedals"><button id="race-gas" class="race-pedal race-gas" type="button"><span>↑</span><small>ГАЗ</small></button><button id="race-brake" class="race-pedal race-brake" type="button"><span>↓</span><small>ТОРМОЗ / НАЗАД</small></button></div><div class="race-steer-area"><div class="race-steer-buttons"><button id="race-steer-left" class="race-steer-button" type="button" aria-label="Повернуть влево">↶<small>ВЛЕВО</small></button><button id="race-steer-right" class="race-steer-button" type="button" aria-label="Повернуть вправо">↷<small>ВПРАВО</small></button></div><small>РУЛЬ</small></div></div><div class="race-hint" id="race-hint">Газ — вперёд. Тормоз — замедление, после остановки движение назад. Руль задаёт направление машины.</div><button type="button" class="race-finish-button" id="race-finish-button" hidden>Сохранить результат</button></div>';
   document.body.appendChild(overlay);
   const startPoint=racePointAt(state.track||raceTrack(Number(state.trackSeed)||1),0);
   const track=state.track||raceTrack(Number(state.trackSeed)||1);
@@ -5228,16 +5213,12 @@ function openRaceGame(gameId){
     ['pointerup','pointercancel','lostpointercapture'].forEach(ev=>button.addEventListener(ev,()=>g[key]=false));
   };
   hold(overlay.querySelector('#race-gas'),'accelerating');hold(overlay.querySelector('#race-brake'),'braking');
-  const wheel=overlay.querySelector('#race-wheel');
-  wheel.addEventListener('pointerdown',e=>{e.preventDefault();g.wheelPointer=e.pointerId;g.wheelStartX=e.clientX;wheel.setPointerCapture?.(e.pointerId);});
-  wheel.addEventListener('pointermove',e=>{
-    if(g.wheelPointer!==e.pointerId)return;
-    g.steeringTarget=Math.max(-1,Math.min(1,(e.clientX-g.wheelStartX)/58));
-    wheel.style.transform='rotate('+(g.steeringTarget*165)+'deg)';
-    wheel.setAttribute('aria-valuenow',String(Math.round(g.steeringTarget*100)));
-  });
-  const release=()=>{g.wheelPointer=null;g.steeringTarget=0;wheel.style.transform='rotate(0deg)';wheel.setAttribute('aria-valuenow','0');};
-  ['pointerup','pointercancel','lostpointercapture'].forEach(ev=>wheel.addEventListener(ev,release));
+  const steerHold=(button,value)=>{
+    button.addEventListener('pointerdown',e=>{e.preventDefault();button.setPointerCapture?.(e.pointerId);g.steeringTarget=value;});
+    ['pointerup','pointercancel','lostpointercapture'].forEach(ev=>button.addEventListener(ev,()=>{if(g.steeringTarget===value)g.steeringTarget=0;}));
+  };
+  steerHold(overlay.querySelector('#race-steer-left'),-1);
+  steerHold(overlay.querySelector('#race-steer-right'),1);
   raceAnimate();
 }
 function closeRaceGame(){
@@ -5279,7 +5260,7 @@ function drawRace(){
   ctx.clearRect(0,0,w,h);
   // Камера только следует за координатами автомобиля. Она не вращается:
   // машина может смотреть в любую сторону, в том числе ехать задним ходом.
-  ctx.save();ctx.translate(w/2,h/2);ctx.scale(scale,scale);ctx.translate(-g.worldX,-g.worldY);
+  ctx.save();ctx.translate(w/2,h/2);ctx.scale(scale,scale);ctx.rotate(-g.heading);ctx.translate(-g.worldX,-g.worldY);
   ctx.fillStyle='#648d4c';ctx.fillRect(-1200,-1200,3600,3600);
   const rnd=raceRandom(g.trackSeed+71);
   for(let i=0;i<260;i++){const x=rnd()*3300-500,y=rnd()*3300-500;ctx.fillStyle=i%3?'rgba(190,205,126,.13)':'rgba(30,75,35,.12)';ctx.beginPath();ctx.ellipse(x,y,10+rnd()*24,5+rnd()*12,rnd()*3,0,Math.PI*2);ctx.fill();}
@@ -5345,10 +5326,10 @@ function raceAnimate(){
     if(g.accelerating)g.speed=Math.min(430,g.speed+245*dt);
     else if(!g.braking)g.speed*=Math.max(0,1-dt*.42);
     if(g.braking){if(g.speed>0)g.speed=Math.max(-145,g.speed-390*dt);else g.speed=Math.max(-145,g.speed-115*dt);}
-    g.steer+=(g.steeringTarget-g.steer)*Math.min(1,dt*12);
+    g.steer+=(g.steeringTarget-g.steer)*Math.min(1,dt*7);
     const direction=g.speed>=0?1:-1;
     if(Math.abs(g.speed)>2){
-      const turnRate=1.55*g.steer*(.25+Math.min(1,Math.abs(g.speed)/240))*direction;
+      const turnRate=1.12*g.steer*(.18+Math.min(1,Math.abs(g.speed)/300))*direction;
       g.heading+=turnRate*dt;
       const vx=Math.sin(g.heading)*g.speed,vy=-Math.cos(g.heading)*g.speed;
       g.worldX+=vx*dt;g.worldY+=vy*dt;g.travel+=Math.abs(g.speed)*dt;
