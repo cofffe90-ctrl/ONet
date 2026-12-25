@@ -5380,7 +5380,7 @@ function raceAnimate(){
     g.steer+=(g.steeringTarget-g.steer)*Math.min(1,dt*10);
     const direction=g.speed>=0?1:-1;
     if(Math.abs(g.speed)>2){
-      const turnRate=1.35*g.steer*(.32+Math.min(.72,Math.abs(g.speed)/260))*direction;
+      const turnRate=1.55*g.steer*(.42+Math.min(1,Math.abs(g.speed)/190))*direction;
       g.heading+=turnRate*dt;
       const vx=Math.sin(g.heading)*g.speed,vy=-Math.cos(g.heading)*g.speed;
       g.worldX+=vx*dt;g.worldY+=vy*dt;g.travel+=Math.abs(g.speed)*dt;
