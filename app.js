@@ -5014,7 +5014,7 @@ function drawRace(){
   ctx.clearRect(0,0,w,h);
   // Камера следует за машиной: автомобиль всегда в центре и смотрит вперёд,
   // а трасса поворачивается и перемещается под ним.
-  ctx.save();ctx.translate(w/2,h*.67);ctx.rotate(-Math.PI/2-carHeading);ctx.scale(scale,scale);ctx.translate(-carX,-carY);
+  ctx.save();ctx.translate(w/2,h/2);ctx.rotate(-Math.PI/2-carHeading);ctx.scale(scale,scale);ctx.translate(-carX,-carY);
   // grass with subtle texture
   ctx.fillStyle='#648d4c';ctx.fillRect(-1200,-1200,3600,3600);
   const rnd=raceRandom(g.trackSeed+71);
