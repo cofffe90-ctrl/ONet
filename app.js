@@ -3546,6 +3546,12 @@ document.addEventListener('visibilitychange', () => {
 
 // ================= ЗАПУСК =================
 window.onload = () => {
+  // Register the offline shell before any authentication/network-dependent startup.
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('/sw.js')
+      .catch(err => console.log('SW reg failed:', err));
+  }
+
   if (localStorage.getItem('onet_authenticated') !== '1' || !myProfile) {
     document.getElementById('auth-screen').style.display = 'flex';
     document.getElementById('app').style.display = 'none';
@@ -3560,11 +3566,6 @@ window.onload = () => {
     if (key && key.startsWith('last_read_') && !key.startsWith('last_read_id_')) {
       localStorage.removeItem(key);
     }
-  }
-
-  if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('/sw.js')
-      .catch(err => console.log('SW reg failed:', err));
   }
 
   if (sendBtn) sendBtn.addEventListener('click', sendMessage);
