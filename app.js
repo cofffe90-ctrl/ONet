@@ -4975,7 +4975,7 @@ function openRaceGame(gameId){
   const overlay=document.createElement('div');overlay.id='onet-race-overlay';overlay.className='onet-race-overlay';
   overlay.innerHTML='<div class="onet-race-shell"><header class="onet-race-top"><button type="button" class="onet-race-close" aria-label="Закрыть">×</button><div><strong>🏎️ Гонки</strong><small>2D · вид сверху · одна общая трасса</small></div><span class="race-score-pill" id="race-score">0 очков</span></header><div class="race-progress"><div id="race-progress-fill"></div></div><div class="race-track-wrap"><canvas id="race-canvas" width="360" height="560"></canvas><div class="race-hud"><span>СКОРОСТЬ<b id="race-speed">0</b></span><span>ДРИФТ<b id="race-drift">0 м</b></span><span>ВРЕМЯ<b id="race-time">0:00</b></span></div></div><div class="race-controls"><div class="race-pedals"><button id="race-gas" class="race-pedal race-gas" type="button"><span>↑</span><small>ГАЗ</small></button><button id="race-brake" class="race-pedal race-brake" type="button"><span>↓</span><small>ТОРМОЗ</small></button></div><div class="race-wheel-area"><div id="race-wheel" class="race-wheel" role="slider" aria-label="Руль — поверните пальцем" aria-valuemin="-100" aria-valuemax="100" aria-valuenow="0"><div class="race-wheel-inner"><i></i><i></i><i></i><b></b></div></div><small>ПОВОРАЧИВАЙ РУЛЬ</small></div></div><div class="race-hint" id="race-hint">Удерживай газ и поворачивай руль. Не задевай ограждения!</div><button type="button" class="race-finish-button" id="race-finish-button" hidden>Сохранить результат</button></div>';
   document.body.appendChild(overlay);
-  const g=activeRaceGame={gameId:String(gameId),trackSeed:Number(state.trackSeed)||1,track:raceTrack(Number(state.trackSeed)||1),overlay,canvas:overlay.querySelector('canvas'),distance:0,lane:0,headingOffset:0,speed:0,steer:0,drift:0,points:0,startedAt:Date.now(),lastAt:Date.now(),crashUntil:0,crashes:0,finished:false,raf:0,wheelPointer:null,wheelAngle:0,accelerating:false,braking:false};
+  const g=activeRaceGame={gameId:String(gameId),trackSeed:Number(state.trackSeed)||1,track:raceTrack(Number(state.trackSeed)||1),overlay,canvas:overlay.querySelector('canvas'),distance:0,lane:0,headingOffset:0,speed:0,steer:0,steeringTarget:0,drift:0,points:0,startedAt:Date.now(),lastAt:Date.now(),crashUntil:0,crashes:0,finished:false,raf:0,wheelPointer:null,wheelAngle:0,accelerating:false,braking:false};
   overlay.querySelector('.onet-race-close').addEventListener('click',closeRaceGame);
   const hold=(button,key)=>{
     button.addEventListener('pointerdown',e=>{e.preventDefault();button.setPointerCapture?.(e.pointerId);g[key]=true;});
@@ -4985,20 +4985,21 @@ function openRaceGame(gameId){
   const wheel=overlay.querySelector('#race-wheel');
   wheel.addEventListener('pointerdown',e=>{
     e.preventDefault();g.wheelPointer=e.pointerId;const r=wheel.getBoundingClientRect();
-    g.wheelCenter={x:r.left+r.width/2,y:r.top+r.height/2};
-    g.wheelAngle=Math.atan2(e.clientY-g.wheelCenter.y,e.clientX-g.wheelCenter.x);
+    g.wheelCenter={x:r.left+r.width/2,y:r.top+r.height/2};g.wheelStartX=e.clientX;g.steeringTarget=0;
     wheel.setPointerCapture?.(e.pointerId);
   });
   wheel.addEventListener('pointermove',e=>{
     if(g.wheelPointer!==e.pointerId)return;
-    const angle=Math.atan2(e.clientY-g.wheelCenter.y,e.clientX-g.wheelCenter.x);let delta=angle-g.wheelAngle;
-    while(delta>Math.PI)delta-=Math.PI*2;while(delta< -Math.PI)delta+=Math.PI*2;
-    g.steer=Math.max(-1,Math.min(1,g.steer+delta*1.7));g.wheelAngle=angle;
-    wheel.style.transform='rotate('+(g.steer*145)+'deg)';wheel.setAttribute('aria-valuenow',String(Math.round(g.steer*100)));
+    const dx=e.clientX-g.wheelStartX;
+    g.steeringTarget=Math.max(-1,Math.min(1,dx/(racingWheelRange())));
+    wheel.style.transform='rotate('+(g.steeringTarget*155)+'deg)';
+    wheel.setAttribute('aria-valuenow',String(Math.round(g.steeringTarget*100)));
   });
-  ['pointerup','pointercancel','lostpointercapture'].forEach(ev=>wheel.addEventListener(ev,()=>g.wheelPointer=null));
+  const releaseRaceWheel=()=>{g.wheelPointer=null;g.steeringTarget=0;wheel.style.transform='rotate(0deg)';wheel.setAttribute('aria-valuenow','0');};
+  ['pointerup','pointercancel','lostpointercapture'].forEach(ev=>wheel.addEventListener(ev,releaseRaceWheel));
   raceAnimate();
 }
+function racingWheelRange(){return 43;}
 function closeRaceGame(){if(!activeRaceGame)return;cancelAnimationFrame(activeRaceGame.raf);activeRaceGame.overlay.remove();activeRaceGame=null;}
 function raceTrackPath(ctx,track){
   const pts=track.points;ctx.beginPath();ctx.moveTo(pts[0].x,pts[0].y);
@@ -5008,7 +5009,12 @@ function raceOffsetPath(ctx,track,offset){const pts=track.points;ctx.beginPath()
 function drawRace(){
   const g=activeRaceGame;if(!g)return;
   const ctx=g.canvas.getContext('2d'),w=360,h=560,car=racePointAt(g.track,g.distance),scale=.52;
-  ctx.clearRect(0,0,w,h);ctx.save();ctx.translate(w/2-car.x*scale,h/2-car.y*scale);ctx.scale(scale,scale);
+  const carX=car.x+car.nx*g.lane,carY=car.y+car.ny*g.lane;
+  const carHeading=Math.atan2(car.ty,car.tx)+(g.headingOffset||0);
+  ctx.clearRect(0,0,w,h);
+  // Камера следует за машиной: автомобиль всегда в центре и смотрит вперёд,
+  // а трасса поворачивается и перемещается под ним.
+  ctx.save();ctx.translate(w/2,h*.67);ctx.rotate(-Math.PI/2-carHeading);ctx.scale(scale,scale);ctx.translate(-carX,-carY);
   // grass with subtle texture
   ctx.fillStyle='#648d4c';ctx.fillRect(-1200,-1200,3600,3600);
   const rnd=raceRandom(g.trackSeed+71);
@@ -5040,7 +5046,6 @@ function drawRace(){
   for(let i=0;i<12;i++){ctx.fillStyle=i%2?'#fff':'#202326';ctx.fillRect(-12,-101+i*17,24,17);}
   ctx.restore();
   // player's top-down car
-  const carX=car.x+car.nx*g.lane,carY=car.y+car.ny*g.lane;
   ctx.save();ctx.translate(carX,carY);ctx.rotate(Math.atan2(car.ty,car.tx)+Math.PI/2);
   if(Date.now()<g.crashUntil&&Math.floor(Date.now()/95)%2===0){ctx.restore();ctx.restore();return;}
   ctx.fillStyle='rgba(0,0,0,.32)';ctx.beginPath();ctx.ellipse(0,8,35,55,0,0,Math.PI*2);ctx.fill();
@@ -5065,28 +5070,31 @@ function raceAnimate(){
   const now=Date.now(),dt=Math.min(.04,(now-g.lastAt)/1000);g.lastAt=now;
   const recovering=now<g.crashUntil;
   if(!recovering){
-    if(g.accelerating)g.speed=Math.min(250,g.speed+105*dt);else g.speed=Math.max(0,g.speed-17*dt);
-    if(g.braking)g.speed=Math.max(0,g.speed-190*dt);
+    if(g.accelerating)g.speed=Math.min(360,g.speed+190*dt);else g.speed=Math.max(0,g.speed-12*dt);
+    if(g.braking)g.speed=Math.max(0,g.speed-250*dt);
+    g.steer+=(g.steeringTarget-g.steer)*Math.min(1,dt*9);
     const steering=g.steer;
     if(g.speed>5){
-      const turnRate=(.00065+g.speed/250*.0011)*steering;
-      g.headingOffset=(g.headingOffset||0)+turnRate*dt*60;
-      g.headingOffset=Math.max(-.75,Math.min(.75,g.headingOffset));
-      g.lane+=(steering*g.speed*dt*.48)+(Math.sin(g.headingOffset)*g.speed*dt*.22);
-      g.distance+=g.speed*dt*.68;
+      // Руль меняет направление движения. Машина не скользит боком:
+      // сначала меняется её курс, затем смещается траектория по дуге.
+      const turnRate=(.42+g.speed/360*.72)*steering;
+      g.headingOffset=(g.headingOffset||0)+turnRate*dt;
+      g.headingOffset=Math.max(-1.12,Math.min(1.12,g.headingOffset));
+      g.lane+=Math.sin(g.headingOffset)*g.speed*dt*.82;
+      g.distance+=g.speed*dt*.92*Math.max(.35,Math.cos(g.headingOffset));
     }
-    const edge=93;
+    const edge=91;
     if(Math.abs(g.lane)>edge&&g.speed>35){
       g.crashes++;g.speed=0;g.lane=Math.sign(g.lane)*72;g.crashUntil=now+1550;
       g.points=Math.max(0,g.points-90);g.overlay.querySelector('#race-hint').textContent='Столкновение с ограждением! Машина восстанавливается…';
     }else{
       g.points+=g.speed*dt*.2;
-      if(Math.abs(steering)>.42&&g.speed>105){g.drift+=Math.abs(steering)*g.speed*dt*.018;g.points+=Math.abs(steering)*g.speed*dt*.04;}
-      if(Math.abs(steering)<.12)g.headingOffset*=.985;
+      if(Math.abs(g.headingOffset)>.22&&g.speed>125){g.drift+=Math.abs(g.headingOffset)*g.speed*dt*.012;g.points+=Math.abs(g.headingOffset)*g.speed*dt*.045;}
+      if(Math.abs(steering)<.08)g.headingOffset*=Math.max(0,1-dt*.72);
     }
   }else if(now>=g.crashUntil){g.overlay.querySelector('#race-hint').textContent='Машина восстановилась. Можно продолжать!';}
   const laps=g.distance/g.track.length,progress=Math.min(1,laps);
-  g.overlay.querySelector('#race-speed').textContent=Math.round(g.speed/2.5);
+  g.overlay.querySelector('#race-speed').textContent=Math.round(g.speed/1.8);
   g.overlay.querySelector('#race-drift').textContent=Math.round(g.drift)+' м';
   g.overlay.querySelector('#race-time').textContent=golfFormatSeconds(Math.floor((now-g.startedAt)/1000));
   g.overlay.querySelector('#race-score').textContent=Math.round(g.points)+' очков';
