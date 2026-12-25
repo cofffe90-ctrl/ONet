@@ -5018,14 +5018,16 @@ function openBeatGame(gameId){
   if(state.results[String(myProfile.id)]){showOnetToast('Beat Rush','Ты уже прошёл этот раунд.');return;}
   closeBeatGame();
   const overlay=document.createElement('div');overlay.id='onet-beat-overlay';overlay.className='onet-beat-overlay';
-  overlay.innerHTML='<div class="onet-beat-shell"><header class="onet-beat-top"><button type="button" class="onet-beat-close" aria-label="Закрыть">×</button><div><strong>🎵 Beat Rush</strong><small>DJ NAI CENA · Not The One</small></div><span class="beat-score-pill" id="beat-score">0</span></header><div class="beat-song-panel"><iframe title="Not The One — DJ NAI CENA" src="'+ONET_YANDEX_TRACK+'" allow="autoplay; encrypted-media; fullscreen" loading="eager"></iframe><small>Нажми Play в плеере, затем «Начать раунд» в такт музыке.</small></div><div class="beat-meta"><span>ТОЧНОСТЬ <b id="beat-accuracy">—</b></span><span>СЕРИЯ <b id="beat-streak">0</b></span><span>ОСТАЛОСЬ <b id="beat-left">46</b></span></div><div class="beat-board"><canvas id="beat-canvas" width="360" height="570"></canvas><div class="beat-feedback" id="beat-feedback">ГОТОВ?</div></div><div class="beat-pad-row"><button type="button" class="beat-pad beat-left" id="beat-left-pad">◀<small>ЛЕВО</small></button><button type="button" class="beat-pad beat-right" id="beat-right-pad">▶<small>ПРАВО</small></button></div><button type="button" class="beat-start-button" id="beat-start">Начать раунд</button><p class="beat-instruction">Нажимай, когда стрелка коснётся линии внизу. Чем точнее попадание — тем больше очков.</p></div>';
+  overlay.innerHTML='<div class="onet-beat-shell"><header class="onet-beat-top"><button type="button" class="onet-beat-close" aria-label="Закрыть">×</button><div><strong>ROUND 1 / 6</strong><small>DJ HAI CENA · NOT THE ONE</small></div><span class="beat-score-pill" id="beat-score">0</span></header><div class="beat-progress" aria-label="Прогресс раунда"><i class="active"></i><i></i><i></i><i></i><i></i><i></i></div><div class="beat-meta"><span>ТОЧНОСТЬ <b id="beat-accuracy">—</b></span><span>СЕРИЯ <b id="beat-streak">0</b></span><span>ОСТАЛОСЬ <b id="beat-left">46</b></span></div><div class="beat-board"><canvas id="beat-canvas" width="360" height="650"></canvas><div class="beat-feedback" id="beat-feedback">ГОТОВ?</div></div><div class="beat-pad-row"><button type="button" class="beat-pad beat-left" id="beat-left-pad" aria-label="Левая дорожка"></button><button type="button" class="beat-pad beat-right" id="beat-right-pad" aria-label="Правая дорожка"></button></div><div class="beat-audio-host" aria-hidden="true"><iframe title="Музыка Beat Rush" allow="autoplay; encrypted-media; fullscreen"></iframe></div><button type="button" class="beat-start-button" id="beat-start">НАЧАТЬ</button><p class="beat-instruction">Попадай по розовым и голубым стрелкам в момент касания линии.</p></div>';
   document.body.appendChild(overlay);
   const g=activeBeatGame={gameId:String(gameId),overlay,canvas:overlay.querySelector('#beat-canvas'),ctx:overlay.querySelector('#beat-canvas').getContext('2d'),notes:beatChart(state.chartSeed),started:false,finished:false,startAt:0,raf:0,index:0,points:0,hits:0,misses:0,streak:0,bestStreak:0,judgements:{perfect:0,great:0,good:0},audioStarted:false};
   overlay.querySelector('#beat-left').textContent=String(g.notes.length);
   const close=()=>closeBeatGame();overlay.querySelector('.onet-beat-close').addEventListener('click',close);
   const start=overlay.querySelector('#beat-start');start.addEventListener('click',()=>{
     if(g.started||g.finished)return;
-    g.started=true;g.startAt=performance.now()+1400;start.disabled=true;start.textContent='ИГРА ИДЁТ';
+    g.started=true;g.startAt=performance.now()+2200;start.disabled=true;start.textContent='ИГРА ИДЁТ';
+    const musicFrame=overlay.querySelector('.beat-audio-host iframe');
+    musicFrame.src=ONET_YANDEX_TRACK+'?autoplay=1';
     overlay.querySelector('#beat-feedback').textContent='ПОЕХАЛИ!';
     beatAnimate();
   });
@@ -5054,14 +5056,39 @@ function beatHit(lane){
   const judged=g.hits+g.misses;g.overlay.querySelector('#beat-accuracy').textContent=judged?Math.round(g.hits/judged*100)+'%':'—';
 }
 function beatDraw(g,elapsed){
-  const ctx=g.ctx,w=360,h=570;ctx.clearRect(0,0,w,h);
-  const grad=ctx.createLinearGradient(0,0,0,h);grad.addColorStop(0,'#11152b');grad.addColorStop(1,'#211334');ctx.fillStyle=grad;ctx.fillRect(0,0,w,h);
-  const laneX=[110,250];ctx.fillStyle='#ffffff08';ctx.fillRect(34,0,120,h);ctx.fillRect(206,0,120,h);
-  ctx.strokeStyle='#ffffff20';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(180,0);ctx.lineTo(180,h);ctx.stroke();
-  for(let lane=0;lane<2;lane++){ctx.strokeStyle=lane?'#4edcff':'#ff55b8';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(laneX[lane],0);ctx.lineTo(laneX[lane],h);ctx.stroke();}
-  const hitY=485;ctx.fillStyle='#ffffff16';ctx.fillRect(38,hitY-3,284,6);
-  for(const n of g.notes){if(n.done)continue;const y=hitY-(n.time-elapsed)*255;if(y<-35||y>h+35)continue;const x=laneX[n.lane];ctx.save();ctx.translate(x,y);ctx.shadowBlur=18;ctx.shadowColor=n.lane?'#4edcff':'#ff55b8';ctx.fillStyle=n.lane?'#4edcff':'#ff55b8';ctx.beginPath();ctx.moveTo(0,-18);ctx.lineTo(19,0);ctx.lineTo(7,0);ctx.lineTo(7,18);ctx.lineTo(-7,18);ctx.lineTo(-7,0);ctx.lineTo(-19,0);ctx.closePath();ctx.fill();ctx.restore();}
-  for(let i=0;i<2;i++){ctx.beginPath();ctx.arc(laneX[i],hitY,27,0,Math.PI*2);ctx.strokeStyle=i?'#4edcff':'#ff55b8';ctx.lineWidth=4;ctx.stroke();}
+  const ctx=g.ctx,w=360,h=650;ctx.clearRect(0,0,w,h);
+  const bg=ctx.createLinearGradient(0,0,0,h);bg.addColorStop(0,'#100e1a');bg.addColorStop(1,'#1b1427');ctx.fillStyle=bg;ctx.fillRect(0,0,w,h);
+  const laneX=[90,270],laneW=146,top=18,bottom=470,hitY=400;
+  for(let i=0;i<2;i++){
+    const x=laneX[i]-laneW/2,accent=i?'#39c9ff':'#ff68b5';
+    ctx.save();ctx.shadowColor=accent;ctx.shadowBlur=16;ctx.fillStyle='#171426';ctx.strokeStyle=i?'#416b9a':'#99506f';ctx.lineWidth=3;
+    roundRect(ctx,x,top,laneW,bottom-top,29);ctx.fill();ctx.stroke();ctx.restore();
+    ctx.fillStyle='#ffffff09';roundRect(ctx,x+9,top+9,laneW-18,bottom-top-18,23);ctx.fill();
+    ctx.setLineDash([2,14]);ctx.strokeStyle=accent+'88';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(laneX[i],top+40);ctx.lineTo(laneX[i],hitY-18);ctx.stroke();ctx.setLineDash([]);
+    ctx.strokeStyle='#ffffff24';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x+8,hitY);ctx.lineTo(x+laneW-8,hitY);ctx.stroke();
+  }
+  for(const n of g.notes){if(n.done)continue;const y=hitY-(n.time-elapsed)*255;if(y<top-40||y>hitY+35)continue;const x=laneX[n.lane],color=n.lane?'#39caff':'#ff72b9';
+    ctx.save();ctx.translate(x,y);ctx.shadowColor=color;ctx.shadowBlur=19;
+    const gr=ctx.createLinearGradient(0,-19,0,20);gr.addColorStop(0,n.lane?'#c5f7ff':'#ffd5eb');gr.addColorStop(.48,color);gr.addColorStop(1,n.lane?'#0879d4':'#d92e79');ctx.fillStyle=gr;
+    roundRect(ctx,-57,-19,114,38,20);ctx.fill();
+    ctx.strokeStyle='#ffffffa8';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-42,-12);ctx.quadraticCurveTo(0,-19,42,-12);ctx.stroke();
+    ctx.shadowBlur=0;ctx.strokeStyle=n.lane?'#063e70':'#68133d';ctx.lineWidth=5;ctx.lineCap='round';ctx.lineJoin='round';ctx.beginPath();ctx.moveTo(-9,-4);ctx.lineTo(0,5);ctx.lineTo(9,-4);ctx.stroke();ctx.restore();
+  }
+  // glossy lane controls, matching the pink/blue reference
+  for(let i=0;i<2;i++){const x=laneX[i],color=i?'#39caff':'#ff72b9';ctx.save();ctx.shadowColor=color;ctx.shadowBlur=18;ctx.strokeStyle=color;ctx.lineWidth=3;ctx.fillStyle='#ffffff0b';roundRect(ctx,x-69,hitY+105,138,48,24);ctx.fill();ctx.stroke();ctx.restore();ctx.strokeStyle=color;ctx.lineWidth=6;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(x-17,hitY+129);ctx.lineTo(x+17,hitY+129);ctx.stroke();}
+  drawBeatFoot(ctx,90,555,'#ff70b8','#ffb4d7','ЛЕВА');
+  drawBeatFoot(ctx,270,555,'#38caff','#a7efff','ПРАВА');
+}
+function roundRect(ctx,x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r);}
+function drawBeatFoot(ctx,x,y,main,light,label){
+  ctx.save();ctx.translate(x,y);ctx.shadowColor=main;ctx.shadowBlur=20;
+  const toes=[[-36,-43,12],[-17,-57,14],[3,-62,15],[24,-55,14],[42,-38,11]];
+  ctx.fillStyle=main;toes.forEach(([tx,ty,rad])=>{ctx.beginPath();ctx.arc(tx,ty,rad,0,Math.PI*2);ctx.fill();});
+  const sole=ctx.createRadialGradient(-12,-8,4,0,4,58);sole.addColorStop(0,'#fff');sole.addColorStop(.55,light);sole.addColorStop(1,main);ctx.fillStyle=sole;ctx.beginPath();ctx.moveTo(-48,-24);ctx.bezierCurveTo(-55,4,-42,49,-18,54);ctx.quadraticCurveTo(0,61,24,51);ctx.bezierCurveTo(48,38,54,-3,39,-28);ctx.quadraticCurveTo(0,-45,-48,-24);ctx.fill();
+  ctx.shadowBlur=0;ctx.fillStyle='#33213e';[-17,17].forEach(ex=>{ctx.beginPath();ctx.ellipse(ex,5,6,9,0,0,Math.PI*2);ctx.fill();});
+  ctx.strokeStyle='#33213e';ctx.lineWidth=4;ctx.lineCap='round';ctx.beginPath();ctx.arc(0,18,10,.15,Math.PI-.15);ctx.stroke();
+  ctx.fillStyle='#ff8ba9';[-31,31].forEach(bx=>{ctx.beginPath();ctx.ellipse(bx,18,7,4,0,0,Math.PI*2);ctx.fill();});
+  ctx.restore();
 }
 function beatAnimate(){
   const g=activeBeatGame;if(!g||g.finished||!g.started)return;
