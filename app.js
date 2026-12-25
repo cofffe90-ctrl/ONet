@@ -5405,7 +5405,7 @@ function raceAnimate(){
       const forwardX=Math.sin(g.heading),forwardY=-Math.cos(g.heading);
       const alignedForward=forwardX*nearest.point.tx+forwardY*nearest.point.ty>.25;
       const frameTravel=Math.abs(g.speed)*dt;
-      const plausibleStep=delta>0&&delta<=frameTravel*2.2+8;
+      const plausibleStep=delta>0&&delta<=frameTravel*2.5+24;
       if(g.speed>8&&alignedForward&&plausibleStep){
         g.lapDistance+=delta;
         if(previousDistance>g.track.length*.9&&nearest.trackDistance<g.track.length*.1&&g.lapDistance>=g.track.length*.85){
