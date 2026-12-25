@@ -2128,9 +2128,42 @@ async function loadPrivateChatPhoto(imageElement, filePath) {
   }
 }
 
+function onetEnsureChatDayDivider(createdAt) {
+  if (!messagesDiv) return;
+  const date = new Date(createdAt || Date.now());
+  if (Number.isNaN(date.getTime())) return;
+  const key = [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-');
+  let previousKey = '';
+  for (let i = messagesDiv.children.length - 1; i >= 0; i--) {
+    const child = messagesDiv.children[i];
+    if (child.classList?.contains('chat-day-divider')) {
+      previousKey = child.dataset.dayKey || '';
+      break;
+    }
+  }
+  if (previousKey === key) return;
+  const today = new Date();
+  const yesterday = new Date();
+  yesterday.setDate(yesterday.getDate() - 1);
+  const localKey = value => [value.getFullYear(), String(value.getMonth() + 1).padStart(2, '0'), String(value.getDate()).padStart(2, '0')].join('-');
+  let label;
+  if (key === localKey(today)) label = 'Сегодня';
+  else if (key === localKey(yesterday)) label = 'Вчера';
+  else {
+    label = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long', ...(date.getFullYear() !== today.getFullYear() ? { year: 'numeric' } : {}) }).format(date);
+  }
+  const divider = document.createElement('div');
+  divider.className = 'chat-day-divider';
+  divider.dataset.dayKey = key;
+  divider.setAttribute('role', 'separator');
+  divider.textContent = label;
+  messagesDiv.appendChild(divider);
+}
+
 function addMessageToScreen(msg, isNew = false) {
   onetEnsureHeartClip();
   if (!messagesDiv || document.querySelector(`[data-msg-id="${msg.id}"]`)) return;
+  onetEnsureChatDayDivider(msg.created_at);
 
   const beatEvent = parseBeatEvent(msg.content);
   if (beatEvent) {
