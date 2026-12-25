@@ -5042,7 +5042,7 @@ function beatHit(lane){
   let target=-1,best=Infinity;
   for(let i=g.index;i<g.notes.length;i++){const n=g.notes[i];if(n.time>elapsed+.22)break;if(n.lane!==lane)continue;const d=Math.abs(n.time-elapsed);if(d<best){best=d;target=i;}}
   const feedback=g.overlay.querySelector('#beat-feedback');
-  if(target<0||best>.19){g.points=Math.max(0,g.points-15);g.streak=0;feedback.textContent='MISS';feedback.dataset.grade='miss';}
+  if(target<0||best>.19){g.misses++;g.points=Math.max(0,g.points-15);g.streak=0;feedback.textContent='MISS';feedback.dataset.grade='miss';}
   else{
     const n=g.notes[target];g.notes[target].done=true;g.hits++;g.streak++;g.bestStreak=Math.max(g.bestStreak,g.streak);
     let grade,score;if(best<=.065){grade='PERFECT';score=100;g.judgements.perfect++;}else if(best<=.12){grade='GREAT';score=70;g.judgements.great++;}else{grade='GOOD';score=40;g.judgements.good++;}
@@ -5078,12 +5078,14 @@ async function finishBeatGame(){
   const result={points:g.points,accuracy,bestStreak:g.bestStreak,hits:g.hits,misses:g.misses,perfect:g.judgements.perfect,great:g.judgements.great,good:g.judgements.good};
   g.overlay.querySelector('#beat-feedback').textContent='РАУНД ЗАВЕРШЁН';
   g.overlay.querySelector('#beat-start').hidden=true;
-  const button=document.createElement('button');button.className='beat-start-button';button.textContent='Сохранить результат';g.overlay.querySelector('.onet-beat-shell').appendChild(button);
-  button.addEventListener('click',async()=>{
-    button.disabled=true;button.textContent='Сохраняем…';
-    try{await sendBeatEvent({type:'result',gameId:g.gameId,playerId:String(myProfile.id),result});const state=beatChallengeStates.get(g.gameId);if(state){state.results[String(myProfile.id)]=result;renderBeatChallenge(state);}showOnetToast('Beat Rush','Результат сохранён!');closeBeatGame();}
-    catch(e){button.disabled=false;button.textContent='Повторить сохранение';showOnetToast('Ошибка сохранения',e.message||'Попробуй ещё раз.');}
-  });
+  const button=document.createElement('button');button.className='beat-start-button';button.textContent='Сохраняем результат…';button.disabled=true;g.overlay.querySelector('.onet-beat-shell').appendChild(button);
+  try{
+    await sendBeatEvent({type:'result',gameId:g.gameId,playerId:String(myProfile.id),result});
+    const state=beatChallengeStates.get(g.gameId);if(state){state.results[String(myProfile.id)]=result;renderBeatChallenge(state);}
+    button.disabled=false;button.textContent='Готово · '+result.points+' очков';
+    button.addEventListener('click',closeBeatGame,{once:true});
+    showOnetToast('Beat Rush','Результат автоматически сохранён!');
+  }catch(e){button.disabled=false;button.textContent='Повторить сохранение';button.addEventListener('click',async()=>{button.disabled=true;g.finished=false;await finishBeatGame();},{once:true});showOnetToast('Ошибка сохранения',e.message||'Попробуй ещё раз.');g.finished=true;}
 }
 
 function raceRandom(seed)function raceRandom(seed){let s=seed>>>0;return()=>{s=(s+0x6D2B79F5)|0;let t=s;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296;};}
