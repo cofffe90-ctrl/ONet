@@ -6096,3 +6096,25 @@ body.dark-theme .screen > .header::after {
   -webkit-touch-callout: none !important;
   -webkit-tap-highlight-color: transparent;
 }
+
+
+/* ONet AR selfie camera */
+.onet-mask-stage{position:fixed;inset:0;z-index:100001;background:#090a0d;color:#fff;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top,0px) + 12px) 16px calc(env(safe-area-inset-bottom,0px) + 16px);gap:12px;animation:onetVideoStageIn .2s ease both}
+.onet-mask-top{height:42px;display:flex;align-items:center;justify-content:space-between;font-size:17px;font-weight:650}
+.onet-mask-top button,.onet-mask-switch{border:0;border-radius:50%;width:42px;height:42px;background:rgba(255,255,255,.15);color:#fff;font-size:25px}
+.onet-mask-preview{position:relative;flex:1;min-height:0;display:grid;place-items:center;overflow:hidden;border-radius:28px;background:#17191e}
+.onet-mask-preview canvas{width:100%;height:100%;object-fit:contain}
+.onet-mask-loading{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;color:rgba(255,255,255,.8);font-size:14px;background:rgba(0,0,0,.25)}
+.onet-mask-loading[hidden]{display:none}
+.onet-mask-filters{display:flex;gap:10px;overflow-x:auto;padding:3px 1px 9px;scrollbar-width:none}
+.onet-mask-filters::-webkit-scrollbar{display:none}
+.onet-mask-filter{flex:0 0 70px;border:1px solid rgba(255,255,255,.18);border-radius:17px;background:rgba(255,255,255,.09);color:#fff;padding:9px 5px 8px;font-size:12px;display:flex;flex-direction:column;align-items:center;gap:5px}
+.onet-mask-filter span{font-size:25px;line-height:28px}
+.onet-mask-filter.active{border-color:#fff;background:rgba(255,255,255,.24);transform:translateY(-2px)}
+.onet-mask-bottom{height:76px;display:flex;align-items:center;justify-content:space-between;padding:0 10px}
+.onet-mask-bottom .onet-mask-switch{width:46px;height:46px}
+.onet-mask-shutter{width:68px;height:68px;border:5px solid #fff;border-radius:50%;background:#fff;box-shadow:inset 0 0 0 2px #151515}
+.onet-mask-send{width:48px;height:48px;border:0;border-radius:16px;background:#fff;color:#161616;font-size:22px}
+.onet-mask-send:disabled{opacity:.35}
+.onet-mask-stage.is-closing{animation:onetVideoStageOut .2s ease both}
+@keyframes onetVideoStageOut{to{opacity:0}}
