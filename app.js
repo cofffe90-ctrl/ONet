@@ -5020,10 +5020,8 @@ function beatChart(seed){
   for(let i=0;i<125;i++){
     const time=offset+i*beat,dense=i%8===2||i%8===6;
     if(!dense&&i%4===3&&rnd()<.22)continue;
-    // Only two notes in the whole round are long hold blocks; the rest are quick taps.
-    const longHold=i===24||i===82;
-    notes.push({time,lane:rnd()<.5?0:1,id:i,duration:longHold?beat*2.15:beat*.16,done:false,holding:false});
-    if(dense&&rnd()<.82)notes.push({time:time+beat/2,lane:rnd()<.5?0:1,id:i+100,duration:beat*.14,done:false,holding:false});
+    notes.push({time,lane:rnd()<.5?0:1,id:i,duration:dense?beat*.82:beat*.66,done:false,holding:false});
+    if(dense&&rnd()<.82)notes.push({time:time+beat/2,lane:rnd()<.5?0:1,id:i+100,duration:beat*.48,done:false,holding:false});
   }
   return notes.sort((x,y)=>x.time-y.time);
 }
