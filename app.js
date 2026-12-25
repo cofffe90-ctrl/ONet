@@ -5014,11 +5014,10 @@ function handleBeatMessage(message,event){
   }else if(event.type==='result'&&state){const player=String(event.playerId||message.sender_id||'');if(player&&event.result&&!state.results[player]){state.results[player]=event.result;renderBeatChallenge(state);}}
 }
 function beatRandom(seed){let s=seed>>>0;return()=>{s=(s+0x6D2B79F5)|0;let t=s;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296;};}
-function beatChart(seed,durationSeconds=54){
+function beatChart(seed){
   const rnd=beatRandom(seed||1),notes=[],beat=60/143.55,offset=1.67;
-  // Generate notes across the entire original song, not just its opening section.
-  const count=Math.max(125,Math.ceil((durationSeconds-offset)/beat));
-  for(let i=0;i<count;i++){
+  // Оставляем прежнюю короткую версию раунда: 125 основных долей.
+  for(let i=0;i<125;i++){
     const time=offset+i*beat,dense=i%8===2||i%8===6;
     if(!dense&&i%4===3&&rnd()<.22)continue;
     notes.push({time,lane:rnd()<.5?0:1,id:i,duration:beat*.16,done:false,holding:false});
@@ -5041,7 +5040,7 @@ function openBeatGame(gameId){
   const start=overlay.querySelector('#beat-start');start.addEventListener('click',()=>{
     if(g.started||g.finished)return;
     g.audio.currentTime=0;
-    if(Number.isFinite(g.audio.duration)&&g.audio.duration>0){g.notes=beatChart(state.chartSeed,g.audio.duration);overlay.querySelector('#beat-left').textContent=String(g.notes.length);}
+    if(Number.isFinite(g.audio.duration)&&g.audio.duration>0)g.audio.currentTime=0;
     if(g.audioContext?.state==='suspended')g.audioContext.resume().catch(()=>{});
     if(g.audioGain)g.audioGain.gain.setValueAtTime(1,g.audioContext.currentTime);
     const playPromise=g.audio.play();
@@ -5176,16 +5175,17 @@ function beatAnimate(){
   const left=g.notes.filter(n=>!n.done).length;g.overlay.querySelector('#beat-left').textContent=left;
   g.overlay.querySelector('#beat-score').textContent=g.points.toLocaleString('ru-RU');
   beatDraw(g,elapsed);
-  // Keep the complete source recording. Fade only in its real final seconds;
-  // never end the round at the end of the generated note chart.
-  const trackEnd=Number.isFinite(g.audio.duration)&&g.audio.duration>0?g.audio.duration:Infinity;
-  const fadeDuration=8,fadeStart=trackEnd-fadeDuration;
-  if(Number.isFinite(trackEnd)&&elapsed>=fadeStart){
-    const fadeGain=Math.max(0,Math.min(1,(trackEnd-elapsed)/fadeDuration));
-    if(g.audioGain&&g.audioContext)g.audioGain.gain.setTargetAtTime(fadeGain,g.audioContext.currentTime,.045);
+  // Сохраняем прежнюю обрезку раунда по последней ноте.
+  // Последние 2 секунды этой короткой версии плавно убавляем громкость.
+  const lastNote=g.notes[g.notes.length-1];
+  const finishAt=lastNote?lastNote.time+0.15+2:54;
+  const fadeDuration=2,fadeStart=finishAt-fadeDuration;
+  if(elapsed>=fadeStart){
+    const fadeGain=Math.max(0,Math.min(1,(finishAt-elapsed)/fadeDuration));
+    if(g.audioGain&&g.audioContext)g.audioGain.gain.setTargetAtTime(fadeGain,g.audioContext.currentTime,.035);
     else g.audio.volume=fadeGain;
   }
-  if(g.audio.ended||(Number.isFinite(trackEnd)&&elapsed>=trackEnd)){
+  if(g.audio.ended||elapsed>=finishAt){
     if(g.audioGain&&g.audioContext)g.audioGain.gain.setValueAtTime(0,g.audioContext.currentTime);else g.audio.volume=0;
     finishBeatGame();return;
   }
@@ -5396,12 +5396,23 @@ function raceAnimate(){
       g.points+=Math.max(0,g.speed)*dt*.045;
     }
     const nearest=raceNearestTrack(g.track,g.worldX,g.worldY);
-    // Lap progress follows forward movement along the actual track path.
-    // Odometer distance is not enough: circling in one area must never finish a lap.
+    // Считаем только реальное движение вперёд по трассе.
+    // Финиш засчитывается лишь при пересечении стартовой линии после почти полного круга.
     if(nearest.distance<105){
-      let delta=nearest.trackDistance-g.lastTrackDistance;
+      const previousDistance=g.lastTrackDistance;
+      let delta=nearest.trackDistance-previousDistance;
       if(delta< -g.track.length*.5)delta+=g.track.length;
-      if(delta>0&&delta<85&&g.speed>8)g.lapDistance+=delta;
+      const forwardX=Math.sin(g.heading),forwardY=-Math.cos(g.heading);
+      const alignedForward=forwardX*nearest.point.tx+forwardY*nearest.point.ty>.25;
+      const frameTravel=Math.abs(g.speed)*dt;
+      const plausibleStep=delta>0&&delta<=frameTravel*2.2+8;
+      if(g.speed>8&&alignedForward&&plausibleStep){
+        g.lapDistance+=delta;
+        if(previousDistance>g.track.length*.9&&nearest.trackDistance<g.track.length*.1&&g.lapDistance>=g.track.length*.85){
+          g.finishCrossed=true;
+        }
+      }
+      // При выходе за пределы трассы большой скачок проекции не засчитывается.
       g.lastTrackDistance=nearest.trackDistance;
     }
     if(nearest.distance>96&&Math.abs(g.speed)>45&&now>g.collisionCooldown){
@@ -5426,7 +5437,7 @@ function raceAnimate(){
   const lapProgress=Math.min(1,g.lapDistance/Math.max(1,g.track.length));
   g.overlay.querySelector('#race-progress-fill').style.width=(lapProgress*100)+'%';
   drawRace();
-  if(g.lapDistance>=g.track.length){finishRaceGame(false);return;}
+  if(g.finishCrossed){finishRaceGame(false);return;}
   g.raf=requestAnimationFrame(raceAnimate);
 }
 
