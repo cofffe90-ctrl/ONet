@@ -4995,7 +4995,7 @@ function handleBeatMessage(message,event){
     if(!state.card){
       const intro=document.createElement('div');intro.className='message system golf-intro';intro.textContent=state.creatorId===String(myProfile?.id)?'Вы предложили сыграть в Beat Rush':state.creatorName+' предложил(а) сыграть в Beat Rush';messagesDiv.appendChild(intro);
       const card=document.createElement('section');card.className='golf-challenge-card beat-challenge-card';card.dataset.beatId=id;
-      card.innerHTML='<div class="golf-card-heading"><span class="golf-card-mark">🎵</span><div><strong>Одиночная игра</strong><small>Музыкальные пятки · Not The One</small></div></div>'<p class="golf-card-note">Лови ритм и нажимай нужную сторону. Каждый играет отдельно, результаты сравнятся после двух попыток.</p><div class="golf-score-columns"><div class="golf-player-box" data-beat-player="own"></div><div class="golf-player-box" data-beat-player="rival"></div></div><div class="golf-winner" hidden></div>';
+      card.innerHTML='<div class="golf-card-heading"><span class="golf-card-mark">🎵</span><div><strong>Одиночная игра</strong><small>Музыкальные пятки · Not The One</small></div></div><p class="golf-card-note">Лови ритм и нажимай нужную сторону. Каждый играет отдельно, результаты сравнятся после двух попыток.</p><div class="golf-score-columns"><div class="golf-player-box" data-beat-player="own"></div><div class="golf-player-box" data-beat-player="rival"></div></div><div class="golf-winner" hidden></div>';
       messagesDiv.appendChild(card);state.card=card;
     }
     renderBeatChallenge(state);
