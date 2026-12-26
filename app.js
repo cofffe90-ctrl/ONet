@@ -5118,8 +5118,34 @@ async function startBeatCameraTracking(g){
   const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:640},height:{ideal:480}},audio:false});
   if(activeBeatGame!==g){stream.getTracks().forEach(t=>t.stop());return;}
   g.cameraStream=stream;
-  g.cameraCleanup=()=>{cancelAnimationFrame(g.cameraRaf);landmarker?.close();g.cameraStream?.getTracks().forEach(t=>t.stop());};
+  const cameraTrack=stream.getVideoTracks()[0];
+  g.cameraTorch=false;
+  const torchButton=document.createElement('button');
+  torchButton.type='button';torchButton.className='beat-camera-torch';torchButton.textContent='☼ ФОНАРИК';
+  view.appendChild(torchButton);
+  const setTorch=async enabled=>{
+    try{
+      const capabilities=cameraTrack.getCapabilities?.();
+      if(capabilities&&capabilities.torch===false)throw new Error('Фонарик не поддерживается камерой');
+      await cameraTrack.applyConstraints({advanced:[{torch:!!enabled}]});
+      g.cameraTorch=!!enabled;
+      torchButton.classList.toggle('active',g.cameraTorch);
+      torchButton.textContent=g.cameraTorch?'☼ ФОНАРИК ВКЛ':'☼ ФОНАРИК';
+      if(status)status.textContent=g.cameraTorch?'Фонарик включён. Поставь обе пятки в кадр.':'Фонарик выключен. Поставь обе пятки в кадр.';
+      return true;
+    }catch(error){
+      g.cameraTorch=false;
+      torchButton.classList.remove('active');
+      torchButton.textContent='☼ НЕТ ФОНАРИКА';
+      torchButton.disabled=true;
+      if(status)status.textContent='На этом устройстве браузер не разрешает включить фонарик.';
+      return false;
+    }
+  };
+  torchButton.addEventListener('click',()=>setTorch(!g.cameraTorch));
+  g.cameraCleanup=()=>{cancelAnimationFrame(g.cameraRaf);landmarker?.close();g.cameraStream?.getTracks().forEach(t=>t.stop());torchButton.remove();};
   video.srcObject=stream;await video.play();
+  await setTorch(true);
   if(status)status.textContent='Загружаем распознавание ног…';
   const vision=await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/+esm');
   const fileset=await vision.FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm');
