@@ -1695,7 +1695,8 @@ function onetPlayGolfRim() {
   const ctx=onetGetArcadeAudioContext();if(!ctx)return;
   try{const o=ctx.createOscillator(),g=ctx.createGain(),t=ctx.currentTime;o.type='sine';o.frequency.setValueAtTime(520,t);o.frequency.exponentialRampToValueAtTime(190,t+.09);g.gain.setValueAtTime(.12,t);g.gain.exponentialRampToValueAtTime(.0001,t+.11);o.connect(g);g.connect(ctx.destination);o.start(t);o.stop(t+.12);}catch(_){}
 }
-\nfunction golfPointerUp(event) {
+
+function golfPointerUp(event) {
   const g = activeGolfGame;
   if (!g?.dragging || event.pointerId !== g.pointerId) return;
   if (event.cancelable) event.preventDefault();
@@ -1705,6 +1706,7 @@ function onetPlayGolfRim() {
   const power = Math.min(13, length*.105);
   if (power > .65) {
     g.velocity = {x:dx/Math.max(1,length)*power,y:dy/Math.max(1,length)*power};
+    onetPlayGolfHit(power/13);
     g.strokes++;
     g.overlay.querySelector('#golf-strokes').textContent = String(g.strokes);
     g.overlay.querySelector('#golf-aim-hint').textContent = 'Мяч в движении…';
@@ -5380,7 +5382,8 @@ function raceAudioStop(g) {
   const a=g.engineAudio;g.engineAudio=null;
   try{const now=a.ctx.currentTime;a.master.gain.cancelScheduledValues(now);a.master.gain.setTargetAtTime(.0001,now,.035);a.low.stop(now+.18);a.high.stop(now+.18);}catch(_){}
 }
-\nfunction racePointAt(track,distance){
+
+function racePointAt(track,distance){
   const d=((distance%track.length)+track.length)%track.length,pts=track.points;
   let lo=0,hi=pts.length-1;
   while(lo<hi){const mid=(lo+hi+1)>>1;if(pts[mid].distance<=d)lo=mid;else hi=mid-1;}
