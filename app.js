@@ -5353,7 +5353,7 @@ function raceAudioStart(g) {
     const exhaustGain = ctx.createGain();
     const firing = ctx.createOscillator();
     const firingDepth = ctx.createGain();
-    const firingBase = ctx.createConstantSource();
+    const exhaustPulseDepth = ctx.createGain();
     const gritBuffer = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
     const gritData = gritBuffer.getChannelData(0);
     for (let i = 0; i < gritData.length; i++) gritData[i] = Math.random() * 2 - 1;
@@ -5372,13 +5372,16 @@ function raceAudioStart(g) {
     exhaustGain.gain.value = .23;
 
     // Four-cylinder firing rhythm adds the uneven pulsing of a real engine.
-    firing.type = 'triangle';
+    // Strong, regular combustion pulses prevent the motor from settling into a smooth drone.
+    firing.type = 'square';
     firing.frequency.value = 34;
-    firingDepth.gain.value = .17;
-    firingBase.offset.value = .83;
+    firingDepth.gain.value = .205;
+    exhaustPulseDepth.gain.value = .13;
     firing.connect(firingDepth);
     firingDepth.connect(engineGain.gain);
     firingDepth.connect(harmonicGain.gain);
+    firingDepth.connect(exhaustPulseDepth);
+    exhaustPulseDepth.connect(exhaustGain.gain);
 
     engineFilter.type = 'lowpass';
     engineFilter.frequency.value = 760;
