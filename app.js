@@ -5076,24 +5076,61 @@ async function chooseBeatSong(){
   picker.addEventListener('change',async()=>{
     const file=picker.files?.[0];picker.remove();if(!file)return;
     if(file.size>80*1024*1024){showOnetToast('Слишком большой файл','Выбери песню размером до 80 МБ.');return;}
-    showOnetToast('Анализируем песню','Создаём ритм и ромбики.');
-    let context=null,objectUrl=null;
+    showOnetToast('Анализируем песню','Ищем ударные, сильные доли и синкопы.');let context=null,objectUrl=null;
     try{
       const AudioCtx=window.AudioContext||window.webkitAudioContext;if(!AudioCtx)throw new Error('Браузер не поддерживает анализ аудио.');
       context=new AudioCtx();const buffer=await context.decodeAudioData(await file.arrayBuffer());
-      const step=.04,samples=Math.floor(buffer.duration/step),mono=buffer.getChannelData(0),rms=new Float32Array(samples);
-      for(let i=0;i<samples;i++){const from=Math.floor(i*step*buffer.sampleRate),to=Math.min(mono.length,from+Math.floor(step*buffer.sampleRate));let sum=0;for(let j=from;j<to;j+=2)sum+=mono[j]*mono[j];rms[i]=Math.sqrt(sum/Math.max(1,Math.ceil((to-from)/2)));}
-      const flux=new Float32Array(samples);let mean=0;for(let i=1;i<samples;i++){flux[i]=Math.max(0,rms[i]-rms[i-1]);mean+=flux[i];}mean/=Math.max(1,samples-1);
-      let variance=0;for(let i=1;i<samples;i++)variance+=(flux[i]-mean)**2;const threshold=mean+Math.sqrt(variance/Math.max(1,samples-1))*.42;
-      const peaks=[];let last=-1;for(let i=2;i<samples-2;i++){if(flux[i]>threshold&&flux[i]>=flux[i-1]&&flux[i]>flux[i+1]&&i-last>=5){peaks.push({time:i*step,lane:peaks.length%2});last=i;}}
-      if(peaks.length<8){peaks.length=0;for(let t=.25;t<buffer.duration;t+=.5)peaks.push({time:t,lane:peaks.length%2});}
-      const notes=peaks.map((p,i)=>({time:p.time+1.67,lane:p.lane,id:i,duration:.08,done:false,holding:false}));
+      const step=.025,samples=Math.floor(buffer.duration/step),channels=Array.from({length:buffer.numberOfChannels},(_,i)=>buffer.getChannelData(i));
+      const bands=Array.from({length:3},()=>new Float32Array(samples));
+      for(let i=0;i<samples;i++){
+        const from=Math.floor(i*step*buffer.sampleRate),to=Math.min(buffer.length,from+Math.floor(step*buffer.sampleRate));
+        let low=0,mid=0,high=0,count=0;
+        for(let ch=0;ch<channels.length;ch++){
+          const data=channels[ch];let prev=0;
+          for(let j=from;j<to;j+=3){const v=data[j]||0,d=v-prev;low+=v*v;mid+=d*d;high+=Math.abs(d-prev)*Math.abs(d-prev);prev=v;count++;}
+        }
+        bands[0][i]=Math.sqrt(low/Math.max(1,count));bands[1][i]=Math.sqrt(mid/Math.max(1,count));bands[2][i]=Math.sqrt(high/Math.max(1,count));
+      }
+      const flux=new Float32Array(samples);let mean=0;
+      for(let i=2;i<samples;i++){flux[i]=Math.max(0,bands[0][i]-bands[0][i-2])*1.15+Math.max(0,bands[1][i]-bands[1][i-2])*.8+Math.max(0,bands[2][i]-bands[2][i-2])*.45;mean+=flux[i];}
+      mean/=Math.max(1,samples-2);
+      let variance=0;for(let i=2;i<samples;i++)variance+=(flux[i]-mean)**2;
+      const threshold=mean+Math.sqrt(variance/Math.max(1,samples-2))*.30;
+      const raw=[];let last=-20;
+      for(let i=3;i<samples-3;i++){
+        const local=Math.max(flux[i-2],flux[i-1],flux[i+1],flux[i+2]);
+        if(flux[i]>threshold&&flux[i]>=local&&flux[i]>flux[i-1]&&flux[i]>flux[i+1]&&i-last>=6){raw.push({time:i*step,strength:flux[i],low:bands[0][i],high:bands[1][i]+bands[2][i]});last=i;}
+      }
+      // Add rhythmic subdivisions where the recording has clear energy, rather than a mechanical every-other-foot sequence.
+      const peaks=raw.filter(p=>p.time>.08&&p.time<buffer.duration-.08);
+      if(peaks.length<8){peaks.length=0;for(let t=.22;t<buffer.duration-.12;t+=.42)peaks.push({time:t,strength:1,low:1,high:1});}
+      const sortedStrength=peaks.map(p=>p.strength).sort((x,y)=>x-y),median=sortedStrength[Math.floor(sortedStrength.length*.5)]||1;
+      const seed=(file.size^Math.floor(buffer.duration*1000))>>>0;
+      const random=()=>{let x=seedState=(seedState+0x6D2B79F5)|0;let t=x;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296;};
+      let seedState=seed,previousLane=-1,repeatLane=0;const notes=[];
+      peaks.forEach((p,i)=>{
+        const bassRatio=p.low/(p.low+p.high+.00001);
+        let lane=bassRatio>.57?0:bassRatio<.39?1:(random()<.5?0:1);
+        if(lane===previousLane){repeatLane++;if(repeatLane>=2&&random()<.78)lane=1-lane;}else repeatLane=0;
+        previousLane=lane;
+        const time=p.time+1.67,strength=p.strength/(median||1);
+        notes.push({time,lane,id:i,duration:.08,done:false,holding:false});
+        // Strong accents sometimes become a two-foot hit; softer syncopations add an off-beat note.
+        if(strength>1.55&&random()<.24&&time+.09<buffer.duration+1.67){
+          notes.push({time:time+.055,lane:1-lane,id:10000+i,duration:.07,done:false,holding:false});
+        }else if(i<peaks.length-1){
+          const gap=peaks[i+1].time-p.time;
+          if(gap>.34&&gap<.9&&strength>.9&&random()<.22){
+            notes.push({time:time+gap*.5,lane:random()<.5?lane:1-lane,id:20000+i,duration:.07,done:false,holding:false});
+          }
+        }
+      });
+      notes.sort((a,b)=>a.time-b.time);
       objectUrl=URL.createObjectURL(file);
       openBeatGame('solo-song-'+Date.now(),{soloMode:true,notes,audioUrl:objectUrl,objectUrl,startDelay:1670,title:'СВОЯ ПЕСНЯ'});objectUrl=null;
     }catch(error){if(objectUrl)URL.revokeObjectURL(objectUrl);console.error('Beat song analysis:',error);showOnetToast('Не удалось обработать песню',error.message||'Попробуй другой аудиофайл.');}
     finally{if(context)context.close().catch(()=>{});}
-  },{once:true});
-  picker.click();
+  },{once:true});picker.click();
 }
 function startBeatAudio(g,start,overlay){
   g.audio.currentTime=0;
@@ -5113,7 +5150,7 @@ async function startBeatCameraTracking(g){
   const view=g.overlay.querySelector('.beat-camera-view'),video=view?.querySelector('video'),status=view?.querySelector('span'),start=g.overlay.querySelector('#beat-start');
   if(!view||!video)throw new Error('Не найдено окно камеры.');
   view.hidden=false;
-  if(status)status.textContent='Включаем заднюю камеру. Поставь обе пятки в кадр.';
+  if(status)status.textContent='Включаем заднюю камеру. Покажи в кадре хотя бы одну стопу 🦶.';
   let landmarker=null;
   const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:640},height:{ideal:480}},audio:false});
   if(activeBeatGame!==g){stream.getTracks().forEach(t=>t.stop());return;}
@@ -5131,28 +5168,24 @@ async function startBeatCameraTracking(g){
       g.cameraTorch=!!enabled;
       torchButton.classList.toggle('active',g.cameraTorch);
       torchButton.textContent=g.cameraTorch?'☼ ФОНАРИК ВКЛ':'☼ ФОНАРИК';
-      if(status)status.textContent=g.cameraTorch?'Фонарик включён. Поставь обе пятки в кадр.':'Фонарик выключен. Поставь обе пятки в кадр.';
+      if(status)status.textContent=g.cameraTorch?'Фонарик включён. Покажи стопу в кадре 🦶.':'Покажи стопу в кадре 🦶.';
       return true;
     }catch(error){
-      g.cameraTorch=false;
-      torchButton.classList.remove('active');
-      torchButton.textContent='☼ НЕТ ФОНАРИКА';
-      torchButton.disabled=true;
+      g.cameraTorch=false;torchButton.classList.remove('active');torchButton.textContent='☼ НЕТ ФОНАРИКА';torchButton.disabled=true;
       if(status)status.textContent='На этом устройстве браузер не разрешает включить фонарик.';
       return false;
     }
   };
   torchButton.addEventListener('click',()=>setTorch(!g.cameraTorch));
   g.cameraCleanup=()=>{cancelAnimationFrame(g.cameraRaf);landmarker?.close();g.cameraStream?.getTracks().forEach(t=>t.stop());torchButton.remove();};
-  video.srcObject=stream;await video.play();
-  await setTorch(true);
-  if(status)status.textContent='Загружаем распознавание ног…';
+  video.srcObject=stream;await video.play();await setTorch(true);
+  if(status)status.textContent='Загружаем распознавание стоп…';
   const vision=await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/+esm');
   const fileset=await vision.FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm');
   try{landmarker=await vision.PoseLandmarker.createFromOptions(fileset,{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task',delegate:'GPU'},runningMode:'VIDEO',numPoses:1});}
   catch(gpuError){landmarker=await vision.PoseLandmarker.createFromOptions(fileset,{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task'},runningMode:'VIDEO',numPoses:1});}
   if(activeBeatGame!==g){landmarker.close();return;}
-  if(status)status.textContent='Покажи обе пятки полностью. Игра начнётся автоматически, когда приложение их увидит.';
+  if(status)status.textContent='Покажи в кадре хотя бы одну стопу 🦶. Как только камера её увидит — игра начнётся.';
   const previous=[null,null],lastHit=[0,0];let lastDetect=0,visibleFrames=0,gameLaunched=false;
   const frame=now=>{
     if(activeBeatGame!==g||g.finished)return;
@@ -5160,20 +5193,21 @@ async function startBeatCameraTracking(g){
       lastDetect=now;
       try{
         const p=landmarker.detectForVideo(video,now).landmarks?.[0];
-        const heels=p?[p[29],p[30]]:null;
-        const bothVisible=!!heels&&heels.every(point=>point&&(point.visibility??1)>.65&&point.x>.015&&point.x<.985&&point.y>.015&&point.y<.985);
+        const footGroups=p?[[p[29],p[31],p[27]],[p[30],p[32],p[28]]]:null;
+        const visible=footGroups?.map(group=>group.find(point=>point&&(point.visibility??1)>.22&&point.x>.005&&point.x<.995&&point.y>.005&&point.y<.995)||null)||[null,null];
+        const anyFoot=visible.some(Boolean);
         if(!gameLaunched){
-          visibleFrames=bothVisible?visibleFrames+1:0;
-          if(bothVisible&&visibleFrames>=8){
+          visibleFrames=anyFoot?visibleFrames+1:0;
+          if(anyFoot&&visibleFrames>=4){
             gameLaunched=true;
-            if(status)status.textContent='Ноги распознаны! Начинаем.';
+            if(status)status.textContent='Стопа распознана! Начинаем.';
             startBeatAudio(g,start,g.overlay);
           }
-        }else if(heels){
-          heels.forEach((point,lane)=>{
-            if(!point||(point.visibility??1)<.55)return;
+        }else{
+          visible.forEach((point,lane)=>{
+            if(!point)return;
             const y=point.y;
-            if(previous[lane]!==null&&previous[lane]-y>.028&&now-lastHit[lane]>320&&g.started){
+            if(previous[lane]!==null&&previous[lane]-y>.018&&now-lastHit[lane]>260&&g.started){
               lastHit[lane]=now;beatPress(lane);setTimeout(()=>beatRelease(lane),110);
             }
             previous[lane]=y;
