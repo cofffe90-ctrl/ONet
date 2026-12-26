@@ -5203,10 +5203,10 @@ async function startBeatCameraTracking(g){
           const dx=toe.x-ankle.x,dy=toe.y-ankle.y;
           return {x:toe.x,y:toe.y,angle:Math.atan2(dy,dx),span:Math.hypot(dx,dy)};
         })||[null,null];
-        const anyFoot=visible.some(Boolean);
+        const bothFeet=visible.every(Boolean);
         if(!gameLaunched){
-          visibleFrames=anyFoot?visibleFrames+1:0;
-          if(anyFoot&&visibleFrames>=4){
+          visibleFrames=bothFeet?visibleFrames+1:0;
+          if(bothFeet&&visibleFrames>=4){
             gameLaunched=true;
             if(status)status.textContent='Стопа распознана! Двигай или сгибай пальцы.';
             startBeatAudio(g,start,g.overlay);
