@@ -5342,58 +5342,110 @@ function raceAudioStart(g) {
   const ctx = onetGetArcadeAudioContext();
   if (!ctx || g.engineAudio) return;
   try {
-    const master = ctx.createGain(), engineFilter = ctx.createBiquadFilter(), bodyFilter = ctx.createBiquadFilter();
-    const low = ctx.createOscillator(), harmonic = ctx.createOscillator(), rumble = ctx.createOscillator();
-    const lowGain = ctx.createGain(), harmonicGain = ctx.createGain(), rumbleGain = ctx.createGain();
-    const noiseLength = Math.max(1, ctx.sampleRate * 2);
-    const noiseBuffer = ctx.createBuffer(1, noiseLength, ctx.sampleRate), noiseData = noiseBuffer.getChannelData(0);
-    for (let i = 0; i < noiseLength; i++) noiseData[i] = Math.random() * 2 - 1;
-    const intake = ctx.createBufferSource(), intakeFilter = ctx.createBiquadFilter(), intakeGain = ctx.createGain();
+    const master = ctx.createGain();
+    const engineFilter = ctx.createBiquadFilter();
+    const bodyFilter = ctx.createBiquadFilter();
+    const engine = ctx.createOscillator();
+    const harmonic = ctx.createOscillator();
+    const exhaust = ctx.createOscillator();
+    const engineGain = ctx.createGain();
+    const harmonicGain = ctx.createGain();
+    const exhaustGain = ctx.createGain();
+    const firing = ctx.createOscillator();
+    const firingDepth = ctx.createGain();
+    const firingBase = ctx.createConstantSource();
+    const gritBuffer = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+    const gritData = gritBuffer.getChannelData(0);
+    for (let i = 0; i < gritData.length; i++) gritData[i] = Math.random() * 2 - 1;
+    const grit = ctx.createBufferSource();
+    const gritFilter = ctx.createBiquadFilter();
+    const gritGain = ctx.createGain();
 
-    low.type = 'sawtooth'; harmonic.type = 'sawtooth'; rumble.type = 'sine';
-    low.frequency.value = 48; harmonic.frequency.value = 96; rumble.frequency.value = 24;
-    lowGain.gain.value = .32; harmonicGain.gain.value = .075; rumbleGain.gain.value = .22;
-    engineFilter.type = 'lowpass'; engineFilter.frequency.value = 560; engineFilter.Q.value = .65;
-    bodyFilter.type = 'lowpass'; bodyFilter.frequency.value = 180;
-    intake.buffer = noiseBuffer; intake.loop = true;
-    intakeFilter.type = 'bandpass'; intakeFilter.frequency.value = 380; intakeFilter.Q.value = .55;
-    intakeGain.gain.value = .025; master.gain.value = .0001;
+    engine.type = 'sawtooth';
+    harmonic.type = 'sawtooth';
+    exhaust.type = 'triangle';
+    engine.frequency.value = 58;
+    harmonic.frequency.value = 116;
+    exhaust.frequency.value = 29;
+    engineGain.gain.value = .25;
+    harmonicGain.gain.value = .075;
+    exhaustGain.gain.value = .23;
 
-    low.connect(lowGain); harmonic.connect(harmonicGain);
-    lowGain.connect(engineFilter); harmonicGain.connect(engineFilter); engineFilter.connect(master);
-    rumble.connect(rumbleGain); rumbleGain.connect(bodyFilter); bodyFilter.connect(master);
-    intake.connect(intakeFilter); intakeFilter.connect(intakeGain); intakeGain.connect(master);
+    // Four-cylinder firing rhythm adds the uneven pulsing of a real engine.
+    firing.type = 'triangle';
+    firing.frequency.value = 34;
+    firingDepth.gain.value = .17;
+    firingBase.offset.value = .83;
+    firing.connect(firingDepth);
+    firingDepth.connect(engineGain.gain);
+    firingDepth.connect(harmonicGain.gain);
+
+    engineFilter.type = 'lowpass';
+    engineFilter.frequency.value = 760;
+    engineFilter.Q.value = .8;
+    bodyFilter.type = 'lowpass';
+    bodyFilter.frequency.value = 210;
+    grit.buffer = gritBuffer;
+    grit.loop = true;
+    gritFilter.type = 'bandpass';
+    gritFilter.frequency.value = 620;
+    gritFilter.Q.value = .7;
+    gritGain.gain.value = .012;
+
+    engine.connect(engineFilter);
+    harmonic.connect(engineFilter);
+    engineFilter.connect(master);
+    exhaust.connect(exhaustGain);
+    exhaustGain.connect(bodyFilter);
+    bodyFilter.connect(master);
+    grit.connect(gritFilter);
+    gritFilter.connect(gritGain);
+    gritGain.connect(master);
+    master.gain.value = .0001;
     master.connect(ctx.destination);
-    low.start(); harmonic.start(); rumble.start(); intake.start();
-    g.engineAudio = {ctx, master, engineFilter, bodyFilter, low, harmonic, rumble, intake, intakeGain};
+
+    engine.start();
+    harmonic.start();
+    exhaust.start();
+    firing.start();
+    grit.start();
+    g.engineAudio = {ctx, master, engineFilter, bodyFilter, engine, harmonic, exhaust, firing, grit, gritGain};
   } catch (_) {}
 }
 function raceAudioUpdate(g) {
   if (!g.engineAudio) return;
   const a = g.engineAudio, now = a.ctx.currentTime;
-  const speed = Math.abs(g.speed), throttle = g.accelerating ? 1 : 0;
-  const moving = Math.min(1, speed / 150);
-  const rpm = 39 + moving * 43 + throttle * (12 + moving * 10);
-  const load = .22 + throttle * .78;
+  const speed = Math.abs(g.speed);
+  const throttle = g.accelerating ? 1 : 0;
+  const braking = g.braking ? 1 : 0;
+  const moving = Math.min(1, speed / 430);
+  // Engine revs rise clearly under throttle and fall back toward idle when coasting.
+  const rpm = 54 + moving * 54 + throttle * (18 + moving * 34) + braking * 5;
+  const firingRate = 28 + moving * 38 + throttle * (8 + moving * 12);
   try {
-    a.low.frequency.setTargetAtTime(rpm, now, .11);
-    a.harmonic.frequency.setTargetAtTime(rpm * 2.01, now, .11);
-    a.rumble.frequency.setTargetAtTime(Math.max(19, rpm * .48), now, .13);
-    a.engineFilter.frequency.setTargetAtTime(360 + rpm * 7 + throttle * 210, now, .12);
-    a.bodyFilter.frequency.setTargetAtTime(125 + moving * 65, now, .14);
-    a.intakeGain.gain.setTargetAtTime(.012 + load * .035, now, .12);
-    a.master.gain.setTargetAtTime(.0001 + Math.max(moving * .075, throttle * .115), now, .13);
+    a.engine.frequency.setTargetAtTime(rpm, now, .075);
+    a.harmonic.frequency.setTargetAtTime(rpm * 2.02, now, .075);
+    a.exhaust.frequency.setTargetAtTime(rpm * .5, now, .1);
+    a.firing.frequency.setTargetAtTime(firingRate, now, .055);
+    a.engineFilter.frequency.setTargetAtTime(620 + moving * 470 + throttle * 420, now, .09);
+    a.bodyFilter.frequency.setTargetAtTime(155 + moving * 90, now, .12);
+    a.gritGain.gain.setTargetAtTime(.008 + throttle * .045 + moving * .012, now, .08);
+    a.master.gain.setTargetAtTime(.0001 + Math.max(moving * .12, throttle * .15), now, .09);
   } catch (_) {}
 }
 function raceAudioStop(g) {
   if (!g?.engineAudio) return;
-  const a = g.engineAudio; g.engineAudio = null;
+  const a = g.engineAudio;
+  g.engineAudio = null;
   try {
     const now = a.ctx.currentTime;
     a.master.gain.cancelScheduledValues(now);
     a.master.gain.setTargetAtTime(.0001, now, .06);
-    a.low.stop(now + .32); a.harmonic.stop(now + .32);
-    a.rumble.stop(now + .32); a.intake.stop(now + .32);
+    a.engine.stop(now + .3);
+    a.harmonic.stop(now + .3);
+    a.exhaust.stop(now + .3);
+    a.firing.stop(now + .3);
+    a.grit.stop(now + .3);
   } catch (_) {}
 }
 
@@ -5482,8 +5534,8 @@ function drawRace(){
   // Камера только следует за координатами автомобиля. Она не вращается:
   // машина может смотреть в любую сторону, в том числе ехать задним ходом.
   ctx.save();ctx.translate(w/2,h/2);ctx.scale(scale,scale);ctx.rotate(-g.heading);ctx.translate(-g.worldX,-g.worldY);
-  // Clean neutral roadside surface: no grass patches, trees or decorative plants.
-  ctx.fillStyle='#737a78';ctx.fillRect(-2500,-2500,6000,6000);
+  // Keep the original green grass background; only decorative trees/plants are removed.
+  ctx.fillStyle='#648d4c';ctx.fillRect(-2500,-2500,6000,6000);
   raceTrackPath(ctx,g.track);ctx.lineJoin='round';ctx.lineCap='round';ctx.strokeStyle='#4b633e';ctx.lineWidth=278;ctx.stroke();
   raceTrackPath(ctx,g.track);ctx.strokeStyle='#202326';ctx.lineWidth=244;ctx.stroke();
   raceTrackPath(ctx,g.track);ctx.strokeStyle='#777b7b';ctx.lineWidth=202;ctx.stroke();
