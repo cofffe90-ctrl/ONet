@@ -286,6 +286,19 @@ window.closePrivacySettings = function() {
   document.getElementById('screen-privacy')?.classList.remove('active');
   document.getElementById('screen-profile')?.classList.add('active');
 };
+window.openTestingSettings = function() {
+  const screen = document.getElementById('screen-testing');
+  if (!screen) return;
+  screen.classList.remove('enter-from-left', 'enter-from-right');
+  screen.classList.add('active');
+  document.getElementById('screen-profile')?.classList.remove('active');
+  document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.remove('active'));
+  document.getElementById('nav-profile')?.classList.add('active');
+};
+window.closeTestingSettings = function() {
+  document.getElementById('screen-testing')?.classList.remove('active');
+  document.getElementById('screen-profile')?.classList.add('active');
+};
 
 window.openAvatarPicker = function() {
   const modal = document.getElementById('avatar-picker-modal');
@@ -3699,6 +3712,14 @@ window.onload = () => {
   document.getElementById('attach-solo-games-btn')?.addEventListener('click', openSoloGames);
   document.getElementById('solo-games-close')?.addEventListener('click', closeSoloGames);
   soloGamesModal?.addEventListener('click', event => { if(event.target===soloGamesModal) closeSoloGames(); });
+  document.querySelectorAll('[data-testing-game]').forEach(button => button.addEventListener('click', () => {
+    const game = button.dataset.testingGame;
+    document.getElementById('screen-testing')?.classList.remove('active');
+    document.getElementById('screen-profile')?.classList.add('active');
+    if (game === 'beat-custom') chooseBeatSong();
+    else if (game === 'beat-camera') openBeatGame('solo-camera-' + Date.now(), {soloMode:true,cameraMode:true,notes:beatChart(Date.now()),audioUrl:BEAT_AUDIO_URL,title:'МУЗЫКАЛЬНЫЕ ПЯТКИ · КАМЕРА'});
+  }));
+
   soloGamesModal?.querySelectorAll('[data-solo-game]').forEach(button => button.addEventListener('click', () => {
     const game = button.dataset.soloGame;
     closeSoloGames();
