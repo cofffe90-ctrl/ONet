@@ -5114,13 +5114,15 @@ async function startBeatCameraTracking(g){
   if(!view||!video)throw new Error('Не найдено окно камеры.');
   view.hidden=false;
   if(status)status.textContent='Включаем заднюю камеру. Поставь обе пятки в кадр.';
+  let landmarker=null;
   const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:640},height:{ideal:480}},audio:false});
   if(activeBeatGame!==g){stream.getTracks().forEach(t=>t.stop());return;}
-  g.cameraStream=stream;video.srcObject=stream;await video.play();
+  g.cameraStream=stream;
+  g.cameraCleanup=()=>{cancelAnimationFrame(g.cameraRaf);landmarker?.close();g.cameraStream?.getTracks().forEach(t=>t.stop());};
+  video.srcObject=stream;await video.play();
   if(status)status.textContent='Загружаем распознавание ног…';
   const vision=await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/+esm');
   const fileset=await vision.FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm');
-  let landmarker;
   try{landmarker=await vision.PoseLandmarker.createFromOptions(fileset,{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task',delegate:'GPU'},runningMode:'VIDEO',numPoses:1});}
   catch(gpuError){landmarker=await vision.PoseLandmarker.createFromOptions(fileset,{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task'},runningMode:'VIDEO',numPoses:1});}
   if(activeBeatGame!==g){landmarker.close();return;}
@@ -5156,7 +5158,6 @@ async function startBeatCameraTracking(g){
     g.cameraRaf=requestAnimationFrame(frame);
   };
   g.cameraRaf=requestAnimationFrame(frame);
-  g.cameraCleanup=()=>{cancelAnimationFrame(g.cameraRaf);landmarker.close();g.cameraStream?.getTracks().forEach(t=>t.stop());};
 }
 function parseBeatEvent(content){
   if(typeof content!=='string'||!content.startsWith(ONET_BEAT_PREFIX))return null;
