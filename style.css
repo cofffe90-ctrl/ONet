@@ -6141,3 +6141,32 @@ body.dark-theme .screen > .header::after {
   #onet-race-overlay .race-controls { display:none !important; }
   #onet-race-overlay .race-hint { max-width:440px; margin:4px auto 10px; text-align:center; }
 }
+
+
+/* Make the left and right foot characters themselves reflect hit/miss feedback. */
+#beat-left-pad.is-good .foot-shape,
+#beat-left-pad.is-good .foot-shape path,
+#beat-left-pad.is-good .foot-shape ellipse,
+#beat-right-pad.is-good .foot-shape,
+#beat-right-pad.is-good .foot-shape path,
+#beat-right-pad.is-good .foot-shape ellipse {
+  fill: #43e88a !important;
+  stroke: #baffd5 !important;
+}
+#beat-left-pad.is-bad .foot-shape,
+#beat-left-pad.is-bad .foot-shape path,
+#beat-left-pad.is-bad .foot-shape ellipse,
+#beat-right-pad.is-bad .foot-shape,
+#beat-right-pad.is-bad .foot-shape path,
+#beat-right-pad.is-bad .foot-shape ellipse {
+  fill: #f04d61 !important;
+  stroke: #ffc0c9 !important;
+}
+#beat-left-pad.is-good .foot-face .eye,
+#beat-left-pad.is-good .foot-face .mouth,
+#beat-right-pad.is-good .foot-face .eye,
+#beat-right-pad.is-good .foot-face .mouth { fill:#075b35 !important; stroke:#075b35 !important; }
+#beat-left-pad.is-bad .foot-face .eye,
+#beat-left-pad.is-bad .foot-face .mouth,
+#beat-right-pad.is-bad .foot-face .eye,
+#beat-right-pad.is-bad .foot-face .mouth { fill:#7b1024 !important; stroke:#7b1024 !important; }
