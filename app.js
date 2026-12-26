@@ -5167,12 +5167,12 @@ function openBeatGame(gameId){
     ['pointerup','pointercancel','lostpointercapture'].forEach(type=>pad.addEventListener(type,()=>beatRelease(lane)));
   });
   const desktopBeat=window.matchMedia('(hover: hover) and (pointer: fine)').matches;
-  if(desktopBeat) overlay.querySelector('.beat-instruction').textContent='Клавиши: Й — левая полоса · Ц — правая полоса.';
+  if(desktopBeat) overlay.querySelector('.beat-instruction').textContent='Клавиши: Q (Й) — левая полоса · E (У) — правая полоса.';
   const beatKeyDown=e=>{
     if(!overlay.isConnected||!g.started||g.finished||e.altKey||e.ctrlKey||e.metaKey||/INPUT|TEXTAREA|SELECT/.test(e.target?.tagName||''))return;
-    if(e.code==='KeyQ'||e.code==='KeyW'){e.preventDefault();beatPress(e.code==='KeyQ'?0:1);}
+    if(e.code==='KeyQ'||e.code==='KeyE'){e.preventDefault();beatPress(e.code==='KeyQ'?0:1);}
   };
-  const beatKeyUp=e=>{if(e.code==='KeyQ')beatRelease(0);if(e.code==='KeyW')beatRelease(1);};
+  const beatKeyUp=e=>{if(e.code==='KeyQ')beatRelease(0);if(e.code==='KeyE')beatRelease(1);};
   const beatBlur=()=>{beatRelease(0);beatRelease(1);};
   window.addEventListener('keydown',beatKeyDown);
   window.addEventListener('keyup',beatKeyUp);
