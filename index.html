@@ -115,6 +115,9 @@
         <button class="profile-category-button" type="button" onclick="openPrivacySettings()">
           <span>Конфиденциальность</span><span class="profile-category-chevron" aria-hidden="true">›</span>
         </button>
+        <button class="profile-category-button" type="button" onclick="openTestingSettings()">
+          <span>Тестирование</span><span class="profile-category-chevron" aria-hidden="true">›</span>
+        </button>
       </div>
     </div>
 
@@ -156,6 +159,28 @@
         <section class="appearance-section appearance-notifications">
           <h3>Уведомления</h3>
         </section>
+      </div>
+    </div>
+
+    <div id="screen-testing" class="screen">
+      <div class="header appearance-header">
+        <button class="appearance-back" type="button" onclick="closeTestingSettings()" aria-label="Назад">‹</button>
+        <span>Тестирование</span>
+        <span class="appearance-header-spacer"></span>
+      </div>
+      <div class="appearance-content">
+        <section class="appearance-section">
+          <h3>Экспериментальные игры</h3>
+          <button type="button" class="solo-game-option testing-game-option" data-testing-game="beat-camera">
+            <span class="solo-game-icon beat-camera">◉</span>
+            <span><strong>Пятки с камерой</strong><small>Управление движениями ног</small></span><b>›</b>
+          </button>
+          <button type="button" class="solo-game-option testing-game-option" data-testing-game="beat-custom">
+            <span class="solo-game-icon beat-custom">♫</span>
+            <span><strong>Пятки со своей песней</strong><small>Загрузка собственной музыки</small></span><b>›</b>
+          </button>
+        </section>
+        <p class="testing-note">Эти режимы ещё разрабатываются и могут работать нестабильно.</p>
       </div>
     </div>
 
@@ -355,8 +380,6 @@
       <button type="button" class="solo-game-option" data-solo-game="golf"><span class="solo-game-icon golf">⛳</span><span><strong>Гольф</strong><small>Точность и стратегия</small></span><b>›</b></button>
       <button type="button" class="solo-game-option" data-solo-game="race"><span class="solo-game-icon race">🏎️</span><span><strong>Гонки</strong><small>Скорость и повороты</small></span><b>›</b></button>
       <button type="button" class="solo-game-option" data-solo-game="beat"><span class="solo-game-icon beat">👣</span><span><strong>Музыкальные пятки</strong><small>Попадай в ритм музыки</small></span><b>›</b></button>
-      <button type="button" class="solo-game-option" data-solo-game="beat-custom"><span class="solo-game-icon beat-custom">♫</span><span><strong>Своя песня</strong><small>Загрузи аудио — ромбики создадутся автоматически</small></span><b>›</b></button>
-      <button type="button" class="solo-game-option" data-solo-game="beat-camera"><span class="solo-game-icon beat-camera">◉</span><span><strong>Пятки с камерой</strong><small>Управляй игрой движениями ног</small></span><b>›</b></button>
     </div>
   </section>
 </div>
