@@ -1673,22 +1673,41 @@ function onetGetArcadeAudioContext() {
 function onetPlayGolfHit(power) {
   const ctx = onetGetArcadeAudioContext();
   if (!ctx) return;
-  const now = ctx.currentTime, strength = Math.max(.25, Math.min(1, Number(power)||.5));
+  const now = ctx.currentTime;
+  const strength = Math.max(.22, Math.min(1, Number(power) || .5));
   try {
-    const body = ctx.createOscillator(), bodyGain = ctx.createGain();
-    body.type = 'triangle'; body.frequency.setValueAtTime(175 + strength*75, now);
-    body.frequency.exponentialRampToValueAtTime(58, now + .105);
+    // Short broadband club strike, with a compact low body and bright contact click.
+    const duration = .105;
+    const length = Math.max(1, Math.floor(ctx.sampleRate * duration));
+    const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < length; i++) data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / length, 3.2);
+    const crack = ctx.createBufferSource(), crackFilter = ctx.createBiquadFilter(), crackGain = ctx.createGain();
+    crack.buffer = buffer; crackFilter.type = 'bandpass';
+    crackFilter.frequency.setValueAtTime(1750 + strength * 850, now); crackFilter.Q.value = .72;
+    crackGain.gain.setValueAtTime(.0001, now);
+    crackGain.gain.exponentialRampToValueAtTime(.34 * strength, now + .002);
+    crackGain.gain.exponentialRampToValueAtTime(.0001, now + duration);
+    crack.connect(crackFilter); crackFilter.connect(crackGain); crackGain.connect(ctx.destination);
+    crack.start(now); crack.stop(now + duration);
+
+    const body = ctx.createOscillator(), bodyFilter = ctx.createBiquadFilter(), bodyGain = ctx.createGain();
+    body.type = 'sine'; body.frequency.setValueAtTime(145 + strength * 48, now);
+    body.frequency.exponentialRampToValueAtTime(72 + strength * 12, now + .075);
+    bodyFilter.type = 'lowpass'; bodyFilter.frequency.value = 520;
     bodyGain.gain.setValueAtTime(.0001, now);
-    bodyGain.gain.exponentialRampToValueAtTime(.22*strength, now + .006);
-    bodyGain.gain.exponentialRampToValueAtTime(.0001, now + .14);
-    body.connect(bodyGain); bodyGain.connect(ctx.destination); body.start(now); body.stop(now + .15);
-    const length = Math.max(1, Math.floor(ctx.sampleRate*.055));
-    const buffer = ctx.createBuffer(1, length, ctx.sampleRate), data = buffer.getChannelData(0);
-    for(let i=0;i<length;i++) data[i]=(Math.random()*2-1)*(1-i/length);
-    const noise = ctx.createBufferSource(), filter = ctx.createBiquadFilter(), noiseGain = ctx.createGain();
-    noise.buffer = buffer; filter.type='highpass'; filter.frequency.value=850;
-    noiseGain.gain.setValueAtTime(.16*strength,now); noiseGain.gain.exponentialRampToValueAtTime(.0001,now+.055);
-    noise.connect(filter);filter.connect(noiseGain);noiseGain.connect(ctx.destination);noise.start(now);
+    bodyGain.gain.exponentialRampToValueAtTime(.19 * strength, now + .003);
+    bodyGain.gain.exponentialRampToValueAtTime(.0001, now + .105);
+    body.connect(bodyFilter); bodyFilter.connect(bodyGain); bodyGain.connect(ctx.destination);
+    body.start(now); body.stop(now + .11);
+
+    const click = ctx.createOscillator(), clickGain = ctx.createGain();
+    click.type = 'triangle'; click.frequency.setValueAtTime(2450 + strength * 500, now);
+    click.frequency.exponentialRampToValueAtTime(900, now + .022);
+    clickGain.gain.setValueAtTime(.075 * strength, now);
+    clickGain.gain.exponentialRampToValueAtTime(.0001, now + .028);
+    click.connect(clickGain); clickGain.connect(ctx.destination);
+    click.start(now); click.stop(now + .03);
   } catch (_) {}
 }
 function onetPlayGolfRim() {
@@ -5319,68 +5338,63 @@ function raceTrack(seed){
   return {points,length};
 }
 
-function raceMakeScenery(track, seed) {
-  const rnd=raceRandom((seed||1)+9137), items=[], pts=track.points;
-  for(let i=0;i<pts.length;i+=5){
-    const p=pts[i], nx=-p.ty, ny=p.tx;
-    for(const side of [-1,1]){
-      const offset=178+rnd()*175;
-      const x=p.x+nx*side*offset, y=p.y+ny*side*offset;
-      const roll=rnd();
-      items.push({x,y,type:roll<.68?'tree':roll<.86?'bush':'flowers',size:roll<.68?(.82+rnd()*.55):(.7+rnd()*.65),tone:Math.floor(rnd()*4)});
-    }
-  }
-  return items;
-}
-function raceDrawScenery(ctx, items, travel) {
-  for(const item of items||[]){
-    ctx.save();ctx.translate(item.x,item.y);const s=item.size;
-    if(item.type==='tree'){
-      ctx.fillStyle='rgba(20,35,20,.24)';ctx.beginPath();ctx.ellipse(5,13,35*s,23*s,.2,0,Math.PI*2);ctx.fill();
-      ctx.fillStyle='#755039';ctx.fillRect(-6*s,0,12*s,31*s);
-      const greens=['#285b35','#326d3b','#3e7840','#24533a'],leaf=greens[item.tone];
-      ctx.fillStyle='#173e2a';ctx.beginPath();ctx.arc(0,-15*s,34*s,0,Math.PI*2);ctx.fill();
-      ctx.fillStyle=leaf;ctx.beginPath();ctx.arc(-10*s,-22*s,24*s,0,Math.PI*2);ctx.arc(13*s,-26*s,22*s,0,Math.PI*2);ctx.arc(2*s,-5*s,22*s,0,Math.PI*2);ctx.fill();
-      ctx.fillStyle='rgba(210,239,159,.16)';ctx.beginPath();ctx.arc(-10*s,-31*s,10*s,0,Math.PI*2);ctx.fill();
-    }else if(item.type==='bush'){
-      ctx.fillStyle='rgba(20,35,20,.2)';ctx.beginPath();ctx.ellipse(3,8,27*s,12*s,0,0,Math.PI*2);ctx.fill();
-      ctx.fillStyle=['#477c3c','#568a43','#3c713a','#648d43'][item.tone];ctx.beginPath();ctx.arc(-10*s,0,15*s,0,Math.PI*2);ctx.arc(7*s,-5*s,18*s,0,Math.PI*2);ctx.arc(19*s,2*s,12*s,0,Math.PI*2);ctx.fill();
-      ctx.fillStyle='#a5c96b';ctx.beginPath();ctx.arc(4*s,-12*s,4*s,0,Math.PI*2);ctx.fill();
-    }else{
-      ctx.strokeStyle='#9abf60';ctx.lineWidth=3*s;ctx.lineCap='round';
-      for(let j=0;j<5;j++){const x=(j-2)*7*s;ctx.beginPath();ctx.moveTo(x,7*s);ctx.quadraticCurveTo(x-5*s,-5*s,x-2*s,-13*s);ctx.stroke();}
-      for(let j=0;j<4;j++){const x=(j-1.5)*9*s;ctx.fillStyle=['#f6d76b','#f4e8d0','#e9a6b0','#fff'][((j+item.tone)%4)];ctx.beginPath();ctx.arc(x,-13*s,3.3*s,0,Math.PI*2);ctx.fill();}
-    }
-    ctx.restore();
-  }
-}
 function raceAudioStart(g) {
-  const ctx=onetGetArcadeAudioContext();if(!ctx||g.engineAudio)return;
-  try{
-    const master=ctx.createGain(),filter=ctx.createBiquadFilter(),low=ctx.createOscillator(),high=ctx.createOscillator(),lowGain=ctx.createGain(),highGain=ctx.createGain();
-    filter.type='lowpass';filter.frequency.value=720;master.gain.value=.0001;low.type='sawtooth';high.type='triangle';
-    low.frequency.value=48;high.frequency.value=96;lowGain.gain.value=.72;highGain.gain.value=.22;
-    low.connect(lowGain);high.connect(highGain);lowGain.connect(filter);highGain.connect(filter);filter.connect(master);master.connect(ctx.destination);
-    low.start();high.start();g.engineAudio={ctx,master,filter,low,high};
-  }catch(_){}
+  const ctx = onetGetArcadeAudioContext();
+  if (!ctx || g.engineAudio) return;
+  try {
+    const master = ctx.createGain(), engineFilter = ctx.createBiquadFilter(), bodyFilter = ctx.createBiquadFilter();
+    const low = ctx.createOscillator(), harmonic = ctx.createOscillator(), rumble = ctx.createOscillator();
+    const lowGain = ctx.createGain(), harmonicGain = ctx.createGain(), rumbleGain = ctx.createGain();
+    const noiseLength = Math.max(1, ctx.sampleRate * 2);
+    const noiseBuffer = ctx.createBuffer(1, noiseLength, ctx.sampleRate), noiseData = noiseBuffer.getChannelData(0);
+    for (let i = 0; i < noiseLength; i++) noiseData[i] = Math.random() * 2 - 1;
+    const intake = ctx.createBufferSource(), intakeFilter = ctx.createBiquadFilter(), intakeGain = ctx.createGain();
+
+    low.type = 'sawtooth'; harmonic.type = 'sawtooth'; rumble.type = 'sine';
+    low.frequency.value = 48; harmonic.frequency.value = 96; rumble.frequency.value = 24;
+    lowGain.gain.value = .32; harmonicGain.gain.value = .075; rumbleGain.gain.value = .22;
+    engineFilter.type = 'lowpass'; engineFilter.frequency.value = 560; engineFilter.Q.value = .65;
+    bodyFilter.type = 'lowpass'; bodyFilter.frequency.value = 180;
+    intake.buffer = noiseBuffer; intake.loop = true;
+    intakeFilter.type = 'bandpass'; intakeFilter.frequency.value = 380; intakeFilter.Q.value = .55;
+    intakeGain.gain.value = .025; master.gain.value = .0001;
+
+    low.connect(lowGain); harmonic.connect(harmonicGain);
+    lowGain.connect(engineFilter); harmonicGain.connect(engineFilter); engineFilter.connect(master);
+    rumble.connect(rumbleGain); rumbleGain.connect(bodyFilter); bodyFilter.connect(master);
+    intake.connect(intakeFilter); intakeFilter.connect(intakeGain); intakeGain.connect(master);
+    master.connect(ctx.destination);
+    low.start(); harmonic.start(); rumble.start(); intake.start();
+    g.engineAudio = {ctx, master, engineFilter, bodyFilter, low, harmonic, rumble, intake, intakeGain};
+  } catch (_) {}
 }
 function raceAudioUpdate(g) {
-  if(!g.engineAudio)return;
-  const a=g.engineAudio,ctx=a.ctx,now=ctx.currentTime;
-  const speed=Math.abs(g.speed),throttle=g.accelerating?1:0;
-  const active=Math.max(throttle,Math.min(1,speed/120)*.55);
-  const base=43+speed*.19+(throttle?15:0);
-  try{
-    a.low.frequency.setTargetAtTime(base,now,.055);
-    a.high.frequency.setTargetAtTime(base*2.03,now,.055);
-    a.filter.frequency.setTargetAtTime(420+speed*3.2+throttle*480,now,.07);
-    a.master.gain.setTargetAtTime(.0001+active*.105,now,.075);
-  }catch(_){}
+  if (!g.engineAudio) return;
+  const a = g.engineAudio, now = a.ctx.currentTime;
+  const speed = Math.abs(g.speed), throttle = g.accelerating ? 1 : 0;
+  const moving = Math.min(1, speed / 150);
+  const rpm = 39 + moving * 43 + throttle * (12 + moving * 10);
+  const load = .22 + throttle * .78;
+  try {
+    a.low.frequency.setTargetAtTime(rpm, now, .11);
+    a.harmonic.frequency.setTargetAtTime(rpm * 2.01, now, .11);
+    a.rumble.frequency.setTargetAtTime(Math.max(19, rpm * .48), now, .13);
+    a.engineFilter.frequency.setTargetAtTime(360 + rpm * 7 + throttle * 210, now, .12);
+    a.bodyFilter.frequency.setTargetAtTime(125 + moving * 65, now, .14);
+    a.intakeGain.gain.setTargetAtTime(.012 + load * .035, now, .12);
+    a.master.gain.setTargetAtTime(.0001 + Math.max(moving * .075, throttle * .115), now, .13);
+  } catch (_) {}
 }
 function raceAudioStop(g) {
-  if(!g?.engineAudio)return;
-  const a=g.engineAudio;g.engineAudio=null;
-  try{const now=a.ctx.currentTime;a.master.gain.cancelScheduledValues(now);a.master.gain.setTargetAtTime(.0001,now,.035);a.low.stop(now+.18);a.high.stop(now+.18);}catch(_){}
+  if (!g?.engineAudio) return;
+  const a = g.engineAudio; g.engineAudio = null;
+  try {
+    const now = a.ctx.currentTime;
+    a.master.gain.cancelScheduledValues(now);
+    a.master.gain.setTargetAtTime(.0001, now, .06);
+    a.low.stop(now + .32); a.harmonic.stop(now + .32);
+    a.rumble.stop(now + .32); a.intake.stop(now + .32);
+  } catch (_) {}
 }
 
 function racePointAt(track,distance){
@@ -5405,7 +5419,7 @@ function openRaceGame(gameId){
     worldX:startPoint.x,worldY:startPoint.y,heading:Math.atan2(startPoint.tx,-startPoint.ty),speed:0,steer:0,steeringTarget:0,
     drift:0,points:0,startedAt:Date.now(),lastAt:Date.now(),crashUntil:0,crashes:0,finished:false,raf:0,
     wheelPointer:null,accelerating:false,braking:false,collisionCooldown:0,travel:0,lapDistance:0,
-    raceCheckpoints,checkpointIndex:0,finishCrossed:false,smoke:[],sparks:[],particles:[],scenery:raceMakeScenery(track,Number(state.trackSeed)||1),engineAudio:null};
+    raceCheckpoints,checkpointIndex:0,finishCrossed:false,smoke:[],sparks:[],particles:[],engineAudio:null};
   const close=()=>closeRaceGame();
   const closeButton=overlay.querySelector('.onet-race-close');
   closeButton.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();close();});
@@ -5468,10 +5482,8 @@ function drawRace(){
   // Камера только следует за координатами автомобиля. Она не вращается:
   // машина может смотреть в любую сторону, в том числе ехать задним ходом.
   ctx.save();ctx.translate(w/2,h/2);ctx.scale(scale,scale);ctx.rotate(-g.heading);ctx.translate(-g.worldX,-g.worldY);
-  ctx.fillStyle='#648d4c';ctx.fillRect(-2500,-2500,6000,6000);
-  const rnd=raceRandom(g.trackSeed+71);
-  for(let i=0;i<260;i++){const x=rnd()*6000-2500,y=rnd()*6000-2500;ctx.fillStyle=i%3?'rgba(190,205,126,.13)':'rgba(30,75,35,.12)';ctx.beginPath();ctx.ellipse(x,y,10+rnd()*24,5+rnd()*12,rnd()*3,0,Math.PI*2);ctx.fill();}
-  raceDrawScenery(ctx,g.scenery,g.travel);
+  // Clean neutral roadside surface: no grass patches, trees or decorative plants.
+  ctx.fillStyle='#737a78';ctx.fillRect(-2500,-2500,6000,6000);
   raceTrackPath(ctx,g.track);ctx.lineJoin='round';ctx.lineCap='round';ctx.strokeStyle='#4b633e';ctx.lineWidth=278;ctx.stroke();
   raceTrackPath(ctx,g.track);ctx.strokeStyle='#202326';ctx.lineWidth=244;ctx.stroke();
   raceTrackPath(ctx,g.track);ctx.strokeStyle='#777b7b';ctx.lineWidth=202;ctx.stroke();
