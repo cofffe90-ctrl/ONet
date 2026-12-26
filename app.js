@@ -1658,7 +1658,44 @@ function golfPointerMove(event) {
   g.pointer = golfCanvasPoint(event);
   drawGolfCourse();
 }
-function golfPointerUp(event) {
+
+// Shared lightweight Web Audio for the mini-games. Audio starts only after a user gesture.
+let onetArcadeAudioContext = null;
+function onetGetArcadeAudioContext() {
+  const AudioCtor = window.AudioContext || window.webkitAudioContext;
+  if (!AudioCtor) return null;
+  try {
+    if (!onetArcadeAudioContext) onetArcadeAudioContext = new AudioCtor();
+    if (onetArcadeAudioContext.state === 'suspended') onetArcadeAudioContext.resume().catch(()=>{});
+    return onetArcadeAudioContext;
+  } catch (_) { return null; }
+}
+function onetPlayGolfHit(power) {
+  const ctx = onetGetArcadeAudioContext();
+  if (!ctx) return;
+  const now = ctx.currentTime, strength = Math.max(.25, Math.min(1, Number(power)||.5));
+  try {
+    const body = ctx.createOscillator(), bodyGain = ctx.createGain();
+    body.type = 'triangle'; body.frequency.setValueAtTime(175 + strength*75, now);
+    body.frequency.exponentialRampToValueAtTime(58, now + .105);
+    bodyGain.gain.setValueAtTime(.0001, now);
+    bodyGain.gain.exponentialRampToValueAtTime(.22*strength, now + .006);
+    bodyGain.gain.exponentialRampToValueAtTime(.0001, now + .14);
+    body.connect(bodyGain); bodyGain.connect(ctx.destination); body.start(now); body.stop(now + .15);
+    const length = Math.max(1, Math.floor(ctx.sampleRate*.055));
+    const buffer = ctx.createBuffer(1, length, ctx.sampleRate), data = buffer.getChannelData(0);
+    for(let i=0;i<length;i++) data[i]=(Math.random()*2-1)*(1-i/length);
+    const noise = ctx.createBufferSource(), filter = ctx.createBiquadFilter(), noiseGain = ctx.createGain();
+    noise.buffer = buffer; filter.type='highpass'; filter.frequency.value=850;
+    noiseGain.gain.setValueAtTime(.16*strength,now); noiseGain.gain.exponentialRampToValueAtTime(.0001,now+.055);
+    noise.connect(filter);filter.connect(noiseGain);noiseGain.connect(ctx.destination);noise.start(now);
+  } catch (_) {}
+}
+function onetPlayGolfRim() {
+  const ctx=onetGetArcadeAudioContext();if(!ctx)return;
+  try{const o=ctx.createOscillator(),g=ctx.createGain(),t=ctx.currentTime;o.type='sine';o.frequency.setValueAtTime(520,t);o.frequency.exponentialRampToValueAtTime(190,t+.09);g.gain.setValueAtTime(.12,t);g.gain.exponentialRampToValueAtTime(.0001,t+.11);o.connect(g);g.connect(ctx.destination);o.start(t);o.stop(t+.12);}catch(_){}
+}
+\nfunction golfPointerUp(event) {
   const g = activeGolfGame;
   if (!g?.dragging || event.pointerId !== g.pointerId) return;
   if (event.cancelable) event.preventDefault();
@@ -1767,8 +1804,8 @@ function golfAnimate() {
     moving=true;b.x+=v.x;b.y+=v.y;v.x*=.986;v.y*=.986;
     if(b.x<27||b.x>333){v.x*=-.78;b.x=Math.max(27,Math.min(333,b.x));}
     if(b.y<27||b.y>533){v.y*=-.78;b.y=Math.max(27,Math.min(533,b.y));}
-    course.obstacles.forEach(o=>{const dx=b.x-o.x,dy=b.y-o.y,d=Math.hypot(dx,dy),min=b.r+o.r;if(d<min&&d>0){const nx=dx/d,ny=dy/d,dot=v.x*nx+v.y*ny;v.x=(v.x-2*dot*nx)*.78;v.y=(v.y-2*dot*ny)*.78;b.x=o.x+nx*min;b.y=o.y+ny*min;}});
-    if(Math.hypot(b.x-course.hole[0],b.y-course.hole[1])<13&&Math.hypot(v.x,v.y)<2.1){finishGolfLevel();return;}
+    course.obstacles.forEach(o=>{const dx=b.x-o.x,dy=b.y-o.y,d=Math.hypot(dx,dy),min=b.r+o.r;if(d<min&&d>0){const nx=dx/d,ny=dy/d,dot=v.x*nx+v.y*ny;v.x=(v.x-2*dot*nx)*.78;v.y=(v.y-2*dot*ny)*.78;b.x=o.x+nx*min;b.y=o.y+ny*min;if(Math.hypot(v.x,v.y)>.8)onetPlayGolfRim();}});
+    if(Math.hypot(b.x-course.hole[0],b.y-course.hole[1])<13&&Math.hypot(v.x,v.y)<2.1){onetPlayGolfRim();finishGolfLevel();return;}
   }
   if(!moving&&Math.hypot(v.x,v.y)<=.08){v.x=0;v.y=0;}
   const timeNode=g.overlay.querySelector('#golf-time');
@@ -5279,7 +5316,71 @@ function raceTrack(seed){
   for(let i=0;i<points.length;i++){const p=points[i],n=points[(i+1)%points.length];p.tx=n.x-p.x;p.ty=n.y-p.y;const len=Math.hypot(p.tx,p.ty)||1;p.tx/=len;p.ty/=len;p.length=len;p.distance=length;length+=len;}
   return {points,length};
 }
-function racePointAt(track,distance){
+
+function raceMakeScenery(track, seed) {
+  const rnd=raceRandom((seed||1)+9137), items=[], pts=track.points;
+  for(let i=0;i<pts.length;i+=5){
+    const p=pts[i], nx=-p.ty, ny=p.tx;
+    for(const side of [-1,1]){
+      const offset=178+rnd()*175;
+      const x=p.x+nx*side*offset, y=p.y+ny*side*offset;
+      const roll=rnd();
+      items.push({x,y,type:roll<.68?'tree':roll<.86?'bush':'flowers',size:roll<.68?(.82+rnd()*.55):(.7+rnd()*.65),tone:Math.floor(rnd()*4)});
+    }
+  }
+  return items;
+}
+function raceDrawScenery(ctx, items, travel) {
+  for(const item of items||[]){
+    ctx.save();ctx.translate(item.x,item.y);const s=item.size;
+    if(item.type==='tree'){
+      ctx.fillStyle='rgba(20,35,20,.24)';ctx.beginPath();ctx.ellipse(5,13,35*s,23*s,.2,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle='#755039';ctx.fillRect(-6*s,0,12*s,31*s);
+      const greens=['#285b35','#326d3b','#3e7840','#24533a'],leaf=greens[item.tone];
+      ctx.fillStyle='#173e2a';ctx.beginPath();ctx.arc(0,-15*s,34*s,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle=leaf;ctx.beginPath();ctx.arc(-10*s,-22*s,24*s,0,Math.PI*2);ctx.arc(13*s,-26*s,22*s,0,Math.PI*2);ctx.arc(2*s,-5*s,22*s,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle='rgba(210,239,159,.16)';ctx.beginPath();ctx.arc(-10*s,-31*s,10*s,0,Math.PI*2);ctx.fill();
+    }else if(item.type==='bush'){
+      ctx.fillStyle='rgba(20,35,20,.2)';ctx.beginPath();ctx.ellipse(3,8,27*s,12*s,0,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle=['#477c3c','#568a43','#3c713a','#648d43'][item.tone];ctx.beginPath();ctx.arc(-10*s,0,15*s,0,Math.PI*2);ctx.arc(7*s,-5*s,18*s,0,Math.PI*2);ctx.arc(19*s,2*s,12*s,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle='#a5c96b';ctx.beginPath();ctx.arc(4*s,-12*s,4*s,0,Math.PI*2);ctx.fill();
+    }else{
+      ctx.strokeStyle='#9abf60';ctx.lineWidth=3*s;ctx.lineCap='round';
+      for(let j=0;j<5;j++){const x=(j-2)*7*s;ctx.beginPath();ctx.moveTo(x,7*s);ctx.quadraticCurveTo(x-5*s,-5*s,x-2*s,-13*s);ctx.stroke();}
+      for(let j=0;j<4;j++){const x=(j-1.5)*9*s;ctx.fillStyle=['#f6d76b','#f4e8d0','#e9a6b0','#fff'][((j+item.tone)%4)];ctx.beginPath();ctx.arc(x,-13*s,3.3*s,0,Math.PI*2);ctx.fill();}
+    }
+    ctx.restore();
+  }
+}
+function raceAudioStart(g) {
+  const ctx=onetGetArcadeAudioContext();if(!ctx||g.engineAudio)return;
+  try{
+    const master=ctx.createGain(),filter=ctx.createBiquadFilter(),low=ctx.createOscillator(),high=ctx.createOscillator(),lowGain=ctx.createGain(),highGain=ctx.createGain();
+    filter.type='lowpass';filter.frequency.value=720;master.gain.value=.0001;low.type='sawtooth';high.type='triangle';
+    low.frequency.value=48;high.frequency.value=96;lowGain.gain.value=.72;highGain.gain.value=.22;
+    low.connect(lowGain);high.connect(highGain);lowGain.connect(filter);highGain.connect(filter);filter.connect(master);master.connect(ctx.destination);
+    low.start();high.start();g.engineAudio={ctx,master,filter,low,high};
+  }catch(_){}
+}
+function raceAudioUpdate(g) {
+  if(!g.engineAudio)return;
+  const a=g.engineAudio,ctx=a.ctx,now=ctx.currentTime;
+  const speed=Math.abs(g.speed),throttle=g.accelerating?1:0;
+  const active=Math.max(throttle,Math.min(1,speed/120)*.55);
+  const base=43+speed*.19+(throttle?15:0);
+  try{
+    a.low.frequency.setTargetAtTime(base,now,.055);
+    a.high.frequency.setTargetAtTime(base*2.03,now,.055);
+    a.filter.frequency.setTargetAtTime(420+speed*3.2+throttle*480,now,.07);
+    a.master.gain.setTargetAtTime(.0001+active*.105,now,.075);
+  }catch(_){}
+}
+function raceAudioStop(g) {
+  if(!g?.engineAudio)return;
+  const a=g.engineAudio;g.engineAudio=null;
+  try{const now=a.ctx.currentTime;a.master.gain.cancelScheduledValues(now);a.master.gain.setTargetAtTime(.0001,now,.035);a.low.stop(now+.18);a.high.stop(now+.18);}catch(_){}
+}
+\nfunction racePointAt(track,distance){
   const d=((distance%track.length)+track.length)%track.length,pts=track.points;
   let lo=0,hi=pts.length-1;
   while(lo<hi){const mid=(lo+hi+1)>>1;if(pts[mid].distance<=d)lo=mid;else hi=mid-1;}
@@ -5301,7 +5402,7 @@ function openRaceGame(gameId){
     worldX:startPoint.x,worldY:startPoint.y,heading:Math.atan2(startPoint.tx,-startPoint.ty),speed:0,steer:0,steeringTarget:0,
     drift:0,points:0,startedAt:Date.now(),lastAt:Date.now(),crashUntil:0,crashes:0,finished:false,raf:0,
     wheelPointer:null,accelerating:false,braking:false,collisionCooldown:0,travel:0,lapDistance:0,
-    raceCheckpoints,checkpointIndex:0,finishCrossed:false,smoke:[],sparks:[],particles:[]};
+    raceCheckpoints,checkpointIndex:0,finishCrossed:false,smoke:[],sparks:[],particles:[],scenery:raceMakeScenery(track,Number(state.trackSeed)||1),engineAudio:null};
   const close=()=>closeRaceGame();
   const closeButton=overlay.querySelector('.onet-race-close');
   closeButton.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();close();});
@@ -5309,7 +5410,7 @@ function openRaceGame(gameId){
   closeButton.onclick=close;
   overlay.addEventListener('click',e=>{if(e.target===overlay)close();});
   const hold=(button,key)=>{
-    button.addEventListener('pointerdown',e=>{e.preventDefault();button.setPointerCapture?.(e.pointerId);g[key]=true;});
+    button.addEventListener('pointerdown',e=>{e.preventDefault();button.setPointerCapture?.(e.pointerId);g[key]=true;if(key==='accelerating')raceAudioStart(g);});
     ['pointerup','pointercancel','lostpointercapture'].forEach(ev=>button.addEventListener(ev,()=>g[key]=false));
   };
   hold(overlay.querySelector('#race-gas'),'accelerating');hold(overlay.querySelector('#race-brake'),'braking');
@@ -5367,7 +5468,7 @@ function drawRace(){
   ctx.fillStyle='#648d4c';ctx.fillRect(-2500,-2500,6000,6000);
   const rnd=raceRandom(g.trackSeed+71);
   for(let i=0;i<260;i++){const x=rnd()*6000-2500,y=rnd()*6000-2500;ctx.fillStyle=i%3?'rgba(190,205,126,.13)':'rgba(30,75,35,.12)';ctx.beginPath();ctx.ellipse(x,y,10+rnd()*24,5+rnd()*12,rnd()*3,0,Math.PI*2);ctx.fill();}
-  raceTrackPath(ctx,g.track);ctx.lineJoin='round';ctx.lineCap='round';ctx.strokeStyle='#4b633e';ctx.lineWidth=278;ctx.stroke();
+  raceDrawScenery(ctx,g.scenery,g.travel);\n  raceTrackPath(ctx,g.track);ctx.lineJoin='round';ctx.lineCap='round';ctx.strokeStyle='#4b633e';ctx.lineWidth=278;ctx.stroke();
   raceTrackPath(ctx,g.track);ctx.strokeStyle='#202326';ctx.lineWidth=244;ctx.stroke();
   raceTrackPath(ctx,g.track);ctx.strokeStyle='#777b7b';ctx.lineWidth=202;ctx.stroke();
   for(const side of [-1,1]){
@@ -5413,7 +5514,7 @@ function drawRace(){
 }
 async function finishRaceGame(gameOver=false){
   const g=activeRaceGame;if(!g||g.resultSaved)return;
-  g.finished=true;g.resultSaved=true;if(g.raf)cancelAnimationFrame(g.raf);
+  g.finished=true;g.resultSaved=true;if(g.raf)cancelAnimationFrame(g.raf);raceAudioStop(g);
   const seconds=Math.max(1,Math.round((Date.now()-g.startedAt)/1000));
   const points=Math.max(0,Math.round(g.points+g.drift*1.8-Math.max(0,seconds-45)*2-g.crashes*100));
   const result={points,seconds,drift:Math.round(g.drift),crashes:g.crashes,gameOver:!!gameOver};
@@ -5429,7 +5530,7 @@ async function finishRaceGame(gameOver=false){
 }
 function raceAnimate(){
   const g=activeRaceGame;if(!g||g.finished)return;
-  const now=Date.now(),dt=Math.min(.035,(now-g.lastAt)/1000);g.lastAt=now;
+  const now=Date.now(),dt=Math.min(.035,(now-g.lastAt)/1000);g.lastAt=now;raceAudioUpdate(g);
   const recovering=now<g.crashUntil;
   if(!recovering&&!g.exploded){
     // Acceleration forward, brake to stop and then reverse.
