@@ -3720,12 +3720,17 @@ window.onload = () => {
     else if (game === 'beat-camera') openBeatGame('solo-camera-' + Date.now(), {soloMode:true,cameraMode:true,notes:beatChart(Date.now()),audioUrl:BEAT_AUDIO_URL,title:'МУЗЫКАЛЬНЫЕ ПЯТКИ · КАМЕРА'});
   }));
 
+  document.getElementById('yellow-clicker-hit')?.addEventListener('click', registerYellowClick);
+  document.getElementById('yellow-clicker-start')?.addEventListener('click', startYellowClicker);
+  document.getElementById('yellow-clicker-again')?.addEventListener('click', resetYellowClicker);
+
   soloGamesModal?.querySelectorAll('[data-solo-game]').forEach(button => button.addEventListener('click', () => {
     const game = button.dataset.soloGame;
     closeSoloGames();
     if(game==='golf') startGolfChallenge();
     else if(game==='race') startRaceChallenge();
     else if(game==='beat') openBeatGame('solo-built-in-'+Date.now(),{soloMode:true,notes:beatChart(Date.now()),audioUrl:BEAT_AUDIO_URL,title:'МУЗЫКАЛЬНЫЕ ПЯТКИ · NOT THE ONE'});
+    else if(game==='clicker-yellow') openYellowClicker();
     else if(game==='beat-custom') chooseBeatSong();
     else if(game==='beat-camera') openBeatGame('solo-camera-'+Date.now(),{soloMode:true,cameraMode:true,notes:beatChart(Date.now()),audioUrl:BEAT_AUDIO_URL,title:'МУЗЫКАЛЬНЫЕ ПЯТКИ · КАМЕРА'});
   }));
@@ -5791,3 +5796,14 @@ function raceAnimate(){
   g.raf=requestAnimationFrame(raceAnimate);
 }
 
+
+/* ===== Кликер по жолтой: одиночный 60-секундный раунд ===== */
+let yellowClickerState=null,yellowClickerAudio=null;
+const yellowClickerReactions=['АУ!','ОЙ!','ЭЙ!','АЙ!','УПС!','ОХ!','НЕЕЕТ!','ОЙ-ОЙ!'];
+function openYellowClicker(){const overlay=document.getElementById('onet-yellow-clicker');if(!overlay)return;resetYellowClicker();overlay.classList.add('show');overlay.setAttribute('aria-hidden','false');}
+function closeYellowClicker(){const overlay=document.getElementById('onet-yellow-clicker');if(yellowClickerState?.timer)clearInterval(yellowClickerState.timer);yellowClickerState=null;overlay?.classList.remove('show');overlay?.setAttribute('aria-hidden','true');}
+function resetYellowClicker(){if(yellowClickerState?.timer)clearInterval(yellowClickerState.timer);yellowClickerState={score:0,remaining:60,started:false,finished:false,timer:null};const set=(id,v)=>{const e=document.getElementById(id);if(e)e.textContent=v;};set('yellow-clicker-score','0');set('yellow-clicker-timer','60');set('yellow-clicker-reaction','ЖМИ НА ПЕРСОНАЖА!');set('yellow-clicker-hint','Первое нажатие запустит таймер. Каждое нажатие = 1 очко.');document.getElementById('yellow-clicker-start')?.removeAttribute('hidden');document.getElementById('yellow-clicker-again')?.setAttribute('hidden','');const t=document.getElementById('yellow-clicker-hit');if(t){t.disabled=false;t.classList.remove('is-hit','is-finished');}}
+function startYellowClicker(){if(!yellowClickerState||yellowClickerState.finished||yellowClickerState.started)return;yellowClickerState.started=true;document.getElementById('yellow-clicker-start')?.setAttribute('hidden','');document.getElementById('yellow-clicker-hint').textContent='ПОЕХАЛИ! Нажимай как можно быстрее!';yellowClickerState.timer=setInterval(()=>{if(!yellowClickerState)return;yellowClickerState.remaining=Math.max(0,yellowClickerState.remaining-1);const t=document.getElementById('yellow-clicker-timer');if(t)t.textContent=String(yellowClickerState.remaining);if(!yellowClickerState.remaining)finishYellowClicker();},1000);}
+function playYellowClickSound(){try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;yellowClickerAudio=yellowClickerAudio||new C();if(yellowClickerAudio.state==='suspended')yellowClickerAudio.resume();const c=yellowClickerAudio,n=c.currentTime,o=c.createOscillator(),g=c.createGain();o.type='triangle';o.frequency.setValueAtTime(420+Math.random()*180,n);o.frequency.exponentialRampToValueAtTime(150+Math.random()*70,n+.11);g.gain.setValueAtTime(.0001,n);g.gain.exponentialRampToValueAtTime(.13,n+.008);g.gain.exponentialRampToValueAtTime(.0001,n+.14);o.connect(g);g.connect(c.destination);o.start(n);o.stop(n+.15);}catch(e){}}
+function registerYellowClick(){if(!yellowClickerState||yellowClickerState.finished)return;if(!yellowClickerState.started)startYellowClicker();if(yellowClickerState.finished)return;yellowClickerState.score++;const s=document.getElementById('yellow-clicker-score');if(s)s.textContent=String(yellowClickerState.score);const r=document.getElementById('yellow-clicker-reaction');if(r)r.textContent=yellowClickerReactions[Math.floor(Math.random()*yellowClickerReactions.length)];const t=document.getElementById('yellow-clicker-hit');if(t){t.classList.remove('is-hit');void t.offsetWidth;t.classList.add('is-hit');}const shell=document.querySelector('.yellow-clicker-shell');if(shell){shell.classList.remove('yellow-shake');void shell.offsetWidth;shell.classList.add('yellow-shake');}playYellowClickSound();}
+function finishYellowClicker(){if(!yellowClickerState||yellowClickerState.finished)return;yellowClickerState.finished=true;clearInterval(yellowClickerState.timer);yellowClickerState.timer=null;const t=document.getElementById('yellow-clicker-hit');if(t){t.disabled=true;t.classList.add('is-finished');}const h=document.getElementById('yellow-clicker-hint');if(h)h.textContent='Время вышло! Твой результат: '+yellowClickerState.score+' очков.';const r=document.getElementById('yellow-clicker-reaction');if(r)r.textContent='ФИНИШ!';document.getElementById('yellow-clicker-again')?.removeAttribute('hidden');}
