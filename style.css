@@ -6135,3 +6135,9 @@ body.dark-theme .screen > .header::after {
   from { opacity: 0; }
   to { opacity: 1; }
 }
+
+/* Desktop keyboard controls for the arcade games */
+@media (min-width:700px) and (hover:hover) and (pointer:fine) {
+  #onet-race-overlay .race-controls { display:none !important; }
+  #onet-race-overlay .race-hint { max-width:440px; margin:4px auto 10px; text-align:center; }
+}
