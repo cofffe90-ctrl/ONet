@@ -6181,5 +6181,5 @@ body.dark-theme .screen > .header::after {
 .solo-game-icon.beat-camera{background:#7dd8ff35;color:#278db8;font-size:24px}
 .beat-camera-view{width:min(100%,390px);height:116px;position:relative;overflow:hidden;border:1px solid #ffffff35;border-radius:16px;background:#090812;margin:0 auto}
 .beat-camera-view[hidden]{display:none}
-.beat-camera-view video{width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+.beat-camera-view video{width:100%;height:100%;object-fit:cover}
 .beat-camera-view span{position:absolute;left:8px;right:8px;bottom:7px;padding:5px 8px;border-radius:8px;background:#080610b8;color:#fff;text-align:center;font-size:10px}
