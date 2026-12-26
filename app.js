@@ -5095,33 +5095,68 @@ async function chooseBeatSong(){
   },{once:true});
   picker.click();
 }
+function startBeatAudio(g,start,overlay){
+  g.audio.currentTime=0;
+  if(g.audioContext?.state==='suspended')g.audioContext.resume().catch(()=>{});
+  if(g.audioGain&&g.audioContext)g.audioGain.gain.setValueAtTime(1,g.audioContext.currentTime);
+  const playPromise=g.audio.play();
+  if(playPromise&&typeof playPromise.catch==='function')playPromise.catch(error=>{
+    console.error('Музыкальные пятки audio:',error);
+    if(activeBeatGame===g&&!g.finished){g.started=false;g.audio.pause();start.hidden=false;overlay.querySelector('#beat-feedback').textContent='НЕ УДАЛОСЬ ВКЛЮЧИТЬ МУЗЫКУ';showOnetToast('Музыкальные пятки','Не удалось запустить музыку. Нажми «НАЧАТЬ» ещё раз.');}
+  });
+  g.started=true;g.startAt=performance.now();start.hidden=true;
+  overlay.querySelector('#beat-feedback').textContent='ПОЕХАЛИ!';
+  if(g.startDelay)g.startDelayTimer=setTimeout(()=>{if(activeBeatGame===g&&!g.finished)beatAnimate();},g.startDelay);
+  else beatAnimate();
+}
 async function startBeatCameraTracking(g){
-  const view=g.overlay.querySelector('.beat-camera-view'),video=view?.querySelector('video'),status=view?.querySelector('span');
-  if(!view||!video)return;view.hidden=false;if(status)status.textContent='Разреши доступ к камере. Ноги должны быть видны целиком.';
-  try{
-    const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:640},height:{ideal:480}},audio:false});
-    if(activeBeatGame!==g){stream.getTracks().forEach(t=>t.stop());return;}
-    g.cameraStream=stream;video.srcObject=stream;await video.play();
-    if(status)status.textContent='Загружаем распознавание движения…';
-    const vision=await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/+esm');
-    const fileset=await vision.FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm');
-    let landmarker;
-    try{landmarker=await vision.PoseLandmarker.createFromOptions(fileset,{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task',delegate:'GPU'},runningMode:'VIDEO',numPoses:1});}
-    catch(gpuError){landmarker=await vision.PoseLandmarker.createFromOptions(fileset,{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task'},runningMode:'VIDEO',numPoses:1});}
-    if(activeBeatGame!==g){landmarker.close();return;}
-    if(status)status.textContent='Поднимай левую или правую пятку. Держи обе ноги в кадре.';
-    const previous=[null,null],lastHit=[0,0];let lastDetect=0;
-    const frame=now=>{
-      if(activeBeatGame!==g||g.finished)return;
-      if(now-lastDetect>65&&video.readyState>=2){
-        lastDetect=now;
-        try{const p=landmarker.detectForVideo(video,now).landmarks?.[0];if(p){[p[29],p[30]].forEach((point,lane)=>{if(!point||(point.visibility??1)<.45)return;const y=point.y;if(previous[lane]!==null&&previous[lane]-y>.028&&now-lastHit[lane]>320&&g.started){lastHit[lane]=now;beatPress(lane);setTimeout(()=>beatRelease(lane),110);}previous[lane]=y;});}}catch(e){console.warn('Pose frame:',e);}
-      }
-      g.cameraRaf=requestAnimationFrame(frame);
-    };
+  const view=g.overlay.querySelector('.beat-camera-view'),video=view?.querySelector('video'),status=view?.querySelector('span'),start=g.overlay.querySelector('#beat-start');
+  if(!view||!video)throw new Error('Не найдено окно камеры.');
+  view.hidden=false;
+  if(status)status.textContent='Включаем заднюю камеру. Поставь обе пятки в кадр.';
+  const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:640},height:{ideal:480}},audio:false});
+  if(activeBeatGame!==g){stream.getTracks().forEach(t=>t.stop());return;}
+  g.cameraStream=stream;video.srcObject=stream;await video.play();
+  if(status)status.textContent='Загружаем распознавание ног…';
+  const vision=await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/+esm');
+  const fileset=await vision.FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm');
+  let landmarker;
+  try{landmarker=await vision.PoseLandmarker.createFromOptions(fileset,{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task',delegate:'GPU'},runningMode:'VIDEO',numPoses:1});}
+  catch(gpuError){landmarker=await vision.PoseLandmarker.createFromOptions(fileset,{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task'},runningMode:'VIDEO',numPoses:1});}
+  if(activeBeatGame!==g){landmarker.close();return;}
+  if(status)status.textContent='Покажи обе пятки полностью. Игра начнётся автоматически, когда приложение их увидит.';
+  const previous=[null,null],lastHit=[0,0];let lastDetect=0,visibleFrames=0,gameLaunched=false;
+  const frame=now=>{
+    if(activeBeatGame!==g||g.finished)return;
+    if(now-lastDetect>65&&video.readyState>=2){
+      lastDetect=now;
+      try{
+        const p=landmarker.detectForVideo(video,now).landmarks?.[0];
+        const heels=p?[p[29],p[30]]:null;
+        const bothVisible=!!heels&&heels.every(point=>point&&(point.visibility??1)>.65&&point.x>.015&&point.x<.985&&point.y>.015&&point.y<.985);
+        if(!gameLaunched){
+          visibleFrames=bothVisible?visibleFrames+1:0;
+          if(bothVisible&&visibleFrames>=8){
+            gameLaunched=true;
+            if(status)status.textContent='Ноги распознаны! Начинаем.';
+            startBeatAudio(g,start,g.overlay);
+          }
+        }else if(heels){
+          heels.forEach((point,lane)=>{
+            if(!point||(point.visibility??1)<.55)return;
+            const y=point.y;
+            if(previous[lane]!==null&&previous[lane]-y>.028&&now-lastHit[lane]>320&&g.started){
+              lastHit[lane]=now;beatPress(lane);setTimeout(()=>beatRelease(lane),110);
+            }
+            previous[lane]=y;
+          });
+        }
+      }catch(e){console.warn('Pose frame:',e);}
+    }
     g.cameraRaf=requestAnimationFrame(frame);
-    g.cameraCleanup=()=>{cancelAnimationFrame(g.cameraRaf);landmarker.close();g.cameraStream?.getTracks().forEach(t=>t.stop());};
-  }catch(error){console.error('Beat camera:',error);if(status)status.textContent='Камера или модель распознавания недоступна. Проверь разрешение и интернет.';g.cameraCleanup=()=>g.cameraStream?.getTracks().forEach(t=>t.stop());}
+  };
+  g.cameraRaf=requestAnimationFrame(frame);
+  g.cameraCleanup=()=>{cancelAnimationFrame(g.cameraRaf);landmarker.close();g.cameraStream?.getTracks().forEach(t=>t.stop());};
 }
 function parseBeatEvent(content){
   if(typeof content!=='string'||!content.startsWith(ONET_BEAT_PREFIX))return null;
@@ -5200,22 +5235,16 @@ function openBeatGame(gameId,soloConfig=null){
   const close=()=>closeBeatGame();overlay.querySelector('.onet-beat-close').addEventListener('click',close);
   const start=overlay.querySelector('#beat-start');start.addEventListener('click',()=>{
     if(g.started||g.finished)return;
-    g.audio.currentTime=0;
-    if(Number.isFinite(g.audio.duration)&&g.audio.duration>0)g.audio.currentTime=0;
-    if(g.audioContext?.state==='suspended')g.audioContext.resume().catch(()=>{});
-    if(g.audioGain)g.audioGain.gain.setValueAtTime(1,g.audioContext.currentTime);
-    const playPromise=g.audio.play();
-    if(playPromise&&typeof playPromise.catch==='function'){
-      playPromise.catch(error=>{
-        console.error('Музыкальные пятки audio:',error);
-        if(activeBeatGame===g&&!g.finished){g.started=false;g.audio.pause();start.hidden=false;overlay.querySelector('#beat-feedback').textContent='НЕ УДАЛОСЬ ВКЛЮЧИТЬ МУЗЫКУ';showOnetToast('Музыкальные пятки','Не удалось запустить музыку. Нажми «НАЧАТЬ» ещё раз.');}
+    if(g.cameraMode){
+      start.hidden=true;
+      overlay.querySelector('#beat-feedback').textContent='ПОСТАВЬ ОБЕ НОГИ В КАДР';
+      startBeatCameraTracking(g).catch(error=>{
+        console.error('Beat camera start:',error);
+        if(activeBeatGame===g&&!g.finished){g.started=false;start.hidden=false;start.textContent='ПОПРОБОВАТЬ ЕЩЁ';overlay.querySelector('#beat-feedback').textContent='КАМЕРА НЕ ГОТОВА';}
       });
+      return;
     }
-    g.started=true;g.startAt=performance.now();start.hidden=true;
-    overlay.querySelector('#beat-feedback').textContent='ПОЕХАЛИ!';
-    if(g.cameraMode)startBeatCameraTracking(g);
-    if(g.startDelay)g.startDelayTimer=setTimeout(()=>{if(activeBeatGame===g&&!g.finished)beatAnimate();},g.startDelay);
-    else beatAnimate();
+    startBeatAudio(g,start,overlay);
   });
   [0,1].forEach(lane=>{
     const pad=overlay.querySelector(lane===0?'#beat-left-pad':'#beat-right-pad');
