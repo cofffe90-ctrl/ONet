@@ -6187,3 +6187,11 @@ body.dark-theme .screen > .header::after {
 .beat-camera-torch{position:absolute;z-index:3;top:7px;right:7px;border:1px solid #ffffff55;border-radius:999px;padding:7px 11px;background:#090812d9;color:#fff;font:700 10px/1 inherit;cursor:pointer;backdrop-filter:blur(8px)}
 .beat-camera-torch.active{background:#f5b82e;color:#211600;border-color:#ffe08a;box-shadow:0 0 14px #ffc34299}
 .beat-camera-torch:disabled{opacity:.7;cursor:default}
+
+
+/* Experimental games inside Profile > Testing */
+#screen-testing { z-index: 4; }
+#screen-testing .appearance-header { justify-content:space-between; gap:12px; }
+#screen-testing .appearance-content { padding-top:24px; }
+#screen-testing .testing-game-option { margin:0 0 10px; }
+#screen-testing .testing-note { max-width:520px; margin:4px auto; color:var(--muted); font-size:12px; line-height:1.5; text-align:center; }
