@@ -6183,3 +6183,7 @@ body.dark-theme .screen > .header::after {
 .beat-camera-view[hidden]{display:none}
 .beat-camera-view video{width:100%;height:100%;object-fit:cover}
 .beat-camera-view span{position:absolute;left:8px;right:8px;bottom:7px;padding:5px 8px;border-radius:8px;background:#080610b8;color:#fff;text-align:center;font-size:10px}
+
+.beat-camera-torch{position:absolute;z-index:3;top:7px;right:7px;border:1px solid #ffffff55;border-radius:999px;padding:7px 11px;background:#090812d9;color:#fff;font:700 10px/1 inherit;cursor:pointer;backdrop-filter:blur(8px)}
+.beat-camera-torch.active{background:#f5b82e;color:#211600;border-color:#ffe08a;box-shadow:0 0 14px #ffc34299}
+.beat-camera-torch:disabled{opacity:.7;cursor:default}
