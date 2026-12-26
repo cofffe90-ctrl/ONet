@@ -3705,6 +3705,8 @@ window.onload = () => {
     if(game==='golf') startGolfChallenge();
     else if(game==='race') startRaceChallenge();
     else if(game==='beat') startBeatChallenge();
+    else if(game==='beat-custom') chooseBeatSong();
+    else if(game==='beat-camera') openBeatGame('solo-camera-'+Date.now(),{soloMode:true,cameraMode:true,notes:beatChart(Date.now()),audioUrl:BEAT_AUDIO_URL,title:'МУЗЫКАЛЬНЫЕ ПЯТКИ · КАМЕРА'});
   }));
 
   const exchangePhotoBtn = document.getElementById('attach-photo-exchange-btn');
@@ -5069,6 +5071,58 @@ function handleRaceMessage(message,event){
 }
 
 const BEAT_AUDIO_URL = '/DJ%20HAI%20CENA%20%E2%80%94%20Not%20the%20One%20(Complete%20Version)%20(www.lightaudio.ru).m4a';
+async function chooseBeatSong(){
+  const picker=document.createElement('input');picker.type='file';picker.accept='audio/*,.mp3,.m4a,.wav,.aac,.ogg';picker.hidden=true;document.body.appendChild(picker);
+  picker.addEventListener('change',async()=>{
+    const file=picker.files?.[0];picker.remove();if(!file)return;
+    if(file.size>80*1024*1024){showOnetToast('Слишком большой файл','Выбери песню размером до 80 МБ.');return;}
+    showOnetToast('Анализируем песню','Создаём ритм и ромбики.');
+    let context=null,objectUrl=null;
+    try{
+      const AudioCtx=window.AudioContext||window.webkitAudioContext;if(!AudioCtx)throw new Error('Браузер не поддерживает анализ аудио.');
+      context=new AudioCtx();const buffer=await context.decodeAudioData(await file.arrayBuffer());
+      const step=.04,samples=Math.floor(buffer.duration/step),mono=buffer.getChannelData(0),rms=new Float32Array(samples);
+      for(let i=0;i<samples;i++){const from=Math.floor(i*step*buffer.sampleRate),to=Math.min(mono.length,from+Math.floor(step*buffer.sampleRate));let sum=0;for(let j=from;j<to;j+=2)sum+=mono[j]*mono[j];rms[i]=Math.sqrt(sum/Math.max(1,Math.ceil((to-from)/2)));}
+      const flux=new Float32Array(samples);let mean=0;for(let i=1;i<samples;i++){flux[i]=Math.max(0,rms[i]-rms[i-1]);mean+=flux[i];}mean/=Math.max(1,samples-1);
+      let variance=0;for(let i=1;i<samples;i++)variance+=(flux[i]-mean)**2;const threshold=mean+Math.sqrt(variance/Math.max(1,samples-1))*.42;
+      const peaks=[];let last=-1;for(let i=2;i<samples-2;i++){if(flux[i]>threshold&&flux[i]>=flux[i-1]&&flux[i]>flux[i+1]&&i-last>=5){peaks.push({time:i*step,lane:peaks.length%2});last=i;}}
+      if(peaks.length<8){peaks.length=0;for(let t=.25;t<buffer.duration;t+=.5)peaks.push({time:t,lane:peaks.length%2});}
+      const notes=peaks.map((p,i)=>({time:p.time+1.67,lane:p.lane,id:i,duration:.08,done:false,holding:false}));
+      objectUrl=URL.createObjectURL(file);
+      openBeatGame('solo-song-'+Date.now(),{soloMode:true,notes,audioUrl:objectUrl,objectUrl,startDelay:1670,title:'СВОЯ ПЕСНЯ'});objectUrl=null;
+    }catch(error){if(objectUrl)URL.revokeObjectURL(objectUrl);console.error('Beat song analysis:',error);showOnetToast('Не удалось обработать песню',error.message||'Попробуй другой аудиофайл.');}
+    finally{if(context)context.close().catch(()=>{});}
+  },{once:true});
+  picker.click();
+}
+async function startBeatCameraTracking(g){
+  const view=g.overlay.querySelector('.beat-camera-view'),video=view?.querySelector('video'),status=view?.querySelector('span');
+  if(!view||!video)return;view.hidden=false;if(status)status.textContent='Разреши доступ к камере. Ноги должны быть видны целиком.';
+  try{
+    const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:640},height:{ideal:480}},audio:false});
+    if(activeBeatGame!==g){stream.getTracks().forEach(t=>t.stop());return;}
+    g.cameraStream=stream;video.srcObject=stream;await video.play();
+    if(status)status.textContent='Загружаем распознавание движения…';
+    const vision=await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/+esm');
+    const fileset=await vision.FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm');
+    let landmarker;
+    try{landmarker=await vision.PoseLandmarker.createFromOptions(fileset,{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task',delegate:'GPU'},runningMode:'VIDEO',numPoses:1});}
+    catch(gpuError){landmarker=await vision.PoseLandmarker.createFromOptions(fileset,{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task'},runningMode:'VIDEO',numPoses:1});}
+    if(activeBeatGame!==g){landmarker.close();return;}
+    if(status)status.textContent='Поднимай левую или правую пятку. Держи обе ноги в кадре.';
+    const previous=[null,null],lastHit=[0,0];let lastDetect=0;
+    const frame=now=>{
+      if(activeBeatGame!==g||g.finished)return;
+      if(now-lastDetect>65&&video.readyState>=2){
+        lastDetect=now;
+        try{const p=landmarker.detectForVideo(video,now).landmarks?.[0];if(p){[p[29],p[30]].forEach((point,lane)=>{if(!point||(point.visibility??1)<.45)return;const y=point.y;if(previous[lane]!==null&&previous[lane]-y>.028&&now-lastHit[lane]>320&&g.started){lastHit[lane]=now;beatPress(lane);setTimeout(()=>beatRelease(lane),110);}previous[lane]=y;});}}catch(e){console.warn('Pose frame:',e);}
+      }
+      g.cameraRaf=requestAnimationFrame(frame);
+    };
+    g.cameraRaf=requestAnimationFrame(frame);
+    g.cameraCleanup=()=>{cancelAnimationFrame(g.cameraRaf);landmarker.close();g.cameraStream?.getTracks().forEach(t=>t.stop());};
+  }catch(error){console.error('Beat camera:',error);if(status)status.textContent='Камера или модель распознавания недоступна. Проверь разрешение и интернет.';g.cameraCleanup=()=>g.cameraStream?.getTracks().forEach(t=>t.stop());}
+}
 function parseBeatEvent(content){
   if(typeof content!=='string'||!content.startsWith(ONET_BEAT_PREFIX))return null;
   try{const p=JSON.parse(content.slice(ONET_BEAT_PREFIX.length));return p&&typeof p==='object'?p:null;}catch(e){return null;}
@@ -5132,14 +5186,14 @@ function beatChart(seed){
   }
   return notes.sort((x,y)=>x.time-y.time);
 }
-function openBeatGame(gameId){
-  const state=beatChallengeStates.get(String(gameId));if(!state||!myProfile)return;
-  if(state.results[String(myProfile.id)]){showOnetToast('Музыкальные пятки','Ты уже прошёл этот раунд.');return;}
+function openBeatGame(gameId,soloConfig=null){
+  const state=beatChallengeStates.get(String(gameId))||(soloConfig?{gameId:String(gameId),chartSeed:1,results:{}}:null);if(!state||!myProfile)return;
+  if(!soloConfig&&state.results[String(myProfile.id)]){showOnetToast('Музыкальные пятки','Ты уже прошёл этот раунд.');return;}
   closeBeatGame();
   const overlay=document.createElement('div');overlay.id='onet-beat-overlay';overlay.className='onet-beat-overlay';
-  overlay.innerHTML='<div class="onet-beat-shell"><header class="onet-beat-top"><button type="button" class="onet-beat-close" aria-label="Закрыть">×</button><div><strong>МУЗЫКАЛЬНЫЕ ПЯТКИ</strong><small>DJ HAI CENA · NOT THE ONE</small></div><span class="beat-score-pill" id="beat-score">0</span></header><div class="beat-progress" aria-label="Прогресс раунда"><i class="active"></i><i></i><i></i><i></i><i></i><i></i></div><div class="beat-meta"><span>ТОЧНОСТЬ <b id="beat-accuracy">—</b></span><span>СЕРИЯ <b id="beat-streak">0</b></span><span>ОСТАЛОСЬ <b id="beat-left">—</b></span></div><div class="beat-board"><canvas id="beat-canvas" width="360" height="650"></canvas><div class="beat-feedback" id="beat-feedback">ГОТОВ?</div></div><div class="beat-pad-row"><button type="button" class="beat-pad beat-left beat-foot" id="beat-left-pad" aria-label="Левая пятка"><svg viewBox="0 0 120 150" aria-hidden="true"><defs><linearGradient id="sole-left" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f0e9ff"/><stop offset=".48" stop-color="#b99ce9"/><stop offset="1" stop-color="#7759b7"/></linearGradient></defs><g class="foot-shape"><ellipse cx="22" cy="24" rx="11" ry="16"/><ellipse cx="43" cy="15" rx="10" ry="16"/><ellipse cx="63" cy="13" rx="10" ry="16"/><ellipse cx="82" cy="20" rx="9" ry="15"/><ellipse cx="99" cy="34" rx="8" ry="13"/><path d="M22 43C7 54 8 85 17 111c8 24 26 31 47 28 24-3 40-20 42-45 2-23-8-45-24-54-17-10-44-9-60 3Z"/></g><g class="foot-face"><ellipse class="eye" cx="43" cy="77" rx="5" ry="8"/><ellipse class="eye" cx="77" cy="77" rx="5" ry="8"/><circle class="cheek" cx="27" cy="94" r="6"/><circle class="cheek" cx="93" cy="94" r="6"/><path class="mouth" d="M49 103Q60 114 72 103"/></g><path class="foot-sole-line" d="M25 119Q59 139 88 112"/></svg><span>LEFT</span></button><button type="button" class="beat-pad beat-right beat-foot" id="beat-right-pad" aria-label="Правая пятка"><svg viewBox="0 0 120 150" aria-hidden="true"><defs><linearGradient id="sole-right" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f0e9ff"/><stop offset=".48" stop-color="#b99ce9"/><stop offset="1" stop-color="#7759b7"/></linearGradient></defs><g class="foot-shape"><ellipse cx="22" cy="24" rx="11" ry="16"/><ellipse cx="43" cy="15" rx="10" ry="16"/><ellipse cx="63" cy="13" rx="10" ry="16"/><ellipse cx="82" cy="20" rx="9" ry="15"/><ellipse cx="99" cy="34" rx="8" ry="13"/><path d="M22 43C7 54 8 85 17 111c8 24 26 31 47 28 24-3 40-20 42-45 2-23-8-45-24-54-17-10-44-9-60 3Z"/></g><g class="foot-face"><ellipse class="eye" cx="43" cy="77" rx="5" ry="8"/><ellipse class="eye" cx="77" cy="77" rx="5" ry="8"/><circle class="cheek" cx="27" cy="94" r="6"/><circle class="cheek" cx="93" cy="94" r="6"/><path class="mouth" d="M49 103Q60 114 72 103"/></g><path class="foot-sole-line" d="M25 119Q59 139 88 112"/></svg><span>RIGHT</span></button></div><button type="button" class="beat-start-button" id="beat-start">НАЧАТЬ</button><p class="beat-instruction">Нажимай нужную пятку, когда ромбик достигает линии.</p></div>';
+  overlay.innerHTML='<div class="onet-beat-shell"><header class="onet-beat-top"><button type="button" class="onet-beat-close" aria-label="Закрыть">×</button><div><strong>МУЗЫКАЛЬНЫЕ ПЯТКИ</strong><small>DJ HAI CENA · NOT THE ONE</small></div><span class="beat-score-pill" id="beat-score">0</span></header><div class="beat-camera-view" hidden><video autoplay muted playsinline></video><span>Ожидание камеры…</span></div><div class="beat-progress" aria-label="Прогресс раунда"><i class="active"></i><i></i><i></i><i></i><i></i><i></i></div><div class="beat-meta"><span>ТОЧНОСТЬ <b id="beat-accuracy">—</b></span><span>СЕРИЯ <b id="beat-streak">0</b></span><span>ОСТАЛОСЬ <b id="beat-left">—</b></span></div><div class="beat-board"><canvas id="beat-canvas" width="360" height="650"></canvas><div class="beat-feedback" id="beat-feedback">ГОТОВ?</div></div><div class="beat-pad-row"><button type="button" class="beat-pad beat-left beat-foot" id="beat-left-pad" aria-label="Левая пятка"><svg viewBox="0 0 120 150" aria-hidden="true"><defs><linearGradient id="sole-left" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f0e9ff"/><stop offset=".48" stop-color="#b99ce9"/><stop offset="1" stop-color="#7759b7"/></linearGradient></defs><g class="foot-shape"><ellipse cx="22" cy="24" rx="11" ry="16"/><ellipse cx="43" cy="15" rx="10" ry="16"/><ellipse cx="63" cy="13" rx="10" ry="16"/><ellipse cx="82" cy="20" rx="9" ry="15"/><ellipse cx="99" cy="34" rx="8" ry="13"/><path d="M22 43C7 54 8 85 17 111c8 24 26 31 47 28 24-3 40-20 42-45 2-23-8-45-24-54-17-10-44-9-60 3Z"/></g><g class="foot-face"><ellipse class="eye" cx="43" cy="77" rx="5" ry="8"/><ellipse class="eye" cx="77" cy="77" rx="5" ry="8"/><circle class="cheek" cx="27" cy="94" r="6"/><circle class="cheek" cx="93" cy="94" r="6"/><path class="mouth" d="M49 103Q60 114 72 103"/></g><path class="foot-sole-line" d="M25 119Q59 139 88 112"/></svg><span>LEFT</span></button><button type="button" class="beat-pad beat-right beat-foot" id="beat-right-pad" aria-label="Правая пятка"><svg viewBox="0 0 120 150" aria-hidden="true"><defs><linearGradient id="sole-right" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f0e9ff"/><stop offset=".48" stop-color="#b99ce9"/><stop offset="1" stop-color="#7759b7"/></linearGradient></defs><g class="foot-shape"><ellipse cx="22" cy="24" rx="11" ry="16"/><ellipse cx="43" cy="15" rx="10" ry="16"/><ellipse cx="63" cy="13" rx="10" ry="16"/><ellipse cx="82" cy="20" rx="9" ry="15"/><ellipse cx="99" cy="34" rx="8" ry="13"/><path d="M22 43C7 54 8 85 17 111c8 24 26 31 47 28 24-3 40-20 42-45 2-23-8-45-24-54-17-10-44-9-60 3Z"/></g><g class="foot-face"><ellipse class="eye" cx="43" cy="77" rx="5" ry="8"/><ellipse class="eye" cx="77" cy="77" rx="5" ry="8"/><circle class="cheek" cx="27" cy="94" r="6"/><circle class="cheek" cx="93" cy="94" r="6"/><path class="mouth" d="M49 103Q60 114 72 103"/></g><path class="foot-sole-line" d="M25 119Q59 139 88 112"/></svg><span>RIGHT</span></button></div><button type="button" class="beat-start-button" id="beat-start">НАЧАТЬ</button><p class="beat-instruction">Нажимай нужную пятку, когда ромбик достигает линии.</p></div>';
   document.body.appendChild(overlay);
-  const g=activeBeatGame={gameId:String(gameId),overlay,canvas:overlay.querySelector('#beat-canvas'),ctx:overlay.querySelector('#beat-canvas').getContext('2d'),notes:beatChart(state.chartSeed),started:false,finished:false,startAt:0,raf:0,index:0,points:0,hits:0,misses:0,streak:0,bestStreak:0,judgements:{perfect:0,great:0,good:0},footFlash:[null,null],footMood:['normal','normal'],heldLanes:[false,false],activeHold:[null,null],audio:new Audio(BEAT_AUDIO_URL)};
+  const g=activeBeatGame={gameId:String(gameId),overlay,canvas:overlay.querySelector('#beat-canvas'),ctx:overlay.querySelector('#beat-canvas').getContext('2d'),notes:soloConfig?.notes||beatChart(state.chartSeed),started:false,finished:false,soloMode:!!soloConfig?.soloMode,cameraMode:!!soloConfig?.cameraMode,startDelay:soloConfig?.startDelay||0,startAt:0,raf:0,startDelayTimer:0,index:0,points:0,hits:0,misses:0,streak:0,bestStreak:0,judgements:{perfect:0,great:0,good:0},footFlash:[null,null],footMood:['normal','normal'],heldLanes:[false,false],activeHold:[null,null],audio:new Audio(soloConfig?.audioUrl||BEAT_AUDIO_URL),objectUrl:soloConfig?.objectUrl||null,cameraStream:null,cameraRaf:0,cameraCleanup:null};
   g.audio.preload='auto';g.audio.loop=false;g.audio.volume=1;
   try{const AudioCtx=window.AudioContext||window.webkitAudioContext;if(AudioCtx){g.audioContext=new AudioCtx();g.audioSource=g.audioContext.createMediaElementSource(g.audio);g.audioGain=g.audioContext.createGain();g.audioGain.gain.value=1;g.audioSource.connect(g.audioGain);g.audioGain.connect(g.audioContext.destination);}}catch(error){console.warn('Beat audio fade context unavailable:',error);}
   overlay.querySelector('#beat-left').textContent=String(g.notes.length);
@@ -5159,7 +5213,9 @@ function openBeatGame(gameId){
     }
     g.started=true;g.startAt=performance.now();start.hidden=true;
     overlay.querySelector('#beat-feedback').textContent='ПОЕХАЛИ!';
-    beatAnimate();
+    if(g.cameraMode)startBeatCameraTracking(g);
+    if(g.startDelay)g.startDelayTimer=setTimeout(()=>{if(activeBeatGame===g&&!g.finished)beatAnimate();},g.startDelay);
+    else beatAnimate();
   });
   [0,1].forEach(lane=>{
     const pad=overlay.querySelector(lane===0?'#beat-left-pad':'#beat-right-pad');
@@ -5180,7 +5236,7 @@ function openBeatGame(gameId){
   g.keyboardCleanup=()=>{window.removeEventListener('keydown',beatKeyDown);window.removeEventListener('keyup',beatKeyUp);window.removeEventListener('blur',beatBlur);};
   beatDraw(g,0);
 }
-function closeBeatGame(){const g=activeBeatGame;if(!g)return;g.finished=true;g.keyboardCleanup?.();if(g.raf)cancelAnimationFrame(g.raf);if(g.audio){g.audio.pause();g.audio.currentTime=0;}g.overlay.remove();activeBeatGame=null;}
+function closeBeatGame(){const g=activeBeatGame;if(!g)return;g.finished=true;g.keyboardCleanup?.();if(g.raf)cancelAnimationFrame(g.raf);if(g.startDelayTimer)clearTimeout(g.startDelayTimer);g.cameraCleanup?.();if(g.audio){g.audio.pause();g.audio.currentTime=0;}if(g.objectUrl)URL.revokeObjectURL(g.objectUrl);g.overlay.remove();activeBeatGame=null;}
 function beatUpdateScore(g,lane,good,grade){
   const feedback=g.overlay.querySelector('#beat-feedback');
   if(good){
@@ -5313,12 +5369,17 @@ function beatAnimate(){
   g.raf=requestAnimationFrame(beatAnimate);
 }
 async function finishBeatGame(){
-  const g=activeBeatGame;if(!g||g.finished)return;g.finished=true;if(g.raf)cancelAnimationFrame(g.raf);if(g.audio){if(g.audioGain&&g.audioContext)g.audioGain.gain.setValueAtTime(0,g.audioContext.currentTime);else g.audio.volume=0;g.audio.pause();}
+  const g=activeBeatGame;if(!g||g.finished)return;g.finished=true;if(g.raf)cancelAnimationFrame(g.raf);if(g.startDelayTimer)clearTimeout(g.startDelayTimer);g.cameraCleanup?.();if(g.audio){if(g.audioGain&&g.audioContext)g.audioGain.gain.setValueAtTime(0,g.audioContext.currentTime);else g.audio.volume=0;g.audio.pause();}
   const accuracy=g.hits+g.misses?Math.round(g.hits/(g.hits+g.misses)*100):0;
   const result={points:g.points,accuracy,bestStreak:g.bestStreak,hits:g.hits,misses:g.misses,perfect:g.judgements.perfect,great:g.judgements.great,good:g.judgements.good};
   g.overlay.querySelector('#beat-feedback').textContent='РАУНД ЗАВЕРШЁН';
   g.overlay.querySelector('#beat-start').hidden=true;
   const button=document.createElement('button');button.className='beat-start-button';button.textContent='Сохраняем результат…';button.disabled=true;g.overlay.querySelector('.onet-beat-shell').appendChild(button);
+  if(g.soloMode){
+    button.disabled=false;button.textContent='Готово · '+result.points+' очков';
+    button.addEventListener('click',closeBeatGame,{once:true});
+    return;
+  }
   try{
     await sendBeatEvent({type:'result',gameId:g.gameId,playerId:String(myProfile.id),result});
     const state=beatChallengeStates.get(g.gameId);if(state){state.results[String(myProfile.id)]=result;renderBeatChallenge(state);}
