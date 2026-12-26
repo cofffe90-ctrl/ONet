@@ -5471,7 +5471,8 @@ function drawRace(){
   ctx.fillStyle='#648d4c';ctx.fillRect(-2500,-2500,6000,6000);
   const rnd=raceRandom(g.trackSeed+71);
   for(let i=0;i<260;i++){const x=rnd()*6000-2500,y=rnd()*6000-2500;ctx.fillStyle=i%3?'rgba(190,205,126,.13)':'rgba(30,75,35,.12)';ctx.beginPath();ctx.ellipse(x,y,10+rnd()*24,5+rnd()*12,rnd()*3,0,Math.PI*2);ctx.fill();}
-  raceDrawScenery(ctx,g.scenery,g.travel);\n  raceTrackPath(ctx,g.track);ctx.lineJoin='round';ctx.lineCap='round';ctx.strokeStyle='#4b633e';ctx.lineWidth=278;ctx.stroke();
+  raceDrawScenery(ctx,g.scenery,g.travel);
+  raceTrackPath(ctx,g.track);ctx.lineJoin='round';ctx.lineCap='round';ctx.strokeStyle='#4b633e';ctx.lineWidth=278;ctx.stroke();
   raceTrackPath(ctx,g.track);ctx.strokeStyle='#202326';ctx.lineWidth=244;ctx.stroke();
   raceTrackPath(ctx,g.track);ctx.strokeStyle='#777b7b';ctx.lineWidth=202;ctx.stroke();
   for(const side of [-1,1]){
