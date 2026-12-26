@@ -5150,7 +5150,7 @@ async function startBeatCameraTracking(g){
   const view=g.overlay.querySelector('.beat-camera-view'),video=view?.querySelector('video'),status=view?.querySelector('span'),start=g.overlay.querySelector('#beat-start');
   if(!view||!video)throw new Error('Не найдено окно камеры.');
   view.hidden=false;
-  if(status)status.textContent='Включаем заднюю камеру. Покажи в кадре хотя бы одну стопу 🦶.';
+  if(status)status.textContent='Включаем заднюю камеру. Покажи пальцы стопы и немного ноги 🦶.';
   let landmarker=null;
   const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:640},height:{ideal:480}},audio:false});
   if(activeBeatGame!==g){stream.getTracks().forEach(t=>t.stop());return;}
@@ -5165,10 +5165,9 @@ async function startBeatCameraTracking(g){
       const capabilities=cameraTrack.getCapabilities?.();
       if(capabilities&&capabilities.torch===false)throw new Error('Фонарик не поддерживается камерой');
       await cameraTrack.applyConstraints({advanced:[{torch:!!enabled}]});
-      g.cameraTorch=!!enabled;
-      torchButton.classList.toggle('active',g.cameraTorch);
+      g.cameraTorch=!!enabled;torchButton.classList.toggle('active',g.cameraTorch);
       torchButton.textContent=g.cameraTorch?'☼ ФОНАРИК ВКЛ':'☼ ФОНАРИК';
-      if(status)status.textContent=g.cameraTorch?'Фонарик включён. Покажи стопу в кадре 🦶.':'Покажи стопу в кадре 🦶.';
+      if(status)status.textContent=g.cameraTorch?'Фонарик включён. Покажи пальцы стопы и немного ноги 🦶.':'Покажи пальцы стопы и немного ноги 🦶.';
       return true;
     }catch(error){
       g.cameraTorch=false;torchButton.classList.remove('active');torchButton.textContent='☼ НЕТ ФОНАРИКА';torchButton.disabled=true;
@@ -5185,20 +5184,26 @@ async function startBeatCameraTracking(g){
   try{landmarker=await vision.PoseLandmarker.createFromOptions(fileset,{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task',delegate:'GPU'},runningMode:'VIDEO',numPoses:1});}
   catch(gpuError){landmarker=await vision.PoseLandmarker.createFromOptions(fileset,{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task'},runningMode:'VIDEO',numPoses:1});}
   if(activeBeatGame!==g){landmarker.close();return;}
-  if(status)status.textContent='Покажи в кадре хотя бы одну стопу 🦶. Как только камера её увидит — игра начнётся.';
+  if(status)status.textContent='Покажи пальцы стопы и небольшой участок ноги. Игра начнётся, когда камера увидит переднюю часть стопы.';
   const previous=[null,null],lastHit=[0,0];let lastDetect=0,visibleFrames=0,gameLaunched=false;
   const frame=now=>{
     if(activeBeatGame!==g||g.finished)return;
-    if(now-lastDetect>65&&video.readyState>=2){
+    if(now-lastDetect>45&&video.readyState>=2){
       lastDetect=now;
       try{
         const p=landmarker.detectForVideo(video,now).landmarks?.[0];
-        const footGroups=p?[[p[29],p[31],p[27]],[p[30],p[32],p[28]]]:null;
-        const visible=footGroups?.map(group=>group.find(point=>point&&(point.visibility??1)>.22&&point.x>.005&&point.x<.995&&point.y>.005&&point.y<.995)||null)||[null,null];
+        // Toe/forefoot landmark (foot index) plus ankle: do not require the heel to be visible.
+        const feet=p?[[p[31],p[27]],[p[32],p[28]]]:null;
+        const visible=feet?.map(group=>{
+          const toe=group[0],ankle=group[1];
+          const toeOk=toe&&(toe.visibility??1)>.16&&toe.x>.002&&toe.x<.998&&toe.y>.002&&toe.y<.998;
+          const ankleOk=ankle&&(ankle.visibility??1)>.12&&ankle.x>.002&&ankle.x<.998&&ankle.y>.002&&ankle.y<.998;
+          return toeOk?{y:toe.y,visibility:toe.visibility??1}:ankleOk?{y:ankle.y,visibility:ankle.visibility??1}:null;
+        })||[null,null];
         const anyFoot=visible.some(Boolean);
         if(!gameLaunched){
           visibleFrames=anyFoot?visibleFrames+1:0;
-          if(anyFoot&&visibleFrames>=4){
+          if(anyFoot&&visibleFrames>=3){
             gameLaunched=true;
             if(status)status.textContent='Стопа распознана! Начинаем.';
             startBeatAudio(g,start,g.overlay);
@@ -5206,9 +5211,10 @@ async function startBeatCameraTracking(g){
         }else{
           visible.forEach((point,lane)=>{
             if(!point)return;
-            const y=point.y;
-            if(previous[lane]!==null&&previous[lane]-y>.018&&now-lastHit[lane]>260&&g.started){
-              lastHit[lane]=now;beatPress(lane);setTimeout(()=>beatRelease(lane),110);
+            const y=point.y,old=previous[lane];
+            // Detect movement in either direction, including a downward stomp.
+            if(old!==null&&Math.abs(old-y)>.006&&now-lastHit[lane]>145&&g.started){
+              lastHit[lane]=now;beatPress(lane);setTimeout(()=>beatRelease(lane),145);
             }
             previous[lane]=y;
           });
