@@ -5181,42 +5181,49 @@ async function startBeatCameraTracking(g){
   if(status)status.textContent='Загружаем распознавание стоп…';
   const vision=await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/+esm');
   const fileset=await vision.FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm');
-  try{landmarker=await vision.PoseLandmarker.createFromOptions(fileset,{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task',delegate:'GPU'},runningMode:'VIDEO',numPoses:1});}
-  catch(gpuError){landmarker=await vision.PoseLandmarker.createFromOptions(fileset,{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task'},runningMode:'VIDEO',numPoses:1});}
+  try{landmarker=await vision.PoseLandmarker.createFromOptions(fileset,{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/1/pose_landmarker_full.task',delegate:'GPU'},runningMode:'VIDEO',numPoses:1});}
+  catch(gpuError){landmarker=await vision.PoseLandmarker.createFromOptions(fileset,{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/1/pose_landmarker_full.task'},runningMode:'VIDEO',numPoses:1});}
   if(activeBeatGame!==g){landmarker.close();return;}
-  if(status)status.textContent='Покажи пальцы стопы и небольшой участок ноги. Игра начнётся, когда камера увидит переднюю часть стопы.';
+  if(status)status.textContent='Покажи обе стопы: камере важны пальцы и сгибание передней части стопы.';
   const previous=[null,null],lastHit=[0,0];let lastDetect=0,visibleFrames=0,gameLaunched=false;
+  const angleDelta=(a,b)=>{let d=a-b;while(d>Math.PI)d-=Math.PI*2;while(d< -Math.PI)d+=Math.PI*2;return Math.abs(d);};
   const frame=now=>{
     if(activeBeatGame!==g||g.finished)return;
-    if(now-lastDetect>45&&video.readyState>=2){
+    if(now-lastDetect>40&&video.readyState>=2){
       lastDetect=now;
       try{
         const p=landmarker.detectForVideo(video,now).landmarks?.[0];
-        // Toe/forefoot landmark (foot index) plus ankle: do not require the heel to be visible.
+        // Track the forefoot and ankle together: toe movement and foot flex both count.
         const feet=p?[[p[31],p[27]],[p[32],p[28]]]:null;
-        const visible=feet?.map(group=>{
-          const toe=group[0],ankle=group[1];
-          const toeOk=toe&&(toe.visibility??1)>.16&&toe.x>.002&&toe.x<.998&&toe.y>.002&&toe.y<.998;
-          const ankleOk=ankle&&(ankle.visibility??1)>.12&&ankle.x>.002&&ankle.x<.998&&ankle.y>.002&&ankle.y<.998;
-          return toeOk?{y:toe.y,visibility:toe.visibility??1}:ankleOk?{y:ankle.y,visibility:ankle.visibility??1}:null;
+        const visible=feet?.map(([toe,ankle])=>{
+          const inside=q=>q&&q.x>.002&&q.x<.998&&q.y>.002&&q.y<.998;
+          const toeOk=inside(toe)&&(toe.visibility??1)>.075;
+          const ankleOk=inside(ankle)&&(ankle.visibility??1)>.075;
+          if(!toeOk||!ankleOk)return null;
+          const dx=toe.x-ankle.x,dy=toe.y-ankle.y;
+          return {x:toe.x,y:toe.y,angle:Math.atan2(dy,dx),span:Math.hypot(dx,dy)};
         })||[null,null];
         const anyFoot=visible.some(Boolean);
         if(!gameLaunched){
           visibleFrames=anyFoot?visibleFrames+1:0;
-          if(anyFoot&&visibleFrames>=3){
+          if(anyFoot&&visibleFrames>=4){
             gameLaunched=true;
-            if(status)status.textContent='Стопа распознана! Начинаем.';
+            if(status)status.textContent='Стопа распознана! Двигай или сгибай пальцы.';
             startBeatAudio(g,start,g.overlay);
           }
         }else{
           visible.forEach((point,lane)=>{
-            if(!point)return;
-            const y=point.y,old=previous[lane];
-            // Detect movement in either direction, including a downward stomp.
-            if(old!==null&&Math.abs(old-y)>.006&&now-lastHit[lane]>145&&g.started){
-              lastHit[lane]=now;beatPress(lane);setTimeout(()=>beatRelease(lane),145);
+            if(!point){previous[lane]=null;return;}
+            const old=previous[lane];
+            if(old){
+              const toeMove=Math.hypot(point.x-old.x,point.y-old.y);
+              const flexMove=angleDelta(point.angle,old.angle);
+              const spanMove=Math.abs(point.span-old.span);
+              if((toeMove>.0038||flexMove>.035||spanMove>.006)&&now-lastHit[lane]>185&&g.started){
+                lastHit[lane]=now;beatPress(lane);setTimeout(()=>beatRelease(lane),165);
+              }
             }
-            previous[lane]=y;
+            previous[lane]=point;
           });
         }
       }catch(e){console.warn('Pose frame:',e);}
@@ -5487,126 +5494,30 @@ async function finishBeatGame(){
 
 function raceRandom(seed){let s=seed>>>0;return()=>{s=(s+0x6D2B79F5)|0;let t=s;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296;};}
 function raceTrack(seed){
-  const rnd=raceRandom(seed||1),controls=[],count=16;
+  const rnd=raceRandom(seed||1);
+  // Smooth radial geometry prevents the road from crossing itself.
+  const phaseA=rnd()*Math.PI*2,phaseB=rnd()*Math.PI*2,phaseC=rnd()*Math.PI*2;
+  const points=[],count=420;
   for(let i=0;i<count;i++){
     const angle=-Math.PI/2+i/count*Math.PI*2;
-    const rx=(650+(rnd()-.5)*430)*2.25,ry=(850+(rnd()-.5)*470)*2.25;
-    controls.push({x:1150+Math.cos(angle)*rx,y:1150+Math.sin(angle)*ry});
-  }
-  const points=[];
-  for(let i=0;i<count;i++){
-    const p0=controls[(i-1+count)%count],p1=controls[i],p2=controls[(i+1)%count],p3=controls[(i+2)%count];
-    for(let j=0;j<20;j++){
-      const t=j/20,t2=t*t,t3=t2*t;
-      points.push({
-        x:.5*((2*p1.x)+(-p0.x+p2.x)*t+(2*p0.x-5*p1.x+4*p2.x-p3.x)*t2+(-p0.x+3*p1.x-3*p2.x+p3.x)*t3),
-        y:.5*((2*p1.y)+(-p0.y+p2.y)*t+(2*p0.y-5*p1.y+4*p2.y-p3.y)*t2+(-p0.y+3*p1.y-3*p2.y+p3.y)*t3)
-      });
-    }
+    const radius=1030+Math.sin(angle*2+phaseA)*105+Math.sin(angle*3+phaseB)*48+Math.sin(angle*5+phaseC)*22;
+    points.push({x:1150+Math.cos(angle)*radius*1.34,y:1150+Math.sin(angle)*radius*1.62});
   }
   let length=0;
-  for(let i=0;i<points.length;i++){const p=points[i],n=points[(i+1)%points.length];p.tx=n.x-p.x;p.ty=n.y-p.y;const len=Math.hypot(p.tx,p.ty)||1;p.tx/=len;p.ty/=len;p.length=len;p.distance=length;length+=len;}
+  for(let i=0;i<points.length;i++){
+    const p=points[i],n=points[(i+1)%points.length];
+    p.tx=n.x-p.x;p.ty=n.y-p.y;
+    const len=Math.hypot(p.tx,p.ty)||1;
+    p.tx/=len;p.ty/=len;p.length=len;p.distance=length;length+=len;
+  }
   return {points,length};
 }
 
-function raceAudioStart(g) {
-  const ctx = onetGetArcadeAudioContext();
-  if (!ctx || g.engineAudio) return;
-  try {
-    const master = ctx.createGain();
-    const engineFilter = ctx.createBiquadFilter();
-    const bodyFilter = ctx.createBiquadFilter();
-    const engine = ctx.createOscillator();
-    const harmonic = ctx.createOscillator();
-    const exhaust = ctx.createOscillator();
-    const engineGain = ctx.createGain();
-    const harmonicGain = ctx.createGain();
-    const exhaustGain = ctx.createGain();
-    const firing = ctx.createOscillator();
-    const firingDepth = ctx.createGain();
-    const exhaustPulseDepth = ctx.createGain();
-    const gritBuffer = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
-    const gritData = gritBuffer.getChannelData(0);
-    for (let i = 0; i < gritData.length; i++) gritData[i] = Math.random() * 2 - 1;
-    const grit = ctx.createBufferSource();
-    const gritFilter = ctx.createBiquadFilter();
-    const gritGain = ctx.createGain();
+// The previous oscillator engine sounded like an electronic drone.
+// Leave the race quiet until a real engine recording is added.
+function raceAudioStart(g) {}
+function raceAudioUpdate(g) {}
 
-    engine.type = 'sawtooth';
-    harmonic.type = 'sawtooth';
-    exhaust.type = 'triangle';
-    engine.frequency.value = 58;
-    harmonic.frequency.value = 116;
-    exhaust.frequency.value = 29;
-    engineGain.gain.value = .25;
-    harmonicGain.gain.value = .075;
-    exhaustGain.gain.value = .23;
-
-    // Four-cylinder firing rhythm adds the uneven pulsing of a real engine.
-    // Strong, regular combustion pulses prevent the motor from settling into a smooth drone.
-    firing.type = 'square';
-    firing.frequency.value = 34;
-    firingDepth.gain.value = .205;
-    exhaustPulseDepth.gain.value = .13;
-    firing.connect(firingDepth);
-    firingDepth.connect(engineGain.gain);
-    firingDepth.connect(harmonicGain.gain);
-    firingDepth.connect(exhaustPulseDepth);
-    exhaustPulseDepth.connect(exhaustGain.gain);
-
-    engineFilter.type = 'lowpass';
-    engineFilter.frequency.value = 760;
-    engineFilter.Q.value = .8;
-    bodyFilter.type = 'lowpass';
-    bodyFilter.frequency.value = 210;
-    grit.buffer = gritBuffer;
-    grit.loop = true;
-    gritFilter.type = 'bandpass';
-    gritFilter.frequency.value = 620;
-    gritFilter.Q.value = .7;
-    gritGain.gain.value = .012;
-
-    engine.connect(engineFilter);
-    harmonic.connect(engineFilter);
-    engineFilter.connect(master);
-    exhaust.connect(exhaustGain);
-    exhaustGain.connect(bodyFilter);
-    bodyFilter.connect(master);
-    grit.connect(gritFilter);
-    gritFilter.connect(gritGain);
-    gritGain.connect(master);
-    master.gain.value = .0001;
-    master.connect(ctx.destination);
-
-    engine.start();
-    harmonic.start();
-    exhaust.start();
-    firing.start();
-    grit.start();
-    g.engineAudio = {ctx, master, engineFilter, bodyFilter, engine, harmonic, exhaust, firing, grit, gritGain};
-  } catch (_) {}
-}
-function raceAudioUpdate(g) {
-  if (!g.engineAudio) return;
-  const a = g.engineAudio, now = a.ctx.currentTime;
-  const speed = Math.abs(g.speed);
-  const throttle = g.accelerating ? 1 : 0;
-  const braking = g.braking ? 1 : 0;
-  const moving = Math.min(1, speed / 430);
-  // Engine revs rise clearly under throttle and fall back toward idle when coasting.
-  const rpm = 54 + moving * 54 + throttle * (18 + moving * 34) + braking * 5;
-  const firingRate = 28 + moving * 38 + throttle * (8 + moving * 12);
-  try {
-    a.engine.frequency.setTargetAtTime(rpm, now, .075);
-    a.harmonic.frequency.setTargetAtTime(rpm * 2.02, now, .075);
-    a.exhaust.frequency.setTargetAtTime(rpm * .5, now, .1);
-    a.firing.frequency.setTargetAtTime(firingRate, now, .055);
-    a.engineFilter.frequency.setTargetAtTime(620 + moving * 470 + throttle * 420, now, .09);
-    a.bodyFilter.frequency.setTargetAtTime(155 + moving * 90, now, .12);
-    a.gritGain.gain.setTargetAtTime(.008 + throttle * .045 + moving * .012, now, .08);
-    a.master.gain.setTargetAtTime(.0001 + Math.max(moving * .12, throttle * .15), now, .09);
-  } catch (_) {}
-}
 function raceAudioStop(g) {
   if (!g?.engineAudio) return;
   const a = g.engineAudio;
@@ -5807,7 +5718,7 @@ function raceAnimate(){
   const recovering=now<g.crashUntil;
   if(!recovering&&!g.exploded){
     // Acceleration forward, brake to stop and then reverse.
-    if(g.accelerating)g.speed=Math.min(430,g.speed+245*dt);
+    if(g.accelerating)g.speed=Math.min(560,g.speed+340*dt);
     else if(!g.braking)g.speed*=Math.max(0,1-dt*.42);
     if(g.braking){if(g.speed>0)g.speed=Math.max(-145,g.speed-390*dt);else g.speed=Math.max(-145,g.speed-115*dt);}
     g.steer+=(g.steeringTarget-g.steer)*Math.min(1,dt*10);
