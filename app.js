@@ -5166,9 +5166,21 @@ function openBeatGame(gameId){
     pad.addEventListener('pointerdown',event=>{event.preventDefault();pad.setPointerCapture?.(event.pointerId);beatPress(lane);});
     ['pointerup','pointercancel','lostpointercapture'].forEach(type=>pad.addEventListener(type,()=>beatRelease(lane)));
   });
+  const desktopBeat=window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+  if(desktopBeat) overlay.querySelector('.beat-instruction').textContent='Клавиши: Й — левая полоса · Ц — правая полоса.';
+  const beatKeyDown=e=>{
+    if(!overlay.isConnected||!g.started||g.finished||e.altKey||e.ctrlKey||e.metaKey||/INPUT|TEXTAREA|SELECT/.test(e.target?.tagName||''))return;
+    if(e.code==='KeyQ'||e.code==='KeyW'){e.preventDefault();beatPress(e.code==='KeyQ'?0:1);}
+  };
+  const beatKeyUp=e=>{if(e.code==='KeyQ')beatRelease(0);if(e.code==='KeyW')beatRelease(1);};
+  const beatBlur=()=>{beatRelease(0);beatRelease(1);};
+  window.addEventListener('keydown',beatKeyDown);
+  window.addEventListener('keyup',beatKeyUp);
+  window.addEventListener('blur',beatBlur);
+  g.keyboardCleanup=()=>{window.removeEventListener('keydown',beatKeyDown);window.removeEventListener('keyup',beatKeyUp);window.removeEventListener('blur',beatBlur);};
   beatDraw(g,0);
 }
-function closeBeatGame(){const g=activeBeatGame;if(!g)return;g.finished=true;if(g.raf)cancelAnimationFrame(g.raf);if(g.audio){g.audio.pause();g.audio.currentTime=0;}g.overlay.remove();activeBeatGame=null;}
+function closeBeatGame(){const g=activeBeatGame;if(!g)return;g.finished=true;g.keyboardCleanup?.();if(g.raf)cancelAnimationFrame(g.raf);if(g.audio){g.audio.pause();g.audio.currentTime=0;}g.overlay.remove();activeBeatGame=null;}
 function beatUpdateScore(g,lane,good,grade){
   const feedback=g.overlay.querySelector('#beat-feedback');
   if(good){
@@ -5495,11 +5507,35 @@ function openRaceGame(gameId){
   ['pointerup','pointercancel','lostpointercapture'].forEach(ev=>wheel.addEventListener(ev,releaseWheel));
   wheel.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'){e.preventDefault();setWheel(-.55);}else if(e.key==='ArrowRight'){e.preventDefault();setWheel(.55);}else if(e.key==='Home'){e.preventDefault();setWheel(0);}});
   wheel.addEventListener('keyup',e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight')setWheel(0);});
+  const desktopRace=window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+  if(desktopRace) overlay.querySelector('#race-hint').textContent='Клавиши: Ц — вперёд · Ф / В — поворот · Ы — тормоз / назад.';
+  const raceKeyDown=e=>{
+    if(!overlay.isConnected||e.altKey||e.ctrlKey||e.metaKey||/INPUT|TEXTAREA|SELECT/.test(e.target?.tagName||''))return;
+    if(e.code==='KeyW'||e.code==='KeyS'||e.code==='KeyA'||e.code==='KeyD'){
+      e.preventDefault();
+      if(e.code==='KeyW'){g.accelerating=true;raceAudioStart(g);}
+      if(e.code==='KeyS')g.braking=true;
+      if(e.code==='KeyA')setWheel(-.72);
+      if(e.code==='KeyD')setWheel(.72);
+    }
+  };
+  const raceKeyUp=e=>{
+    if(e.code==='KeyW')g.accelerating=false;
+    if(e.code==='KeyS')g.braking=false;
+    if(e.code==='KeyA'&&g.steeringTarget<0)setWheel(0);
+    if(e.code==='KeyD'&&g.steeringTarget>0)setWheel(0);
+  };
+  const raceBlur=()=>{g.accelerating=false;g.braking=false;setWheel(0);};
+  window.addEventListener('keydown',raceKeyDown);
+  window.addEventListener('keyup',raceKeyUp);
+  window.addEventListener('blur',raceBlur);
+  g.keyboardCleanup=()=>{window.removeEventListener('keydown',raceKeyDown);window.removeEventListener('keyup',raceKeyUp);window.removeEventListener('blur',raceBlur);};
   raceAnimate();
 }
 function closeRaceGame(){
   const g=activeRaceGame;if(!g)return;
   g.finished=true;if(g.raf)cancelAnimationFrame(g.raf);
+  g.keyboardCleanup?.();
   const overlay=g.overlay;activeRaceGame=null;
   if(overlay?.isConnected)overlay.remove();
 }
@@ -5557,7 +5593,14 @@ function drawRace(){
   for(const list of [g.smoke,g.sparks])for(const p of list){
     ctx.globalAlpha=Math.max(0,p.life/p.maxLife);
     if(list===g.smoke){ctx.fillStyle=p.color||'#777';ctx.beginPath();ctx.arc(p.x,p.y,p.size*(1+(1-p.life/p.maxLife)*1.5),0,Math.PI*2);ctx.fill();}
-    else{ctx.strokeStyle='#ffc85a';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(p.x-p.vx*2,p.y-p.vy*2);ctx.stroke();}
+    else{
+      const rotation=(p.maxLife-p.life)*7+(p.vx*.004);
+      ctx.save();ctx.translate(p.x,p.y);ctx.rotate(rotation);
+      ctx.fillStyle='#ffd45c';ctx.strokeStyle='#fff4bd';ctx.lineWidth=2;
+      ctx.beginPath();
+      for(let k=0;k<10;k++){const radius=k%2===0?p.size*2.15:p.size*.72;const angle=-Math.PI/2+k*Math.PI/5;const x=Math.cos(angle)*radius,y=Math.sin(angle)*radius;if(k===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);}
+      ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();
+    }
   }ctx.globalAlpha=1;
   // Car body blinks during impact recovery.
   ctx.save();ctx.translate(g.worldX,g.worldY);ctx.rotate(g.heading);
