@@ -6226,3 +6226,5 @@ body.dark-theme .screen > .header::after {
 .yellow-clicker-controls{text-align:center;padding:13px 3px 2px}.yellow-clicker-controls p{margin:0 0 12px;color:#b9c5d5;font-size:12px;line-height:1.45}.yellow-clicker-controls button{min-width:160px;padding:13px 20px;border:0;border-radius:14px;background:linear-gradient(135deg,#36c58b,#159b70);color:white;font-weight:900;letter-spacing:.1em}.yellow-clicker-controls button[hidden]{display:none}
 .yellow-clicker-character:disabled{cursor:default}.yellow-clicker-character.is-finished{filter:grayscale(.4);opacity:.7}.clicker-yellow-icon{background:linear-gradient(135deg,#ffb04e,#f06b4d)!important;color:white}
 @media(max-height:700px){.yellow-clicker-shell{padding:11px}.yellow-clicker-room{height:42vh;min-height:240px}.yellow-clicker-scorebar{margin:9px 0;padding:7px 12px}}
+
+.yellow-clicker-nickname{position:absolute;z-index:6;left:50%;top:16%;transform:translateX(-50%);padding:5px 13px;border:1px solid #ffffff65;border-radius:8px;background:linear-gradient(180deg,#f9f9ff,#cbd3e0);color:#242938;font-size:12px;font-weight:950;letter-spacing:.03em;box-shadow:0 3px 0 #778296,0 5px 14px #0005;text-shadow:0 1px #fff}
