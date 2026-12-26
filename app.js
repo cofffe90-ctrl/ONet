@@ -5200,6 +5200,8 @@ function beatUpdateScore(g,lane,good,grade){
 }
 function beatPress(lane){
   const g=activeBeatGame;if(!g||!g.started||g.finished||g.heldLanes[lane])return;
+  const pad=g.overlay.querySelector(lane===0?'#beat-left-pad':'#beat-right-pad');
+  if(pad){pad.classList.remove('is-pressed');void pad.offsetWidth;pad.classList.add('is-pressed');setTimeout(()=>pad.classList.remove('is-pressed'),190);}
   const elapsed=g.audio.currentTime;
   const target=g.notes.filter(n=>!n.done&&n.lane===lane&&n.time>=elapsed-.16&&n.time<=elapsed+.18)
     .sort((x,y)=>Math.abs(x.time-elapsed)-Math.abs(y.time-elapsed))[0];
