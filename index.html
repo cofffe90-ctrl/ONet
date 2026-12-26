@@ -380,8 +380,38 @@
       <button type="button" class="solo-game-option" data-solo-game="golf"><span class="solo-game-icon golf">⛳</span><span><strong>Гольф</strong><small>Точность и стратегия</small></span><b>›</b></button>
       <button type="button" class="solo-game-option" data-solo-game="race"><span class="solo-game-icon race">🏎️</span><span><strong>Гонки</strong><small>Скорость и повороты</small></span><b>›</b></button>
       <button type="button" class="solo-game-option" data-solo-game="beat"><span class="solo-game-icon beat">👣</span><span><strong>Музыкальные пятки</strong><small>Попадай в ритм музыки</small></span><b>›</b></button>
+      <button type="button" class="solo-game-option" data-solo-game="clicker-yellow"><span class="solo-game-icon clicker-yellow-icon">👆</span><span><strong>Кликер по жолтой</strong><small>60 секунд — набери максимум очков</small></span><b>›</b></button>
     </div>
   </section>
+</div>
+<div id="onet-yellow-clicker" class="yellow-clicker-overlay" aria-hidden="true">
+  <section class="yellow-clicker-shell" role="dialog" aria-modal="true" aria-label="Кликер по жолтой">
+    <header class="yellow-clicker-header">
+      <button type="button" class="yellow-clicker-close" onclick="closeYellowClicker()" aria-label="Закрыть">×</button>
+      <div><strong>КЛИКЕР ПО ЖОЛТОЙ</strong><small>60 СЕКУНД · КТО БОЛЬШЕ НАКЛИКАЕТ</small></div>
+      <span class="yellow-clicker-timer" id="yellow-clicker-timer">60</span>
+    </header>
+    <div class="yellow-clicker-scorebar"><span>ТВОИ ОЧКИ</span><strong id="yellow-clicker-score">0</strong></div>
+    <div class="yellow-clicker-room">
+      <div class="yellow-clicker-leds"></div>
+      <div class="yellow-clicker-monitor"><div class="yellow-clicker-monitor-top">COUNTER-STRIKE</div><div class="yellow-clicker-monitor-screen"><span>CS</span><small>ЗАГРУЗКА МАТЧА...</small></div><div class="yellow-clicker-monitor-stand"></div></div>
+      <div class="yellow-clicker-desk"></div>
+      <div class="yellow-clicker-reaction" id="yellow-clicker-reaction">ЖМИ НА ПЕРСОНАЖА!</div>
+      <button class="yellow-clicker-character" id="yellow-clicker-hit" type="button" aria-label="Нажми, чтобы получить очко">
+        <span class="yellow-clicker-spark spark-one">✦</span><span class="yellow-clicker-spark spark-two">✧</span>
+        <span class="yellow-clicker-hair-back"></span>
+        <span class="yellow-clicker-head"><span class="yellow-clicker-hair-front"></span><i class="yellow-eye eye-left"></i><i class="yellow-eye eye-right"></i><i class="yellow-brow brow-left"></i><i class="yellow-brow brow-right"></i><i class="yellow-nose"></i><i class="yellow-mouth"></i></span>
+        <span class="yellow-clicker-body"><b>СТЕНДОФ💩🤮</b></span>
+        <span class="yellow-clicker-arm arm-left"></span><span class="yellow-clicker-arm arm-right"></span>
+      </button>
+    </div>
+    <div class="yellow-clicker-controls">
+      <p id="yellow-clicker-hint">Первое нажатие запустит таймер. Каждое нажатие = 1 очко.</p>
+      <button id="yellow-clicker-start" type="button" onclick="startYellowClicker()">НАЧАТЬ</button>
+      <button id="yellow-clicker-again" type="button" onclick="resetYellowClicker()" hidden>ЕЩЁ РАЗ</button>
+    </div>
+  </section>
+</div>
 </div>
 </body>
 </html>
