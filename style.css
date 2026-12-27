@@ -6327,3 +6327,25 @@ body.dark-theme .screen > .header::after {
 
 /* Keep inactive Odintsovo game screens hidden despite their flex layouts. */
 .odintsovo-picker[hidden],.odintsovo-play[hidden],.odintsovo-result[hidden],.odintsovo-street-scene[hidden]{display:none!important}
+
+.odintsovo-overlay{padding:0;align-items:stretch}
+.odintsovo-shell{width:100%;height:100%;max-height:none;border-radius:0;border:0;overflow:hidden}
+.odintsovo-picker{flex:0 0 31%;min-height:210px;padding:9px 14px;gap:8px;justify-content:space-evenly}
+.odintsovo-picker>b{font-size:14px}
+.odintsovo-character-choice{max-width:390px}
+.odintsovo-character-choice>button{width:42px;height:44px;font-size:32px}
+.odintsovo-character-card{gap:3px}
+.odintsovo-avatar{width:58px;height:58px;border-radius:17px;font-size:35px}
+.odintsovo-character-card strong{font-size:17px}
+.odintsovo-character-card small{font-size:9px}
+.odintsovo-picker-note{font-size:10px;line-height:1.25;margin:0;max-width:340px}
+.odintsovo-start{padding:10px 24px;font-size:12px}
+.odintsovo-preview{min-height:0;flex:1;display:flex;flex-direction:column;gap:5px;padding:8px;background:#d9e8d0}
+.odintsovo-preview .odintsovo-hud{flex:none}
+.odintsovo-preview .odintsovo-progress{flex:none}
+#odintsovo-canvas{width:100%;height:0;min-height:0;flex:1;max-height:none;object-fit:fill}
+.odintsovo-controls{flex:none}
+.odintsovo-hint{margin:0;flex:none}
+.odintsovo-result{position:absolute;inset:64px 10px 10px;z-index:3;border-radius:20px;border:1px solid #ffffff35;box-shadow:0 12px 50px #0009}
+.odintsovo-chat-invite{margin:10px auto;max-width:360px}
+@media(max-height:740px){.odintsovo-picker{flex-basis:32%;min-height:190px;padding:6px 12px;gap:5px}.odintsovo-avatar{width:48px;height:48px;font-size:30px}.odintsovo-picker-note{display:none}.odintsovo-start{padding:8px 20px}}
