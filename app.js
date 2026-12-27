@@ -5627,25 +5627,92 @@ function raceTrack(seed){
   return {points,length};
 }
 
-// The previous oscillator engine sounded like an electronic drone.
-// Leave the race quiet until a real engine recording is added.
-function raceAudioStart(g) {}
-function raceAudioUpdate(g) {}
-
-function raceAudioStop(g) {
-  if (!g?.engineAudio) return;
-  const a = g.engineAudio;
-  g.engineAudio = null;
-  try {
-    const now = a.ctx.currentTime;
-    a.master.gain.cancelScheduledValues(now);
-    a.master.gain.setTargetAtTime(.0001, now, .06);
-    a.engine.stop(now + .3);
-    a.harmonic.stop(now + .3);
-    a.exhaust.stop(now + .3);
-    a.firing.stop(now + .3);
-    a.grit.stop(now + .3);
-  } catch (_) {}
+// Оригинальные процедурные звуки гонок на Web Audio API.
+// Все эффекты синтезируются локально: никаких внешних файлов и запросов.
+function raceAudioEffect(g,type){
+  const a=g?.engineAudio;if(!a||a.ctx.state==='closed')return;
+  const c=a.ctx,now=c.currentTime;
+  const osc=(wave,freq)=>{const o=c.createOscillator();o.type=wave;o.frequency.setValueAtTime(freq,now);return o;};
+  const gain=(value)=>{const n=c.createGain();n.gain.setValueAtTime(value,now);return n;};
+  const noise=(duration,filterType,frequency,q=0.7)=>{
+    const frames=Math.max(1,Math.floor(c.sampleRate*duration)),buffer=c.createBuffer(1,frames,c.sampleRate),data=buffer.getChannelData(0);
+    for(let i=0;i<frames;i++)data[i]=(Math.random()*2-1)*(1-i/frames);
+    const src=c.createBufferSource();src.buffer=buffer;
+    const filter=c.createBiquadFilter();filter.type=filterType;filter.frequency.setValueAtTime(frequency,now);filter.Q.value=q;
+    src.connect(filter);return {src,node:filter};
+  };
+  if(type==='start'){
+    const o=osc('sawtooth',48),f=c.createBiquadFilter(),v=gain(.0001);
+    f.type='lowpass';f.frequency.setValueAtTime(520,now);
+    o.frequency.exponentialRampToValueAtTime(92,now+.22);o.frequency.exponentialRampToValueAtTime(58,now+.62);
+    v.gain.exponentialRampToValueAtTime(.22,now+.07);v.gain.exponentialRampToValueAtTime(.0001,now+.78);
+    o.connect(f);f.connect(v);v.connect(a.master);o.start(now);o.stop(now+.82);
+    const n=noise(.48,'lowpass',420),ng=gain(.0001);
+    n.node.connect(ng);ng.gain.exponentialRampToValueAtTime(.12,now+.06);ng.gain.exponentialRampToValueAtTime(.0001,now+.5);ng.connect(a.master);n.src.start(now);n.src.stop(now+.5);
+  }else if(type==='crash'){
+    const n=noise(.34,'lowpass',1150,1.1),ng=gain(.0001);
+    n.node.connect(ng);ng.gain.exponentialRampToValueAtTime(.42,now+.012);ng.gain.exponentialRampToValueAtTime(.0001,now+.34);ng.connect(a.master);n.src.start(now);n.src.stop(now+.35);
+    const metal=noise(.24,'highpass',2100,1.4),mg=gain(.0001);
+    metal.node.connect(mg);mg.gain.exponentialRampToValueAtTime(.18,now+.018);mg.gain.exponentialRampToValueAtTime(.0001,now+.25);mg.connect(a.master);metal.src.start(now);metal.src.stop(now+.26);
+    const hit=osc('sine',118),hg=gain(.0001);hit.frequency.exponentialRampToValueAtTime(48,now+.22);hg.gain.exponentialRampToValueAtTime(.3,now+.008);hg.gain.exponentialRampToValueAtTime(.0001,now+.25);hit.connect(hg);hg.connect(a.master);hit.start(now);hit.stop(now+.26);
+  }else if(type==='nitro'){
+    const o=osc('sawtooth',92),f=c.createBiquadFilter(),v=gain(.0001);
+    f.type='bandpass';f.frequency.setValueAtTime(720,now);f.Q.value=.55;
+    o.frequency.exponentialRampToValueAtTime(245,now+.32);o.frequency.exponentialRampToValueAtTime(165,now+.85);
+    v.gain.exponentialRampToValueAtTime(.2,now+.08);v.gain.setTargetAtTime(.0001,now+.55,.16);
+    o.connect(f);f.connect(v);v.connect(a.master);o.start(now);o.stop(now+1.15);
+    const n=noise(.9,'bandpass',980,.5),ng=gain(.0001);n.node.connect(ng);ng.gain.exponentialRampToValueAtTime(.16,now+.1);ng.gain.exponentialRampToValueAtTime(.0001,now+.9);ng.connect(a.master);n.src.start(now);n.src.stop(now+.92);
+  }
+}
+function raceAudioStart(g){
+  if(!g)return;
+  const AudioCtor=window.AudioContext||window.webkitAudioContext;if(!AudioCtor)return;
+  if(g.engineAudio){if(g.engineAudio.ctx.state==='suspended')g.engineAudio.ctx.resume().catch(()=>{});return;}
+  try{
+    const ctx=new AudioCtor(),master=ctx.createGain();master.gain.value=.62;master.connect(ctx.destination);
+    const engine=ctx.createOscillator(),harmonic=ctx.createOscillator(),bass=ctx.createOscillator();
+    const engineFilter=ctx.createBiquadFilter(),engineGain=ctx.createGain(),harmonicGain=ctx.createGain(),bassGain=ctx.createGain();
+    engine.type='sawtooth';harmonic.type='triangle';bass.type='sine';
+    engine.frequency.value=48;harmonic.frequency.value=96;bass.frequency.value=24;
+    engineFilter.type='lowpass';engineFilter.frequency.value=560;engineFilter.Q.value=.8;
+    engineGain.gain.value=.22;harmonicGain.gain.value=.055;bassGain.gain.value=.12;
+    engine.connect(engineFilter);engineFilter.connect(engineGain);engineGain.connect(master);
+    harmonic.connect(harmonicGain);harmonicGain.connect(master);bass.connect(bassGain);bassGain.connect(master);
+    const road=ctx.createBufferSource(),roadFilter=ctx.createBiquadFilter(),roadGain=ctx.createGain();
+    const buffer=ctx.createBuffer(1,ctx.sampleRate*2,ctx.sampleRate),samples=buffer.getChannelData(0);
+    for(let i=0;i<samples.length;i++)samples[i]=(Math.random()*2-1)*.32;
+    road.buffer=buffer;road.loop=true;roadFilter.type='lowpass';roadFilter.frequency.value=380;roadGain.gain.value=.012;
+    road.connect(roadFilter);roadFilter.connect(roadGain);roadGain.connect(master);
+    engine.start();harmonic.start();bass.start();road.start();
+    g.engineAudio={ctx,master,engine,harmonic,bass,road,engineFilter,engineGain,harmonicGain,bassGain,roadFilter,roadGain};
+    ctx.resume().catch(()=>{});
+    raceAudioEffect(g,'start');
+  }catch(error){console.warn('Звук гонок:',error);}
+}
+function raceAudioUpdate(g){
+  const a=g?.engineAudio;if(!a)return;
+  if(a.ctx.state==='suspended')return;
+  const now=a.ctx.currentTime,speed=Math.min(1,Math.abs(g.speed||0)/560),turbo=now*1000<(g.turboUntil||0);
+  const rpm=38+speed*58+(g.accelerating?13:0)+(turbo?20:0);
+  a.engine.frequency.setTargetAtTime(rpm,now,.075);
+  a.harmonic.frequency.setTargetAtTime(rpm*2.02,now,.075);
+  a.bass.frequency.setTargetAtTime(rpm*.5,now,.09);
+  a.engineGain.gain.setTargetAtTime(.15+speed*.11+(g.accelerating?.035:0),now,.1);
+  a.harmonicGain.gain.setTargetAtTime(.035+speed*.035,now,.1);
+  a.bassGain.gain.setTargetAtTime(.09+speed*.04,now,.1);
+  a.engineFilter.frequency.setTargetAtTime(390+speed*820+(turbo?280:0),now,.12);
+  a.roadFilter.frequency.setTargetAtTime(260+speed*1100,now,.16);
+  a.roadGain.gain.setTargetAtTime(.008+speed*.075,now,.16);
+}
+function raceAudioStop(g){
+  if(!g?.engineAudio)return;
+  const a=g.engineAudio;g.engineAudio=null;
+  try{
+    const now=a.ctx.currentTime;a.master.gain.cancelScheduledValues(now);
+    a.master.gain.setTargetAtTime(.0001,now,.055);
+    [a.engine,a.harmonic,a.bass,a.road].forEach(node=>{try{node.stop(now+.28);}catch(_){}});
+    setTimeout(()=>{try{a.ctx.close();}catch(_){}},420);
+  }catch(_){}
 }
 
 function racePointAt(track,distance){
@@ -5723,6 +5790,7 @@ function openRaceGame(gameId){
 function closeRaceGame(){
   const g=activeRaceGame;if(!g)return;
   g.finished=true;if(g.raf)cancelAnimationFrame(g.raf);
+  raceAudioStop(g);
   g.keyboardCleanup?.();
   const overlay=g.overlay;activeRaceGame=null;
   if(overlay?.isConnected)overlay.remove();
@@ -5940,6 +6008,7 @@ function raceAnimate(){
       }
     }
     if(nearest.distance>132&&Math.abs(g.speed)>45&&now>g.collisionCooldown){
+      raceAudioEffect(g,'crash');
       g.crashes++;g.speed=0;g.collisionCooldown=now+900;g.crashUntil=now+420;
       g.points=Math.max(0,g.points-35);
       const p=nearest.point;
@@ -5963,7 +6032,7 @@ function raceAnimate(){
   }
   for(const pad of g.turboPads){
     if(!pad.used&&Math.hypot(g.worldX-pad.x,g.worldY-pad.y)<pad.r+26){
-      pad.used=true;g.turboUntil=now+2600;g.overlay.querySelector('#race-hint').textContent='ТУРБО ×2! Ускорение на пару секунд!';
+      pad.used=true;g.turboUntil=now+2600;raceAudioEffect(g,'nitro');g.overlay.querySelector('#race-hint').textContent='ТУРБО ×2! Ускорение на пару секунд!';
     }
   }
   const speed=Math.round(Math.abs(g.speed)/2);
