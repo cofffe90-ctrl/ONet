@@ -1266,6 +1266,7 @@ const beatChallengeStates = new Map();
 let activeBeatGame = null;
 const ONET_RACE_PREFIX = 'ONET_RACE:';
 const ONET_YELLOW_PREFIX = 'ONET_YELLOW_CLICKER:';
+const ONET_CHASE_PREFIX = 'ONET_ODINTSOVO_CHASE:';
 const yellowChallengeStates = new Map();
 const raceChallengeStates = new Map();
 let activeRaceGame = null;
@@ -2284,6 +2285,9 @@ function addMessageToScreen(msg, isNew = false) {
   }
 
   const yellowEvent=parseYellowEvent(msg.content);if(yellowEvent){const marker=document.createElement('span');marker.hidden=true;marker.dataset.msgId=msg.id;messagesDiv.appendChild(marker);handleYellowMessage(msg,yellowEvent);messagesDiv.scrollTop=messagesDiv.scrollHeight;return;}
+
+  const odintsovoEvent = parseOdintsovoEvent(msg.content);
+  if (odintsovoEvent) { const marker=document.createElement('span');marker.hidden=true;marker.dataset.msgId=msg.id;messagesDiv.appendChild(marker);handleOdintsovoMessage(msg,odintsovoEvent);messagesDiv.scrollTop=messagesDiv.scrollHeight;return; }
 
   const raceEvent = parseRaceEvent(msg.content);
   if (raceEvent) {
@@ -3774,7 +3778,7 @@ window.onload = () => {
     else if(game==='race') startRaceChallenge();
     else if(game==='beat') openBeatGame('solo-built-in-'+Date.now(),{soloMode:true,notes:beatChart(Date.now()),audioUrl:BEAT_AUDIO_URL,title:'МУЗЫКАЛЬНЫЕ ПЯТКИ · NOT THE ONE'});
     else if(game==='clicker-yellow') startYellowChallenge();
-    else if(game==='odintsovo-chase') openOdintsovoChase();
+    else if(game==='odintsovo-chase') startOdintsovoChallenge();
     else if(game==='beat-custom') chooseBeatSong();
     else if(game==='beat-camera') openBeatGame('solo-camera-'+Date.now(),{soloMode:true,cameraMode:true,notes:beatChart(Date.now()),audioUrl:BEAT_AUDIO_URL,title:'МУЗЫКАЛЬНЫЕ ПЯТКИ · КАМЕРА'});
   }));
@@ -5094,6 +5098,22 @@ async function sendYellowEvent(payload){const message={username:myProfile.name,c
 async function startYellowChallenge(){if(!myProfile)return;if(!currentChatId||currentChatId==='global'||!currentPartnerId){showOnetToast('Кликер по жолтой','Предложить игру можно только в личном чате.');return;}const gameId=window.crypto?.randomUUID?window.crypto.randomUUID():'yellow-'+Date.now()+'-'+Math.random().toString(36).slice(2);try{await sendYellowEvent({type:'offer',gameId,creatorId:String(myProfile.id),creatorName:String(myProfile.name||'Пользователь'),partnerId:String(currentPartnerId),partnerName:String(currentPartnerName||currentPartnerId)});closeSoloGames();}catch(e){console.error('Кликер вызов:',e);showOnetToast('Не удалось отправить вызов',e.message||'Попробуй ещё раз.');}}
 function renderYellowChallenge(state){if(!state?.card||!myProfile)return;const me=String(myProfile.id),other=me===state.creatorId?state.partnerId:state.creatorId;for(const [id,slot] of [['own',me],['rival',other]]){const box=state.card.querySelector('[data-yellow-player="'+id+'"]');if(!box)continue;box.replaceChildren();const name=document.createElement('strong');name.textContent=slot===me?'Вы':(slot===state.creatorId?state.creatorName:state.partnerName);const score=document.createElement('span');score.className='golf-player-score';score.textContent=state.results[slot]!=null?state.results[slot]+' очков':'Ожидает игру';box.append(name,score);if(slot===me&&state.results[slot]==null){const btn=document.createElement('button');btn.className='golf-play-button';btn.textContent='Играть';btn.addEventListener('click',()=>openYellowClicker(state.gameId));box.append(btn);}}const winner=state.card.querySelector('.golf-winner');if(state.results[me]!=null&&state.results[other]!=null&&winner){winner.hidden=false;winner.textContent=state.results[me]===state.results[other]?'Ничья!':(state.results[me]>state.results[other]?'Вы победили!':'Победил(а) '+(other===state.creatorId?state.creatorName:state.partnerName))+' · '+state.results[me]+':'+state.results[other];}}
 function handleYellowMessage(message,event){if(!event?.gameId)return;let state=yellowChallengeStates.get(String(event.gameId));if(event.type==='offer'){if(String(event.partnerId)!==String(myProfile?.id)&&String(event.creatorId)!==String(myProfile?.id))return;if(!state){state={gameId:String(event.gameId),creatorId:String(event.creatorId||message.sender_id),creatorName:String(event.creatorName||message.username||'Игрок'),partnerId:String(event.partnerId||''),partnerName:String(event.partnerName||'Собеседник'),results:{},card:null};yellowChallengeStates.set(state.gameId,state);}if(!state.card){const intro=document.createElement('div');intro.className='message system golf-intro';intro.textContent=state.creatorId===String(myProfile?.id)?'Вы предложили сыграть в кликер':'Вам предложили сыграть в кликер по жолтой';messagesDiv.appendChild(intro);const card=document.createElement('section');card.className='golf-challenge-card yellow-challenge-card';card.innerHTML='<div class="golf-card-heading"><span class="golf-card-mark">👆</span><div><strong>Кликер по жолтой</strong><small>60 секунд · 1 нажатие = 1 очко</small></div></div><p class="golf-card-note">Каждый играет по одной минуте. Побеждает тот, кто наберёт больше очков.</p><div class="golf-score-columns"><div class="golf-player-box" data-yellow-player="own"></div><div class="golf-player-box" data-yellow-player="rival"></div></div><div class="golf-winner" hidden></div>';messagesDiv.appendChild(card);state.card=card;}renderYellowChallenge(state);}else if(event.type==='result'&&state){const id=String(event.playerId||message.sender_id);if(id===state.creatorId||id===state.partnerId){state.results[id]=Number(event.score)||0;renderYellowChallenge(state);}}}
+function parseOdintsovoEvent(content){if(typeof content!=='string'||!content.startsWith(ONET_CHASE_PREFIX))return null;try{return JSON.parse(content.slice(ONET_CHASE_PREFIX.length));}catch(e){return null;}}
+async function startOdintsovoChallenge(){
+ if(!myProfile)return;
+ if(!currentChatId||currentChatId==='global'||!currentPartnerId){showOnetToast('Догонялки в Одинцово','Предложить игру можно только в личном чате.');return;}
+ const payload={type:'offer',gameId:window.crypto?.randomUUID?window.crypto.randomUUID():'chase-'+Date.now(),creatorId:String(myProfile.id),creatorName:String(myProfile.name||'Пользователь'),partnerId:String(currentPartnerId),partnerName:String(currentPartnerName||currentPartnerId)};
+ try{const {data,error}=await db.from('messages').insert([{username:myProfile.name,content:ONET_CHASE_PREFIX+JSON.stringify(payload),chat_id:String(currentChatId),sender_id:String(myProfile.id)}]).select().single();if(error)throw error;if(data)addMessageToScreen(data);if(data?.id&&Number(data.id)>Number(lastMessageId))lastMessageId=Number(data.id);attachmentMenu?.classList.remove('show');}
+ catch(e){console.error('Предложение догонялок:',e);showOnetToast('Не удалось предложить игру',e.message||'Попробуй ещё раз.');}
+}
+function handleOdintsovoMessage(message,event){
+ if(event?.type!=='offer'||!messagesDiv)return;
+ const card=document.createElement('section');card.className='golf-challenge-card odintsovo-chat-invite';
+ card.innerHTML='<div class="golf-card-heading"><span class="golf-card-mark">💀🩷</span><div><strong>Догонялки в Одинцово</strong><small>Побег из школы · 3 этажа</small></div></div><p class="golf-card-note"></p><button type="button" class="golf-play-button">Открыть игру</button>';
+ card.querySelector('.golf-card-note').textContent=String(message.sender_id)===String(myProfile?.id)?'Ты предложил(а) сыграть в школьные догонялки.':'Тебе предложили сыграть в школьные догонялки!';
+ card.querySelector('button').addEventListener('click',()=>openOdintsovoChase());
+ messagesDiv.appendChild(card);
+}
 function parseRaceEvent(content) {
   if (typeof content !== 'string' || !content.startsWith(ONET_RACE_PREFIX)) return null;
   try { const payload=JSON.parse(content.slice(ONET_RACE_PREFIX.length)); return payload&&typeof payload==='object'?payload:null; }
@@ -6002,23 +6022,47 @@ function registerYellowClick(){if(!yellowClickerState||yellowClickerState.finish
 // ================ ДОГОНЯЛКИ В ОДИНЦОВО 💀🩷 ================
 let odintsovoGame=null;
 const ODINTSOVO_ROUTE=['КЛАСС','КОРИДОР','СТОЛОВАЯ','ЛЕСТНИЦА','КЛАСС','КОРИДОР','СТОЛОВАЯ','ЛЕСТНИЦА','КЛАСС','КОРИДОР','СТОЛОВАЯ','ЛЕСТНИЦА'];
+
+// ================ ДОГОНЯЛКИ В ОДИНЦОВО 💀🩷 ================
+let odintsovoGame=null;
+const ODINTSOVO_ROUTE=['КЛАСС','КОРИДОР','СТОЛОВАЯ','ЛЕСТНИЦА','КЛАСС','КОРИДОР','СТОЛОВАЯ','ЛЕСТНИЦА','КЛАСС','КОРИДОР','СТОЛОВАЯ','ЛЕСТНИЦА'];
+function drawOdintsovoPreview(canvas,selected=0){
+ if(!canvas)return;const ctx=canvas.getContext('2d');if(!ctx)return;
+ ctx.clearRect(0,0,390,590);
+ const sky=ctx.createLinearGradient(0,0,0,450);sky.addColorStop(0,'#cce8f4');sky.addColorStop(1,'#eee0c5');ctx.fillStyle=sky;ctx.fillRect(0,0,390,450);
+ ctx.fillStyle='#b9d8a4';ctx.fillRect(0,0,390,34);ctx.fillStyle='#304638';ctx.font='bold 14px system-ui';ctx.fillText('ШКОЛА · 1 ЭТАЖ · КЛАСС',14,23);
+ for(let i=0;i<3;i++){ctx.fillStyle='#a8d9ef';ctx.fillRect(24+i*116,105,90,58);ctx.strokeStyle='#fff';ctx.lineWidth=5;ctx.strokeRect(24+i*116,105,90,58);ctx.fillStyle='#a66c42';ctx.fillRect(18+i*120,300,94,17);ctx.fillStyle='#755039';ctx.fillRect(25+i*120,317,7,90);ctx.fillRect(96+i*120,317,7,90);}
+ ctx.fillStyle='#b8b7a9';ctx.fillRect(0,430,390,160);ctx.fillStyle='#8c8b7f';ctx.fillRect(0,430,390,8);
+ for(let i=0;i<4;i++){ctx.fillStyle=i%2?'#d77b59':'#c68b4b';ctx.fillRect(245+i*34,390-i*9,24,34);}
+ const person=(x,y,label,emoji)=>{ctx.font='48px system-ui';ctx.textAlign='center';ctx.fillText(emoji,x,y);ctx.font='bold 12px system-ui';ctx.fillStyle='#263a32';ctx.fillText(label,x,y+12);};
+ person(122,410,selected?'ТИМОФЕЙ':'КОБИЛДЖОН',selected?'🧍‍♂️':'🏃');person(260,410,selected?'КОБИЛДЖОН':'ТИМОФЕЙ',selected?'🏃':'🧍‍♂️');
+ ctx.textAlign='left';
+}
 function openOdintsovoChase(){
  if(odintsovoGame)closeOdintsovoChase();
  const overlay=document.createElement('div');overlay.id='odintsovo-chase-overlay';overlay.className='odintsovo-overlay';
- overlay.innerHTML='<section class="odintsovo-shell"><header class="odintsovo-head"><button class="odintsovo-back">‹</button><div><strong>ДОГОНЯЛКИ В ОДИНЦОВО 💀🩷</strong><small>Школьный побег · 3 этажа</small></div><span>💀🩷</span></header><div class="odintsovo-picker" id="odintsovo-picker"><b>ВЫБЕРИ ПЕРСОНАЖА</b><div class="odintsovo-character-choice"><button id="odintsovo-prev">‹</button><div class="odintsovo-character-card"><div id="odintsovo-avatar" class="odintsovo-avatar">🏃</div><strong id="odintsovo-char-name">КОБИЛДЖОН</strong><small id="odintsovo-char-role">УБЕГАЮЩИЙ · СПАСАЙСЯ ИЗ ШКОЛЫ</small></div><button id="odintsovo-next">›</button></div><p class="odintsovo-picker-note">Класс, коридор, столовая и лестницы на трёх этажах. Перепрыгивай парты и другие препятствия!</p><button id="odintsovo-start" class="odintsovo-start">НАЧАТЬ ПОГОНЮ</button></div><div class="odintsovo-play" id="odintsovo-play" hidden><div class="odintsovo-hud"><div><small id="odintsovo-level">1 ЭТАЖ · КЛАСС</small><strong id="odintsovo-gap">ДИСТАНЦИЯ: 0 м</strong></div><b id="odintsovo-timer">0:00</b></div><div class="odintsovo-progress"><i id="odintsovo-progress-fill"></i></div><canvas id="odintsovo-canvas" width="390" height="590"></canvas><div class="odintsovo-controls"><button id="odintsovo-dash" class="odintsovo-dash"><b>⚡</b><span>РЫВОК</span><small id="odintsovo-dash-time">ГОТОВ</small></button><button id="odintsovo-jump" class="odintsovo-jump"><b>↗</b><span>ПРЫЖОК</span><small>ПЕРЕПРЫГИВАЙ</small></button></div><p class="odintsovo-hint" id="odintsovo-hint">Не дай себя поймать!</p></div><div class="odintsovo-result" id="odintsovo-result" hidden><div id="odintsovo-result-emoji">🏁</div><div id="odintsovo-street-scene" class="odintsovo-street-scene" hidden><span class="odintsovo-school">🏫</span><span class="odintsovo-tim">🧍‍♂️<small>ТИМОФЕЙ</small></span><span class="odintsovo-kob">🏃‍♂️<small>КОБИЛДЖОН</small></span></div><h2 id="odintsovo-result-title">ПОБЕДА!</h2><p id="odintsovo-result-text"></p><button id="odintsovo-again">ЕЩЁ РАЗ</button><button id="odintsovo-exit">ВЫЙТИ</button></div></section>';
+ overlay.innerHTML='<section class="odintsovo-shell"><header class="odintsovo-head"><button type="button" class="odintsovo-back" aria-label="Выйти">‹</button><div><strong>ДОГОНЯЛКИ В ОДИНЦОВО 💀🩷</strong><small>Школьный побег · 3 этажа</small></div><span>💀🩷</span></header><div class="odintsovo-picker" id="odintsovo-picker"><b>ВЫБЕРИ ПЕРСОНАЖА</b><div class="odintsovo-character-choice"><button type="button" id="odintsovo-prev">‹</button><div class="odintsovo-character-card"><div id="odintsovo-avatar" class="odintsovo-avatar">🏃</div><strong id="odintsovo-char-name">КОБИЛДЖОН</strong><small id="odintsovo-char-role">УБЕГАЮЩИЙ · СПАСАЙСЯ ИЗ ШКОЛЫ</small></div><button type="button" id="odintsovo-next">›</button></div><p class="odintsovo-picker-note">Класс, коридор, столовая и три лестницы. Перепрыгивай парты и другие препятствия!</p><button type="button" id="odintsovo-start" class="odintsovo-start">НАЧАТЬ ПОГОНЮ</button></div><div class="odintsovo-preview"><div class="odintsovo-hud"><div><small id="odintsovo-level">ПРЕДПРОСМОТР · 1 ЭТАЖ</small><strong id="odintsovo-gap">КОБИЛДЖОН VS ТИМОФЕЙ</strong></div><b id="odintsovo-timer">🏫</b></div><div class="odintsovo-progress"><i id="odintsovo-progress-fill"></i></div><canvas id="odintsovo-canvas" width="390" height="590"></canvas><div class="odintsovo-controls" id="odintsovo-controls" hidden><button type="button" id="odintsovo-dash" class="odintsovo-dash"><b>⚡</b><span>РЫВОК</span><small id="odintsovo-dash-time">ГОТОВ</small></button><button type="button" id="odintsovo-jump" class="odintsovo-jump"><b>↗</b><span>ПРЫЖОК</span><small>ПЕРЕПРЫГИВАЙ</small></button></div><p class="odintsovo-hint" id="odintsovo-hint" hidden>Не дай себя поймать!</p></div><div class="odintsovo-result" id="odintsovo-result" hidden><div id="odintsovo-result-emoji">🏁</div><div id="odintsovo-street-scene" class="odintsovo-street-scene" hidden><span class="odintsovo-school">🏫</span><span class="odintsovo-tim">🧍‍♂️<small>ТИМОФЕЙ</small></span><span class="odintsovo-kob">🏃‍♂️<small>КОБИЛДЖОН</small></span></div><h2 id="odintsovo-result-title">ПОБЕДА!</h2><p id="odintsovo-result-text"></p><button type="button" id="odintsovo-again">ЕЩЁ РАЗ</button><button type="button" id="odintsovo-exit">ВЫЙТИ</button></div></section>';
  document.body.appendChild(overlay);const $=id=>overlay.querySelector('#'+id);let selected=0;
- const choose=()=>{$('odintsovo-avatar').textContent=selected?'🧍‍♂️':'🏃';$('odintsovo-char-name').textContent=selected?'ТИМОФЕЙ':'КОБИЛДЖОН';$('odintsovo-char-role').textContent=selected?'ДОГОНЯЮЩИЙ · ПОЙМАЙ КОБИЛДЖОНА':'УБЕГАЮЩИЙ · СПАСАЙСЯ ИЗ ШКОЛЫ';};
- $('odintsovo-prev').onclick=()=>{selected=selected?0:1;choose();};$('odintsovo-next').onclick=()=>{selected=selected?0:1;choose();};
- $('odintsovo-back').onclick=closeOdintsovoChase;$('odintsovo-start').onclick=()=>startOdintsovoRound(selected);$('odintsovo-again').onclick=()=>startOdintsovoRound(selected);$('odintsovo-exit').onclick=closeOdintsovoChase;
- $('odintsovo-jump').onclick=()=>odintsovoJump();$('odintsovo-dash').onclick=()=>odintsovoDash();
+ const choose=()=>{if(odintsovoGame)odintsovoGame.selected=selected;$('odintsovo-avatar').textContent=selected?'🧍‍♂️':'🏃';$('odintsovo-char-name').textContent=selected?'ТИМОФЕЙ':'КОБИЛДЖОН';$('odintsovo-char-role').textContent=selected?'ДОГОНЯЮЩИЙ · ПОЙМАЙ КОБИЛДЖОНА':'УБЕГАЮЩИЙ · СПАСАЙСЯ ИЗ ШКОЛЫ';drawOdintsovoPreview($('odintsovo-canvas'),selected);};
+ const safeStart=()=>{try{startOdintsovoRound(selected);}catch(error){console.error('Запуск догонялок:',error);showOnetToast('Не удалось начать игру',error?.message||'Закрой и открой игру ещё раз.');}};
+ $('odintsovo-prev').addEventListener('click',()=>{selected=selected?0:1;choose();});
+ $('odintsovo-next').addEventListener('click',()=>{selected=selected?0:1;choose();});
+ $('odintsovo-back').addEventListener('click',closeOdintsovoChase);
+ $('odintsovo-start').addEventListener('click',safeStart);
+ $('odintsovo-again').addEventListener('click',safeStart);
+ $('odintsovo-exit').addEventListener('click',closeOdintsovoChase);
+ $('odintsovo-jump').addEventListener('click',()=>odintsovoJump());
+ $('odintsovo-dash').addEventListener('click',()=>odintsovoDash());
+ overlay.addEventListener('click',event=>{if(event.target===overlay)closeOdintsovoChase();});
  overlay._$=$;odintsovoGame={overlay,selected,raf:0,cleanup:null};choose();
 }
 function closeOdintsovoChase(){const g=odintsovoGame;if(!g)return;if(g.raf)cancelAnimationFrame(g.raf);g.cleanup?.();g.overlay.remove();odintsovoGame=null;}
 function startOdintsovoRound(selected){
  const g=odintsovoGame;if(!g)return;if(g.raf)cancelAnimationFrame(g.raf);
- g.selected=selected;g.finished=false;g.startedAt=performance.now();g.lastAt=g.startedAt;g.progress=0;g.botProgress=0;g.playerJump=0;g.botJump=0;g.playerVy=0;g.botVy=0;g.dashUntil=0;g.dashReadyAt=0;
- g.routeLength=12*480;g.progress=0;g.botProgress=selected?100:-140;g.obstacles=Array.from({length:27},(_,i)=>({at:210+i*205+(i%3)*22,type:['desk','chair','box','spill'][i%4],done:false}));
- const $=g.overlay._$;$('odintsovo-picker').hidden=true;$('odintsovo-result').hidden=true;$('odintsovo-play').hidden=false;
+ const $=g.overlay._$;
+ g.selected=selected;g.finished=false;g.startedAt=performance.now();g.lastAt=g.startedAt;g.progress=0;g.botProgress=selected?100:-140;g.playerJump=0;g.botJump=0;g.playerVy=0;g.botVy=0;g.dashUntil=0;g.dashReadyAt=0;
+ g.routeLength=12*480;g.obstacles=Array.from({length:27},(_,i)=>({at:210+i*205+(i%3)*22,type:['desk','chair','box','spill'][i%4],done:false}));
+ $('odintsovo-result').hidden=true;$('odintsovo-controls').hidden=false;$('odintsovo-hint').hidden=false;
  $('odintsovo-hint').textContent=selected?'Лови Кобилджона! Тимофей управляется тобой.':'Убегай! Тимофей анализирует расстояние и пытается перехватить тебя.';
  const canvas=$('odintsovo-canvas'),ctx=canvas.getContext('2d');g.ctx=ctx;
  const jump=()=>{if(!g.finished&&g.playerJump<=0){g.playerVy=580;g.playerJump=1;}};const dash=()=>{const n=performance.now();if(!g.finished&&n>=g.dashReadyAt){g.dashUntil=n+800;g.dashReadyAt=n+10000;}};
@@ -6040,7 +6084,7 @@ function startOdintsovoRound(selected){
  }
  function finish(won,reason){
   if(g.finished)return;g.finished=true;if(g.raf)cancelAnimationFrame(g.raf);const elapsed=Math.max(1,Math.round((performance.now()-g.startedAt)/1000)),points=won?1200+elapsed*8:Math.max(1,Math.round(g.progress/g.routeLength*1000));void saveGameBest('chase',points);
-  $('odintsovo-play').hidden=true;$('odintsovo-result').hidden=false;$('odintsovo-result-emoji').textContent=won?'🏆':'💀';
+  $('odintsovo-controls').hidden=true;$('odintsovo-hint').hidden=true;$('odintsovo-result').hidden=false;$('odintsovo-result-emoji').textContent=won?'🏆':'💀';
   $('odintsovo-result-title').textContent=won?(selected?'ТИМОФЕЙ ПОЙМАЛ!':'КОБИЛДЖОН СБЕЖАЛ!'):(selected?'КОБИЛДЖОН СБЕЖАЛ!':'ГОЛДА😂');
   $('odintsovo-result-text').textContent=reason+' Результат: '+points+' очков.';
   if(!selected&&won){$('odintsovo-result-emoji').textContent='🏫💨';$('odintsovo-street-scene').hidden=false;$('odintsovo-result-text').textContent='Снаружи школы Тимофей стоит у входа, а Кобилджон уже убегает по улице! Рекорд: '+points+' очков.';}else{$('odintsovo-street-scene').hidden=true;}
