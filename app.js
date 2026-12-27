@@ -3764,6 +3764,8 @@ window.onload = () => {
     const game = button.dataset.testingGame;
     document.getElementById('screen-testing')?.classList.remove('active');
     document.getElementById('screen-profile')?.classList.add('active');
+    if (game === 'odintsovo-chase') openOdintsovoChase();
+    else if (game === 'clicker-yellow') openYellowClicker(null);
     if (game === 'beat-custom') chooseBeatSong();
     else if (game === 'beat-camera') openBeatGame('solo-camera-' + Date.now(), {soloMode:true,cameraMode:true,notes:beatChart(Date.now()),audioUrl:BEAT_AUDIO_URL,title:'МУЗЫКАЛЬНЫЕ ПЯТКИ · КАМЕРА'});
   }));
@@ -6055,7 +6057,7 @@ function drawOdintsovoPreview(canvas,selected=0){
 function openOdintsovoChase(gameId=null){
  if(odintsovoGame)closeOdintsovoChase();
  const overlay=document.createElement('div');overlay.id='odintsovo-chase-overlay';overlay.className='odintsovo-overlay';
- overlay.innerHTML='<section class="odintsovo-shell"><header class="odintsovo-head"><button type="button" class="odintsovo-back" aria-label="Закрыть игру">×</button><div><strong>ДОГОНЯЛКИ В ОДИНЦОВО 💀🩷</strong><small>Школьный побег · 3 этажа</small></div><span>💀🩷</span></header><div class="odintsovo-picker" id="odintsovo-picker"><b>ВЫБЕРИ ПЕРСОНАЖА</b><div class="odintsovo-character-choice"><button type="button" id="odintsovo-prev">‹</button><div class="odintsovo-character-card"><div id="odintsovo-avatar" class="odintsovo-avatar">🏃</div><strong id="odintsovo-char-name">КОБИЛДЖОН</strong><small id="odintsovo-char-role">УБЕГАЮЩИЙ · СПАСАЙСЯ ИЗ ШКОЛЫ</small></div><button type="button" id="odintsovo-next">›</button></div><p class="odintsovo-picker-note">Класс, коридор, столовая и три лестницы. Перепрыгивай парты и другие препятствия!</p><button type="button" id="odintsovo-start" class="odintsovo-start">НАЧАТЬ ПОГОНЮ</button></div><div class="odintsovo-preview"><div class="odintsovo-hud"><div><small id="odintsovo-level">ПРЕДПРОСМОТР · 1 ЭТАЖ</small><strong id="odintsovo-gap">КОБИЛДЖОН VS ТИМОФЕЙ</strong></div><b id="odintsovo-timer">🏫</b></div><div class="odintsovo-progress"><i id="odintsovo-progress-fill"></i></div><canvas id="odintsovo-canvas" width="390" height="590"></canvas><div class="odintsovo-controls" id="odintsovo-controls" hidden><button type="button" id="odintsovo-dash" class="odintsovo-dash"><b>⚡</b><span>РЫВОК</span><small id="odintsovo-dash-time">ГОТОВ</small></button><button type="button" id="odintsovo-jump" class="odintsovo-jump"><b>↗</b><span>ПРЫЖОК</span><small>ПЕРЕПРЫГИВАЙ</small></button></div><p class="odintsovo-hint" id="odintsovo-hint" hidden>Не дай себя поймать!</p></div><div class="odintsovo-result" id="odintsovo-result" hidden><div id="odintsovo-result-emoji">🏁</div><div id="odintsovo-street-scene" class="odintsovo-street-scene" hidden><span class="odintsovo-school">🏫</span><span class="odintsovo-tim">🧍‍♂️<small>ТИМОФЕЙ</small></span><span class="odintsovo-kob">🏃‍♂️<small>КОБИЛДЖОН</small></span></div><h2 id="odintsovo-result-title">ПОБЕДА!</h2><p id="odintsovo-result-text"></p><button type="button" id="odintsovo-again">ЕЩЁ РАЗ</button><button type="button" id="odintsovo-exit">ВЫЙТИ</button></div></section>';
+ overlay.innerHTML='<section class="odintsovo-shell"><header class="odintsovo-head"><button type="button" class="odintsovo-back" aria-label="Закрыть игру">×</button><div><strong>ДОГОНЯЛКИ В ОДИНЦОВО 💀🩷</strong><small>Школьный побег · 3 этажа</small></div><span>💀🩷</span></header><div class="odintsovo-picker" id="odintsovo-picker"><b>ВЫБЕРИ ПЕРСОНАЖА</b><div class="odintsovo-character-choice"><button type="button" id="odintsovo-prev">‹</button><div class="odintsovo-character-card"><div id="odintsovo-avatar" class="odintsovo-avatar">🏃</div><strong id="odintsovo-char-name">КОБИЛДЖОН</strong><small id="odintsovo-char-role">УБЕГАЮЩИЙ · СПАСАЙСЯ ИЗ ШКОЛЫ</small></div><button type="button" id="odintsovo-next">›</button></div><p class="odintsovo-picker-note">Пробеги через классы, коридоры и столовую. Спускайся по лестницам между тремя этажами!</p><button type="button" id="odintsovo-start" class="odintsovo-start">НАЧАТЬ ПОГОНЮ</button></div><div class="odintsovo-preview"><div class="odintsovo-hud"><div><small id="odintsovo-level">ПРЕДПРОСМОТР · 1 ЭТАЖ</small><strong id="odintsovo-gap">КОБИЛДЖОН VS ТИМОФЕЙ</strong></div><b id="odintsovo-timer">🏫</b></div><div class="odintsovo-progress"><i id="odintsovo-progress-fill"></i></div><canvas id="odintsovo-canvas" width="390" height="590"></canvas><div class="odintsovo-controls" id="odintsovo-controls" hidden><button type="button" id="odintsovo-dash" class="odintsovo-dash"><b>⚡</b><span>РЫВОК</span><small id="odintsovo-dash-time">ГОТОВ</small></button><button type="button" id="odintsovo-jump" class="odintsovo-jump"><b>↗</b><span>ПРЫЖОК</span><small>ПЕРЕПРЫГИВАЙ</small></button></div><p class="odintsovo-hint" id="odintsovo-hint" hidden>Не дай себя поймать!</p></div><div class="odintsovo-result" id="odintsovo-result" hidden><div id="odintsovo-result-emoji">🏁</div><div id="odintsovo-street-scene" class="odintsovo-street-scene" hidden><span class="odintsovo-school">🏫</span><span class="odintsovo-tim">🧍‍♂️<small>ТИМОФЕЙ</small></span><span class="odintsovo-kob">🏃‍♂️<small>КОБИЛДЖОН</small></span></div><h2 id="odintsovo-result-title">ПОБЕДА!</h2><p id="odintsovo-result-text"></p><button type="button" id="odintsovo-again">ЕЩЁ РАЗ</button><button type="button" id="odintsovo-exit">ВЫЙТИ</button></div></section>';
  document.body.appendChild(overlay);const $=id=>overlay.querySelector('#'+id);let selected=0;
  const choose=()=>{if(odintsovoGame)odintsovoGame.selected=selected;$('odintsovo-avatar').textContent=selected?'🧍‍♂️':'🏃';$('odintsovo-char-name').textContent=selected?'ТИМОФЕЙ':'КОБИЛДЖОН';$('odintsovo-char-role').textContent=selected?'ДОГОНЯЮЩИЙ · ПОЙМАЙ КОБИЛДЖОНА':'УБЕГАЮЩИЙ · СПАСАЙСЯ ИЗ ШКОЛЫ';drawOdintsovoPreview($('odintsovo-canvas'),selected);};
  const safeStart=()=>{try{startOdintsovoRound(selected);}catch(error){console.error('Запуск догонялок:',error);showOnetToast('Не удалось начать игру',error?.message||'Закрой и открой игру ещё раз.');}};
@@ -6075,42 +6077,49 @@ function startOdintsovoRound(selected){
  const g=odintsovoGame;if(!g)return;if(g.raf)cancelAnimationFrame(g.raf);
  const $=g.overlay._$;
  $('odintsovo-picker').hidden=true;
- g.selected=selected;g.finished=false;g.startedAt=performance.now();g.lastAt=g.startedAt;g.progress=0;g.botProgress=selected?450:-650;g.playerJump=0;g.botJump=0;g.playerVy=0;g.botVy=0;g.dashUntil=0;g.dashReadyAt=0;
- g.routeLength=12*480;g.obstacles=Array.from({length:27},(_,i)=>({at:210+i*205+(i%3)*22,type:['desk','chair','box','spill'][i%4],playerHit:false,botHit:false}));
+ g.selected=selected;g.finished=false;g.startedAt=performance.now();g.lastAt=g.startedAt;g.progress=0;g.botProgress=selected?300:-180;g.playerJump=0;g.botJump=0;g.playerVy=0;g.botVy=0;g.dashUntil=0;g.dashReadyAt=0;
+ g.routeLength=12*480;g.obstacles=[];
  $('odintsovo-result').hidden=true;$('odintsovo-controls').hidden=false;$('odintsovo-hint').hidden=false;
- $('odintsovo-hint').textContent='БЕГ АВТОМАТИЧЕСКИЙ. ЖМИ «ПРЫЖОК», КОГДА ПРЕПЯТСТВИЕ ПОДОЙДЁТ К ЖЁЛТОЙ ЛИНИИ. РЫВОК — УСКОРЕНИЕ.';
+ $('odintsovo-hint').textContent='Бег автоматический. Прыгай когда захочешь, рывок ускоряет на короткое время.';
  const canvas=$('odintsovo-canvas'),ctx=canvas.getContext('2d');g.ctx=ctx;
- const jump=()=>{if(!g.finished&&g.playerJump<=0){g.playerVy=700;g.playerJump=1;}};const dash=()=>{const n=performance.now();if(!g.finished&&n>=g.dashReadyAt){g.dashUntil=n+800;g.dashReadyAt=n+10000;}};
+ const jump=()=>{if(!g.finished&&g.playerJump<=0){g.playerVy=620;g.playerJump=1;}};const dash=()=>{const n=performance.now();if(!g.finished&&n>=g.dashReadyAt){g.dashUntil=n+800;g.dashReadyAt=n+10000;}};
  g.jump=jump;g.dash=dash;const key=e=>{if(e.code==='Space'||e.code==='ArrowUp'){e.preventDefault();jump();}if(e.code==='ShiftLeft'||e.code==='ShiftRight'){e.preventDefault();dash();}};window.addEventListener('keydown',key);g.cleanup=()=>window.removeEventListener('keydown',key);
  const rr=(x,y,w,h,r,fill,stroke)=>{ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fillStyle=fill;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=3;ctx.stroke();}};
  function person(x,y,name,color,height){ctx.save();ctx.translate(x,y-height);ctx.fillStyle='#222';ctx.lineWidth=8;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(-5,-28);ctx.lineTo(-12,-3);ctx.moveTo(5,-28);ctx.lineTo(12,-3);ctx.stroke();rr(-13,-64,26,38,7,color,'#fff');ctx.fillStyle='#edbd9e';ctx.beginPath();ctx.arc(0,-78,14,0,7);ctx.fill();ctx.fillStyle='#493124';ctx.beginPath();ctx.arc(0,-84,14,Math.PI,Math.PI*2);ctx.fill();ctx.fillStyle='#222';ctx.beginPath();ctx.arc(-5,-78,2,0,7);ctx.arc(5,-78,2,0,7);ctx.fill();ctx.fillStyle='#fff';ctx.font='bold 10px system-ui';ctx.textAlign='center';ctx.fillText(name,0,-103);ctx.restore();}
  function draw(now){
-  const seg=Math.min(11,Math.floor(g.progress/480)),floor=Math.floor(seg/4)+1,kind=seg%4,names=['КЛАСС','КОРИДОР','СТОЛОВАЯ','ЛЕСТНИЦА'],local=(g.progress%480)/480;
+  const seg=Math.min(11,Math.floor(g.progress/480)),floor=Math.floor(seg/4)+1,kind=seg%4,local=(g.progress%480)/480;
+  const labels=['КЛАСС','КОРИДОР','СТОЛОВАЯ','ЛЕСТНИЦА'];
   ctx.clearRect(0,0,390,590);
-  function room(type,shift,alpha=1){
-   ctx.save();ctx.globalAlpha=alpha;ctx.translate(shift,0);
-   const grad=ctx.createLinearGradient(0,0,0,450);grad.addColorStop(0,'#c7e9fa');grad.addColorStop(1,'#f1dfbf');ctx.fillStyle=grad;ctx.fillRect(0,0,390,450);
-   ctx.fillStyle='#b9d8a4';ctx.fillRect(0,0,390,34);ctx.fillStyle='#304638';ctx.font='bold 14px system-ui';ctx.fillText('ШКОЛА · '+floor+' ЭТАЖ · '+names[type],14,23);
-   if(type===0){for(let i=0;i<3;i++){rr(24+i*116,105,90,58,4,'#a8d9ef','#fff');rr(18+i*120,300,94,17,3,'#a66c42');ctx.fillStyle='#755039';ctx.fillRect(25+i*120,317,7,90);ctx.fillRect(96+i*120,317,7,90);}for(let i=0;i<3;i++){const x=((i*170-local*390)%510+510)%510;rr(x-30,365,60,12,3,'#a96e42');ctx.fillStyle='#755039';ctx.fillRect(x-25,377,5,45);ctx.fillRect(x+20,377,5,45);}}
-   else if(type===1){for(let i=0;i<5;i++){const x=i*105-local*210;rr(x+15,105,60,92,4,i%2?'#9fd8ee':'#b9e7fa','#fff');}rr(285-local*110,220,88,180,4,'#9b6949','#5c3c2b');ctx.fillStyle='#fff';ctx.fillText('ВЫХОД',290-local*110,245);}
-   else if(type===2){for(let i=0;i<3;i++){const x=24+i*120-local*130;rr(x,255,90,15,4,'#d3d5d9','#fff');rr(x+15,220,58,32,5,'#d5a45d','#fff');}ctx.fillStyle='#754b2d';ctx.fillText('СТОЛОВАЯ',140,90);}
-   else{ctx.fillStyle='#7e8791';for(let i=0;i<10;i++){const x=i*46-local*46;ctx.fillRect(x,420-i*25,50,25);ctx.fillStyle='#aeb5bd';ctx.fillRect(x,420-i*25,50,5);ctx.fillStyle='#7e8791';}ctx.strokeStyle='#394c5d';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(-local*46,420);ctx.lineTo(390-local*46,190);ctx.stroke();ctx.fillStyle='#fff';ctx.fillText('ЛЕСТНИЦА · ПОДЪЁМ НА ЭТАЖ',90,115);}
-   ctx.fillStyle=type===2?'#c5aa83':'#b8b7a9';ctx.fillRect(0,430,390,160);ctx.fillStyle='#8c8b7f';ctx.fillRect(0,430,390,8);ctx.restore();
+  function rect(x,y,w,h,r,color,stroke){ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fillStyle=color;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=3;ctx.stroke();}}
+  function room(type,level,shift){
+   ctx.save();ctx.translate(shift,0);
+   const wall=ctx.createLinearGradient(0,0,0,440);wall.addColorStop(0,'#c7e9f4');wall.addColorStop(1,'#e6dfc9');ctx.fillStyle=wall;ctx.fillRect(0,0,390,440);
+   ctx.fillStyle='#b9d79e';ctx.fillRect(0,0,390,38);ctx.fillStyle='#304638';ctx.font='bold 14px system-ui';ctx.fillText('ШКОЛА · '+level+' ЭТАЖ · '+labels[type],14,25);
+   if(type===0){
+    for(let i=0;i<3;i++){rect(24+i*118,72,92,67,5,'#a8d9ef','#fff');ctx.fillStyle='#fff';ctx.fillRect(68+i*118,74,4,63);}
+    for(let i=0;i<3;i++){const x=28+i*126;rect(x,280,94,15,3,'#a96e42');ctx.fillStyle='#70482f';ctx.fillRect(x+7,295,6,48);ctx.fillRect(x+80,295,6,48);}
+   }else if(type===1){
+    for(let i=0;i<5;i++){const x=18+i*82;rect(x,72,54,104,5,'#9bc7d7','#f7f5eb');rect(x+4,188,47,105,4,'#b77d58','#76513b');}
+    ctx.fillStyle='#f8f2e7';ctx.font='bold 15px system-ui';ctx.fillText('КОРИДОР',150,225);
+   }else if(type===2){
+    for(let i=0;i<3;i++){const x=18+i*126;rect(x,258,94,16,4,'#d1d6dc','#fff');rect(x+13,221,68,35,5,'#d9a85e','#fff');}
+    ctx.fillStyle='#805b3d';ctx.font='bold 16px system-ui';ctx.fillText('СТОЛОВАЯ',140,195);
+   }else{
+    ctx.fillStyle='#d5d4cc';ctx.fillRect(0,70,390,370);
+    for(let i=0;i<10;i++){const x=i*43-8,y=205+i*22;ctx.fillStyle='#858e99';ctx.fillRect(x,y,52,235-y);ctx.fillStyle='#c2c7ca';ctx.fillRect(x,y,52,5);}
+    ctx.strokeStyle='#344e60';ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(-5,185);ctx.lineTo(390,400);ctx.stroke();
+    ctx.strokeStyle='#e3e7e8';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-5,177);ctx.lineTo(390,392);ctx.stroke();
+    ctx.fillStyle='#fff';ctx.font='bold 13px system-ui';ctx.fillText('СПУСК НА СЛЕДУЮЩИЙ ЭТАЖ',78,110);
+   }
+   ctx.fillStyle=type===2?'#b8a88f':'#a8a99f';ctx.fillRect(0,440,390,150);ctx.fillStyle='#8c8b7f';ctx.fillRect(0,440,390,8);ctx.restore();
   }
-  room(kind,-local*390);
-  if(local>.78)room((kind+1)%4,(1-local)*390,(local-.78)/.22);
-  const playerWorld=g.progress,botWorld=g.botProgress;
-  for(const ob of g.obstacles){const d=ob.at-playerWorld;if(ob.playerHit||d< -45||d>430)continue;const x=145+d*.78;if(ob.type==='desk'){rr(x-19,385,42,12,3,'#a96e42');ctx.fillStyle='#745039';ctx.fillRect(x-16,397,5,34);ctx.fillRect(x+12,397,5,34);}else if(ob.type==='chair'){rr(x-13,365,26,28,5,'#d77b59');ctx.fillStyle='#65402d';ctx.fillRect(x-10,393,5,37);ctx.fillRect(x+6,393,5,37);}else if(ob.type==='box')rr(x-18,389,36,38,5,'#c68b4b');else{ctx.fillStyle='#5e9fe0aa';ctx.beginPath();ctx.ellipse(x,426,25,7,0,0,7);ctx.fill();}}
-  const pose=(world,baseX)=>{const segment=Math.floor(world/480)%4,progress=(world%480)/480;return segment===3?{x:baseX+(progress-.5)*95,y:432-progress*155}:{x:baseX,y:432};};
-  const gap=selected===0?playerWorld-botWorld:botWorld-playerWorld;
-  const playerX=selected===0?145:145,botX=selected===0?Math.max(28,145-gap*.22):Math.min(360,145+gap*.22);
-  const pp=pose(playerWorld,playerX),bp=pose(botWorld,botX);
-  person(pp.x,pp.y,selected?'ТИМОФЕЙ':'КОБИЛДЖОН',selected?'#247cc5':'#e0a13d',g.playerJump*65);
-  person(bp.x,bp.y,selected?'КОБИЛДЖОН':'ТИМОФЕЙ',selected?'#e0a13d':'#247cc5',g.botJump*65);
-  ctx.save();ctx.setLineDash([7,7]);ctx.strokeStyle='#ffd84d';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(270,330);ctx.lineTo(270,438);ctx.stroke();ctx.restore();
-  if(now<g.dashUntil){ctx.fillStyle='#ffffff88';ctx.fillRect(80,395,28,5);ctx.fillRect(70,407,38,4);}
-  if(g.hitFlashUntil&&now<g.hitFlashUntil){ctx.fillStyle='#ff303044';ctx.fillRect(0,0,390,590);}
-  if(g.progress>=g.routeLength-120){ctx.fillStyle='#3b8c4c';ctx.fillRect(0,0,390,430);ctx.fillStyle='#fff';ctx.font='bold 22px system-ui';ctx.fillText('ВЫХОД ИЗ ШКОЛЫ',72,110);rr(145,260,100,170,6,'#875a3c','#fff');}
+  room(kind,floor,-local*390);
+  if(seg<11)room((seg+1)%4,Math.floor((seg+1)/4)+1,(1-local)*390);
+  const pose=world=>{const s=Math.floor(world/480)%4,l=(world%480)/480;return s===3?340+l*88:432;};
+  const otherX=Math.max(42,Math.min(348,180+(g.botProgress-g.progress)*.38));
+  person(180,pose(g.progress),g.selected?'ТИМОФЕЙ':'КОБИЛДЖОН',g.selected?'#247cc5':'#e0a13d',g.playerJump*70);
+  person(otherX,pose(g.botProgress),g.selected?'КОБИЛДЖОН':'ТИМОФЕЙ',g.selected?'#e0a13d':'#247cc5',g.botJump*70);
+  if(now<g.dashUntil){ctx.fillStyle='#ffffff88';ctx.fillRect(95,405,36,4);ctx.fillRect(82,416,46,4);}
  }
  function finish(won,reason){
   if(g.finished)return;g.finished=true;if(g.raf)cancelAnimationFrame(g.raf);const elapsed=Math.max(1,Math.round((performance.now()-g.startedAt)/1000)),points=won?1200+Math.max(0,900-elapsed*5):Math.max(1,Math.round(g.progress/g.routeLength*1000));void saveGameBest('chase',points);if(g.gameId){const result={points,seconds:elapsed,escaped:!!(!selected&&won),caught:!!(selected&&won)};const state=odintsovoChallengeStates.get(g.gameId);sendOdintsovoEvent({type:'result',gameId:g.gameId,playerId:String(myProfile.id),result}).then(()=>{if(state){state.results[String(myProfile.id)]=result;renderOdintsovoChallenge(state);}}).catch(error=>{console.error('Сохранение результата догонялок:',error);showOnetToast('Не удалось сохранить результат',error.message||'Попробуй ещё раз.');});}
@@ -6121,20 +6130,28 @@ function startOdintsovoRound(selected){
   if(!selected&&!won)$('odintsovo-result-title').textContent='ГОЛДА😂';if(selected&&won){$('odintsovo-result-title').textContent='ГОЛДА😂';$('odintsovo-result-text').textContent='Тимофей поймал Кобилджона! Кобилджон кричит: «ГОЛДА😂». Результат: '+points+' очков.';}
  }
  function tick(now){
-  if(g.finished)return;const dt=Math.min(.04,(now-g.lastAt)/1000||.016);g.lastAt=now;const runnerHuman=!selected,active=now<g.dashUntil;
-  const humanSpeed=(selected?244:224)*(active?2.05:1);let aiSpeed=selected?Math.max(204,214-Math.max(0,38-Math.abs(g.progress-g.botProgress)*.10)):Math.min(232,228+Math.max(0,40-Math.abs(g.progress-g.botProgress)*.12));
+  if(g.finished)return;
+  const dt=Math.min(.04,(now-g.lastAt)/1000||.016);g.lastAt=now;
+  const active=now<g.dashUntil;
+  const humanSpeed=(selected?232:222)*(active?2:1),aiSpeed=selected?218:226;
   g.progress+=humanSpeed*dt;g.botProgress+=aiSpeed*dt;
-  g.playerVy-=1400*dt;g.playerJump=Math.max(0,g.playerJump+g.playerVy*dt/580);if(!g.playerJump)g.playerVy=0;g.botVy-=1400*dt;g.botJump=Math.max(0,g.botJump+g.botVy*dt/580);if(!g.botJump)g.botVy=0;
-  const near=world=>g.obstacles.find(o=>o.at-world>0&&o.at-world<220);const bo=near(g.botProgress);if(bo&&bo.at-g.botProgress<220&&g.botJump===0){g.botVy=700;g.botJump=.98;}
-  for(const ob of g.obstacles){if(!ob.playerHit&&Math.abs(ob.at-g.progress)<26&&g.playerJump<.30){g.progress=Math.max(0,g.progress-48);ob.playerHit=true;g.hitFlashUntil=performance.now()+650;}if(!ob.botHit&&Math.abs(ob.at-g.botProgress)<26&&g.botJump<.30){g.botProgress=Math.max(0,g.botProgress-48);ob.botHit=true;}}
-  const rp=runnerHuman?g.progress:g.botProgress,cp=runnerHuman?g.botProgress:g.progress,gap=rp-cp;
-  if(gap<=24&&rp>260){finish(selected===1,selected===1?'Тимофей догнал Кобилджона!':'Тимофей догнал Кобилджона.');return;}
-  if(rp>=g.routeLength){finish(selected===0,selected===0?'Кобилджон вырвался из школы!':'Кобилджон добежал до выхода.');return;}
-  const seg=Math.min(11,Math.floor(g.progress/480));$('odintsovo-level').textContent=(Math.floor(seg/4)+1)+' ЭТАЖ · '+ODINTSOVO_ROUTE[seg];
-  const nextObstacle=g.obstacles.find(o=>!o.playerHit&&o.at-g.progress>0);const obstacleDistance=nextObstacle?nextObstacle.at-g.progress:999;$('odintsovo-gap').textContent=obstacleDistance<230?'⚠ ПРЫЖОК СЕЙЧАС · '+Math.ceil(obstacleDistance/224)+'…':'ДЕРЖИ ТЕМП · СМОТРИ ВПЕРЁД';$('odintsovo-jump').classList.toggle('is-ready',obstacleDistance<230);$('odintsovo-hint').textContent=obstacleDistance<210?'ЖМИ «ПРЫЖОК» СЕЙЧАС!':'Кнопка «РЫВОК» ускоряет на короткое время. Заряд — 10 секунд.';$('odintsovo-timer').textContent=Math.floor((now-g.startedAt)/60000)+':'+String(Math.floor((now-g.startedAt)/1000)%60).padStart(2,'0');
-  $('odintsovo-progress-fill').style.width=Math.min(100,g.progress/g.routeLength*100)+'%';$('odintsovo-dash-time').textContent=now>=g.dashReadyAt?'ГОТОВ':Math.ceil((g.dashReadyAt-now)/1000)+' СЕК';$('odintsovo-dash').disabled=now<g.dashReadyAt;draw(now);g.raf=requestAnimationFrame(tick);
+  g.playerVy-=1400*dt;g.playerJump=Math.max(0,g.playerJump+g.playerVy*dt/600);if(!g.playerJump)g.playerVy=0;
+  g.botVy-=1400*dt;g.botJump=Math.max(0,g.botJump+g.botVy*dt/600);if(!g.botJump)g.botVy=0;
+  const runnerHuman=!selected,rp=runnerHuman?g.progress:g.botProgress,cp=runnerHuman?g.botProgress:g.progress,gap=rp-cp;
+  if(gap<=20&&rp>220){finish(selected===1,'Тимофей догнал Кобилджона!');return;}
+  if(rp>=g.routeLength){finish(selected===0,selected===0?'Кобилджон добежал до выхода!':'Кобилджон успел выбежать из школы.');return;}
+  const seg=Math.min(11,Math.floor(g.progress/480)),floor=Math.floor(seg/4)+1;
+  $('odintsovo-level').textContent=floor+' ЭТАЖ · '+['КЛАСС','КОРИДОР','СТОЛОВАЯ','ЛЕСТНИЦА'][seg%4];
+  $('odintsovo-gap').textContent=gap>120?'СОПЕРНИК ОТСТАЁТ':gap>25?'ПОГОНЯ РЯДОМ':'СОВСЕМ БЛИЗКО!';
+  $('odintsovo-timer').textContent=Math.floor((now-g.startedAt)/60000)+':'+String(Math.floor((now-g.startedAt)/1000)%60).padStart(2,'0');
+  $('odintsovo-progress-fill').style.width=Math.min(100,g.progress/g.routeLength*100)+'%';
+  $('odintsovo-dash-time').textContent=now>=g.dashReadyAt?'ГОТОВ':Math.ceil((g.dashReadyAt-now)/1000)+' СЕК';
+  $('odintsovo-dash').disabled=now<g.dashReadyAt;
+  $('odintsovo-jump').classList.remove('is-ready');
+  $('odintsovo-hint').textContent='БЕГИ ПО ШКОЛЕ. ПРЫЖОК — ДЛЯ МАНЁВРА, РЫВОК — ЧТОБЫ УСКОРИТЬСЯ.';
+  draw(now);g.raf=requestAnimationFrame(tick);
  }
- g.raf=requestAnimationFrame(tick);
+
 }
 function odintsovoJump(){odintsovoGame?.jump?.();}function odintsovoDash(){odintsovoGame?.dash?.();}
 
