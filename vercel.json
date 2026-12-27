@@ -2,6 +2,10 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "rewrites": [
     {
+      "source": "/supabase-sdk",
+      "destination": "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"
+    },
+    {
       "source": "/supabase/:path*",
       "destination": "https://bshjphnzwyjywvbxiubl.supabase.co/:path*"
     }
