@@ -3766,6 +3766,7 @@ window.onload = () => {
     document.getElementById('screen-profile')?.classList.add('active');
     if (game === 'odintsovo-chase') openOdintsovoChase();
     else if (game === 'clicker-yellow') openYellowClicker(null);
+    else if (game === 'crusher-city') openCrusherGame();
     if (game === 'beat-custom') chooseBeatSong();
     else if (game === 'beat-camera') openBeatGame('solo-camera-' + Date.now(), {soloMode:true,cameraMode:true,notes:beatChart(Date.now()),audioUrl:BEAT_AUDIO_URL,title:'МУЗЫКАЛЬНЫЕ ПЯТКИ · КАМЕРА'});
   }));
@@ -5629,6 +5630,46 @@ function raceTrack(seed){
 
 // Оригинальные процедурные звуки гонок на Web Audio API.
 // Все эффекты синтезируются локально: никаких внешних файлов и запросов.
+function openCrusherGame(){
+ const old=document.getElementById('onet-crusher-overlay');if(old)old.remove();
+ const el=document.createElement('div');el.id='onet-crusher-overlay';el.className='crusher-overlay';
+ el.innerHTML='<div class="crusher-shell"><header><button class="crusher-close">×</button><div><b>🚜 КРУШИТЬ ВСЁ</b><small>ГОРОДСКОЙ ЗАЕЗД</small></div><strong id="crusher-time">60</strong></header><div class="crusher-stats"><span>РАЗРУШЕНО <b id="crusher-count">0</b></span><span>ОЧКИ <b id="crusher-score">0</b></span></div><canvas id="crusher-canvas" width="360" height="520"></canvas><div class="crusher-controls"><button data-k="left">↶<small>ВЛЕВО</small></button><button data-k="gas">▲<small>ГАЗ</small></button><button data-k="brake">▼<small>ТОРМОЗ</small></button><button data-k="right">↷<small>ВПРАВО</small></button></div><p>WASD / стрелки или кнопки на экране. Разрушай здания за 60 секунд!</p><div id="crusher-end" hidden><b>ВРЕМЯ ВЫШЛО!</b><strong id="crusher-final"></strong><button id="crusher-again">ЕЩЁ РАЗ</button></div></div>';
+ document.body.appendChild(el);
+ const c=el.querySelector('canvas'),x=c.getContext('2d'),build=[],people=[],paint=[];
+ let seed=9341;const rand=()=>((seed=(seed*1664525+1013904223)>>>0)/4294967296);
+ for(let j=0;j<7;j++)for(let i=0;i<7;i++)for(let k=0;k<2;k++){const w=90+rand()*42,h=82+rand()*42;build.push({x:i*440+(k?150:-145)-w/2,y:j*440+(k?145:-145)-h/2,w,h,hp:100,color:['#c9b99f','#9fb0b6','#c6a18b','#b8b4a8'][Math.floor(rand()*4)],dead:false});}
+ for(let i=0;i<32;i++)people.push({x:100+rand()*2800,y:100+rand()*2800,a:rand()*6.28,v:12+rand()*24});
+ const g={x:170,y:170,a:0,v:0,gas:false,brake:false,left:false,right:false,score:0,count:0,t:60,last:performance.now(),raf:0,done:false};
+ const end=()=>{g.done=true;cancelAnimationFrame(g.raf);el.querySelector('#crusher-final').textContent=g.score+' очков · зданий разрушено: '+g.count;el.querySelector('#crusher-end').hidden=false;};
+ const close=()=>{g.done=true;cancelAnimationFrame(g.raf);window.removeEventListener('keydown',kd);window.removeEventListener('keyup',ku);window.removeEventListener('blur',bl);el.remove();};
+ el.querySelector('.crusher-close').onclick=close;
+ el.querySelector('#crusher-again').onclick=()=>{close();openCrusherGame();};
+ const keys={ArrowUp:'gas',KeyW:'gas',ArrowDown:'brake',KeyS:'brake',ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right'};
+ const kd=e=>{if(keys[e.code]){e.preventDefault();g[keys[e.code]]=true;}},ku=e=>{if(keys[e.code])g[keys[e.code]]=false;},bl=()=>{g.gas=g.brake=g.left=g.right=false;};
+ window.addEventListener('keydown',kd);window.addEventListener('keyup',ku);window.addEventListener('blur',bl);
+ el.querySelectorAll('[data-k]').forEach(b=>{const k=b.dataset.k;b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture?.(e.pointerId);g[k]=true;};['pointerup','pointercancel','lostpointercapture'].forEach(v=>b.addEventListener(v,()=>g[k]=false));});
+ const spawn=p=>{p.x=100+rand()*2800;p.y=100+rand()*2800;p.a=rand()*6.28;p.v=12+rand()*24;};
+ function draw(){
+  x.clearRect(0,0,360,520);x.save();x.translate(180-g.x,260-g.y);x.fillStyle='#788b6b';x.fillRect(0,0,3080,3080);
+  for(let n=-440;n<3500;n+=440){x.fillStyle='#656b6d';x.fillRect(n-66,0,132,3080);x.fillRect(0,n-66,3080,132);x.fillStyle='#d9d1b1';for(let z=0;z<3080;z+=100){x.fillRect(n-2,z,4,35);x.fillRect(z,n-2,35,4);}}
+  for(const b of build){if(b.dead){x.fillStyle='#77736b';x.fillRect(b.x,b.y,b.w,b.h);x.fillStyle='#b4a58f';for(let q=0;q<7;q++)x.fillRect(b.x+((q*37)%b.w),b.y+((q*23)%b.h),10,7);continue;}x.fillStyle='#4d5558';x.fillRect(b.x+5,b.y+7,b.w,b.h);x.fillStyle=b.color;x.fillRect(b.x,b.y,b.w,b.h);x.fillStyle='#b9d5dc';for(let q=12;q<b.w-10;q+=25)for(let z=16;z<b.h-15;z+=24)x.fillRect(b.x+q,b.y+z,11,9);if(b.hp<100){x.strokeStyle='#51463d';x.lineWidth=2;x.beginPath();x.moveTo(b.x+15,b.y+12);x.lineTo(b.x+28,b.y+38);x.lineTo(b.x+18,b.y+55);x.stroke();x.fillStyle='#f0a43a';x.fillRect(b.x,b.y-6,b.w*b.hp/100,4);}}
+  for(const p of people){x.save();x.translate(p.x,p.y);x.rotate(p.a);x.fillStyle='#f1c8a4';x.beginPath();x.arc(0,-5,4,0,7);x.fill();x.fillStyle='#4d9ac6';x.fillRect(-4,-2,8,11);x.strokeStyle='#252b30';x.beginPath();x.moveTo(-2,8);x.lineTo(-4,13);x.moveTo(2,8);x.lineTo(4,13);x.stroke();x.restore();}
+  for(const p of paint){x.globalAlpha=Math.max(0,p.life);x.fillStyle='#d94c4c';x.beginPath();x.arc(p.x,p.y,p.r,0,7);x.fill();x.globalAlpha=1;}
+  x.save();x.translate(g.x,g.y);x.rotate(g.a);x.fillStyle='#20272a';x.fillRect(-24,-24,10,50);x.fillRect(14,-24,10,50);x.fillStyle='#e2aa32';x.fillRect(-15,-29,30,58);x.fillStyle='#35464a';x.fillRect(-10,-16,20,16);x.fillStyle='#b8c2c2';x.fillRect(-32,27,64,8);x.restore();x.restore();
+ }
+ function tick(now){if(g.done)return;const dt=Math.min(.04,(now-g.last)/1000);g.last=now;g.t=Math.max(0,g.t-dt);
+  if(g.gas)g.v=Math.min(240,g.v+190*dt);else if(g.brake)g.v=Math.max(-75,g.v-240*dt);else g.v*=Math.max(0,1-dt*.65);
+  if(g.left)g.a-=dt*(.8+Math.abs(g.v)/170)*Math.sign(g.v||1);if(g.right)g.a+=dt*(.8+Math.abs(g.v)/170)*Math.sign(g.v||1);
+  const nx=g.x+Math.sin(g.a)*g.v*dt,ny=g.y-Math.cos(g.a)*g.v*dt,fx=nx+Math.sin(g.a)*30,fy=ny-Math.cos(g.a)*30;let hit=false;
+  for(const b of build){if(b.dead)continue;if(fx>b.x-10&&fx<b.x+b.w+10&&fy>b.y-10&&fy<b.y+b.h+10){hit=true;if(Math.abs(g.v)>18){b.hp=Math.max(0,b.hp-Math.abs(g.v)*dt*.5);if(!b.hp){b.dead=true;g.count++;g.score+=100;}}break;}}
+  if(hit)g.v*=Math.pow(.06,dt*2);else{g.x=nx;g.y=ny;}g.x=Math.max(30,Math.min(3050,g.x));g.y=Math.max(30,Math.min(3050,g.y));
+  for(const p of people){p.x+=Math.cos(p.a)*p.v*dt;p.y+=Math.sin(p.a)*p.v*dt;if(rand()<dt*.5)p.a+=(rand()-.5)*1.6;if(Math.hypot(p.x-g.x,p.y-g.y)<27&&Math.abs(g.v)>20){paint.push({x:p.x,y:p.y,r:7+rand()*5,life:1});spawn(p);}}
+  for(const p of paint)p.life-=dt*1.4;while(paint.length&&paint[0].life<=0)paint.shift();
+  el.querySelector('#crusher-time').textContent=Math.ceil(g.t);el.querySelector('#crusher-score').textContent=g.score;el.querySelector('#crusher-count').textContent=g.count;draw();
+  if(g.t<=0){end();return;}g.raf=requestAnimationFrame(tick);
+ }
+ g.raf=requestAnimationFrame(tick);
+}
 function raceAudioEffect(g,type){
   const a=g?.engineAudio;if(!a||a.ctx.state==='closed')return;
   const c=a.ctx,now=c.currentTime;
@@ -5693,16 +5734,18 @@ function raceAudioUpdate(g){
   const a=g?.engineAudio;if(!a)return;
   if(a.ctx.state==='suspended')return;
   const now=a.ctx.currentTime,speed=Math.min(1,Math.abs(g.speed||0)/560),turbo=now*1000<(g.turboUntil||0);
-  const rpm=38+speed*58+(g.accelerating?13:0)+(turbo?20:0);
-  a.engine.frequency.setTargetAtTime(rpm,now,.075);
-  a.harmonic.frequency.setTargetAtTime(rpm*2.02,now,.075);
-  a.bass.frequency.setTargetAtTime(rpm*.5,now,.09);
-  a.engineGain.gain.setTargetAtTime(.15+speed*.11+(g.accelerating?.035:0),now,.1);
-  a.harmonicGain.gain.setTargetAtTime(.035+speed*.035,now,.1);
-  a.bassGain.gain.setTargetAtTime(.09+speed*.04,now,.1);
-  a.engineFilter.frequency.setTargetAtTime(390+speed*820+(turbo?280:0),now,.12);
-  a.roadFilter.frequency.setTargetAtTime(260+speed*1100,now,.16);
-  a.roadGain.gain.setTargetAtTime(.008+speed*.075,now,.16);
+  const wobble=Math.sin(now*2.35)*1.65+Math.sin(now*4.9+1.2)*.72+Math.sin(now*7.1+.4)*.28;
+  const pulse=1+Math.sin(now*2.05+.6)*.035+Math.sin(now*3.8)*.018;
+  const rpm=38+speed*58+(g.accelerating?13:0)+(turbo?20:0)+wobble;
+  a.engine.frequency.setTargetAtTime(rpm,now,.12);
+  a.harmonic.frequency.setTargetAtTime(rpm*2.02+wobble*.35,now,.13);
+  a.bass.frequency.setTargetAtTime(rpm*.5,now,.15);
+  a.engineGain.gain.setTargetAtTime((.15+speed*.11+(g.accelerating?.035:0))*pulse,now,.16);
+  a.harmonicGain.gain.setTargetAtTime((.035+speed*.035)*pulse,now,.18);
+  a.bassGain.gain.setTargetAtTime(.09+speed*.04+Math.sin(now*1.7)*.003,now,.2);
+  a.engineFilter.frequency.setTargetAtTime(390+speed*820+(turbo?280:0)+wobble*5,now,.17);
+  a.roadFilter.frequency.setTargetAtTime(260+speed*1100+Math.sin(now*1.25)*18,now,.2);
+  a.roadGain.gain.setTargetAtTime((.008+speed*.075)*(1+Math.sin(now*2.6)*.045),now,.2);
 }
 function raceAudioStop(g){
   if(!g?.engineAudio)return;
