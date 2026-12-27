@@ -607,7 +607,30 @@ function bindPublicProfileSwitch(initialValue) {
     }
   });
 }
+function ensureProfileFrameControls() {
+  const profile = document.querySelector('#screen-profile .profile-content');
+  const saveButton = document.getElementById('save-name-btn');
+  const avatarRow = profile?.querySelector('.avatar-action-row');
+  if (saveButton && avatarRow && !profile.querySelector('.change-avatar-frame-button')) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'change-avatar-frame-button';
+    button.textContent = '✧ Выбрать рамку профиля';
+    button.addEventListener('click', () => window.openAvatarFramePicker?.());
+    saveButton.insertAdjacentElement('afterend', button);
+  }
+  const records = profile?.querySelector('.profile-game-records-section');
+  if (records && !document.getElementById('profile-messenger-time')) {
+    const ring = document.createElement('div');
+    ring.id = 'profile-messenger-time';
+    ring.className = 'profile-messenger-time';
+    ring.setAttribute('aria-label', 'Время, проведённое в ONet');
+    ring.innerHTML = '<div class="messenger-time-ring"><div><strong>0</strong><span>минут</span></div></div><div class="messenger-time-caption">Проведено в ONet</div>';
+    records.insertAdjacentElement('afterend', ring);
+  }
+}
 async function initProfile() {
+  ensureProfileFrameControls();
   if (!myProfile || !localStorage.getItem('onet_authenticated')) {
     throw new Error('Требуется вход в ONet');
   }
