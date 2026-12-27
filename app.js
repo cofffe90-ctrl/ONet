@@ -6085,16 +6085,31 @@ function startOdintsovoRound(selected){
  const rr=(x,y,w,h,r,fill,stroke)=>{ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fillStyle=fill;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=3;ctx.stroke();}};
  function person(x,y,name,color,height){ctx.save();ctx.translate(x,y-height);ctx.fillStyle='#222';ctx.lineWidth=8;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(-5,-28);ctx.lineTo(-12,-3);ctx.moveTo(5,-28);ctx.lineTo(12,-3);ctx.stroke();rr(-13,-64,26,38,7,color,'#fff');ctx.fillStyle='#edbd9e';ctx.beginPath();ctx.arc(0,-78,14,0,7);ctx.fill();ctx.fillStyle='#493124';ctx.beginPath();ctx.arc(0,-84,14,Math.PI,Math.PI*2);ctx.fill();ctx.fillStyle='#222';ctx.beginPath();ctx.arc(-5,-78,2,0,7);ctx.arc(5,-78,2,0,7);ctx.fill();ctx.fillStyle='#fff';ctx.font='bold 10px system-ui';ctx.textAlign='center';ctx.fillText(name,0,-103);ctx.restore();}
  function draw(now){
-  const seg=Math.min(11,Math.floor(g.progress/480)),floor=Math.floor(seg/4)+1,kind=seg%4,names=['КЛАСС','КОРИДОР','СТОЛОВАЯ','ЛЕСТНИЦА'];ctx.clearRect(0,0,390,590);
-  const grad=ctx.createLinearGradient(0,0,0,430);grad.addColorStop(0,'#d7edff');grad.addColorStop(1,'#f1dfbf');ctx.fillStyle=grad;ctx.fillRect(0,0,390,450);ctx.fillStyle='#b9d8a4';ctx.fillRect(0,0,390,34);ctx.fillStyle='#304638';ctx.font='bold 14px system-ui';ctx.fillText('ШКОЛА · '+floor+' ЭТАЖ · '+names[kind],14,23);
-  if(kind===0){for(let i=0;i<3;i++){rr(24+i*116,105,90,58,4,'#a8d9ef','#fff');rr(18+i*120,300,94,17,3,'#a66c42');ctx.fillStyle='#755039';ctx.fillRect(25+i*120,317,7,90);ctx.fillRect(96+i*120,317,7,90);}}
-  else if(kind===1){for(let i=0;i<5;i++)rr(15+i*77,105,60,92,4,i%2?'#9fd8ee':'#b9e7fa','#fff');rr(275,220,88,180,4,'#9b6949','#5c3c2b');ctx.fillStyle='#fff';ctx.fillText('ВЫХОД',290,245);}
-  else if(kind===2){for(let i=0;i<3;i++){rr(24+i*120,255,90,15,4,'#d3d5d9','#fff');rr(39+i*120,220,58,32,5,'#d5a45d','#fff');}ctx.fillStyle='#754b2d';ctx.fillText('СТОЛОВАЯ',140,90);}
-  else{ctx.fillStyle='#7e8791';for(let i=0;i<9;i++){ctx.fillRect(i*44,420-i*25,48,25);ctx.fillStyle='#aeb5bd';ctx.fillRect(i*44,420-i*25,48,5);ctx.fillStyle='#7e8791';}ctx.strokeStyle='#394c5d';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(0,420);ctx.lineTo(390,190);ctx.stroke();ctx.fillStyle='#c9d2d8';ctx.fillRect(0,420,390,170);ctx.fillStyle='#fff';ctx.fillText('ЛЕСТНИЦА',145,115);}
-  ctx.fillStyle=kind===2?'#c5aa83':'#b8b7a9';ctx.fillRect(0,430,390,160);ctx.fillStyle='#8c8b7f';ctx.fillRect(0,430,390,8);
-  for(const ob of g.obstacles){const d=ob.at-g.progress;if(ob.playerHit||d<0||d>430)continue;const x=122+d*.78;if(ob.type==='desk'){rr(x-19,385,42,12,3,'#a96e42');ctx.fillStyle='#745039';ctx.fillRect(x-16,397,5,34);ctx.fillRect(x+12,397,5,34);}else if(ob.type==='chair'){rr(x-13,365,26,28,5,'#d77b59');ctx.fillStyle='#65402d';ctx.fillRect(x-10,393,5,37);ctx.fillRect(x+6,393,5,37);}else if(ob.type==='box')rr(x-18,389,36,38,5,'#c68b4b');else{ctx.fillStyle='#5e9fe0aa';ctx.beginPath();ctx.ellipse(x,426,25,7,0,0,7);ctx.fill();}}
-  const stairPose=(world,baseX)=>{const part=Math.floor(world/480)%4,within=(world%480)/480;if(part!==3)return{x:baseX,y:432};return{x:baseX+(within-.5)*118,y:432-within*158};};const pp=stairPose(g.progress,122),bp=stairPose(g.botProgress,260);person(pp.x,pp.y,selected?'ТИМОФЕЙ':'КОБИЛДЖОН',selected?'#247cc5':'#e0a13d',g.playerJump*65);person(bp.x,bp.y,selected?'КОБИЛДЖОН':'ТИМОФЕЙ',selected?'#e0a13d':'#247cc5',g.botJump*65);
-  ctx.save();ctx.setLineDash([7,7]);ctx.strokeStyle='#ffd84d';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(270,330);ctx.lineTo(270,438);ctx.stroke();ctx.restore();if(now<g.dashUntil){ctx.fillStyle='#ffffff88';ctx.fillRect(80,395,28,5);ctx.fillRect(70,407,38,4);}if(g.hitFlashUntil&&now<g.hitFlashUntil){ctx.fillStyle='#ff303044';ctx.fillRect(0,0,390,590);}
+  const seg=Math.min(11,Math.floor(g.progress/480)),floor=Math.floor(seg/4)+1,kind=seg%4,names=['КЛАСС','КОРИДОР','СТОЛОВАЯ','ЛЕСТНИЦА'],local=(g.progress%480)/480;
+  ctx.clearRect(0,0,390,590);
+  function room(type,shift,alpha=1){
+   ctx.save();ctx.globalAlpha=alpha;ctx.translate(shift,0);
+   const grad=ctx.createLinearGradient(0,0,0,450);grad.addColorStop(0,'#c7e9fa');grad.addColorStop(1,'#f1dfbf');ctx.fillStyle=grad;ctx.fillRect(0,0,390,450);
+   ctx.fillStyle='#b9d8a4';ctx.fillRect(0,0,390,34);ctx.fillStyle='#304638';ctx.font='bold 14px system-ui';ctx.fillText('ШКОЛА · '+floor+' ЭТАЖ · '+names[type],14,23);
+   if(type===0){for(let i=0;i<3;i++){rr(24+i*116,105,90,58,4,'#a8d9ef','#fff');rr(18+i*120,300,94,17,3,'#a66c42');ctx.fillStyle='#755039';ctx.fillRect(25+i*120,317,7,90);ctx.fillRect(96+i*120,317,7,90);}for(let i=0;i<3;i++){const x=((i*170-local*390)%510+510)%510;rr(x-30,365,60,12,3,'#a96e42');ctx.fillStyle='#755039';ctx.fillRect(x-25,377,5,45);ctx.fillRect(x+20,377,5,45);}}
+   else if(type===1){for(let i=0;i<5;i++){const x=i*105-local*210;rr(x+15,105,60,92,4,i%2?'#9fd8ee':'#b9e7fa','#fff');}rr(285-local*110,220,88,180,4,'#9b6949','#5c3c2b');ctx.fillStyle='#fff';ctx.fillText('ВЫХОД',290-local*110,245);}
+   else if(type===2){for(let i=0;i<3;i++){const x=24+i*120-local*130;rr(x,255,90,15,4,'#d3d5d9','#fff');rr(x+15,220,58,32,5,'#d5a45d','#fff');}ctx.fillStyle='#754b2d';ctx.fillText('СТОЛОВАЯ',140,90);}
+   else{ctx.fillStyle='#7e8791';for(let i=0;i<10;i++){const x=i*46-local*46;ctx.fillRect(x,420-i*25,50,25);ctx.fillStyle='#aeb5bd';ctx.fillRect(x,420-i*25,50,5);ctx.fillStyle='#7e8791';}ctx.strokeStyle='#394c5d';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(-local*46,420);ctx.lineTo(390-local*46,190);ctx.stroke();ctx.fillStyle='#fff';ctx.fillText('ЛЕСТНИЦА · ПОДЪЁМ НА ЭТАЖ',90,115);}
+   ctx.fillStyle=type===2?'#c5aa83':'#b8b7a9';ctx.fillRect(0,430,390,160);ctx.fillStyle='#8c8b7f';ctx.fillRect(0,430,390,8);ctx.restore();
+  }
+  room(kind,-local*390);
+  if(local>.78)room((kind+1)%4,(1-local)*390,(local-.78)/.22);
+  const playerWorld=g.progress,botWorld=g.botProgress;
+  for(const ob of g.obstacles){const d=ob.at-playerWorld;if(ob.playerHit||d< -45||d>430)continue;const x=145+d*.78;if(ob.type==='desk'){rr(x-19,385,42,12,3,'#a96e42');ctx.fillStyle='#745039';ctx.fillRect(x-16,397,5,34);ctx.fillRect(x+12,397,5,34);}else if(ob.type==='chair'){rr(x-13,365,26,28,5,'#d77b59');ctx.fillStyle='#65402d';ctx.fillRect(x-10,393,5,37);ctx.fillRect(x+6,393,5,37);}else if(ob.type==='box')rr(x-18,389,36,38,5,'#c68b4b');else{ctx.fillStyle='#5e9fe0aa';ctx.beginPath();ctx.ellipse(x,426,25,7,0,0,7);ctx.fill();}}
+  const pose=(world,baseX)=>{const segment=Math.floor(world/480)%4,progress=(world%480)/480;return segment===3?{x:baseX+(progress-.5)*95,y:432-progress*155}:{x:baseX,y:432};};
+  const gap=selected===0?playerWorld-botWorld:botWorld-playerWorld;
+  const playerX=selected===0?145:145,botX=selected===0?Math.max(28,145-gap*.22):Math.min(360,145+gap*.22);
+  const pp=pose(playerWorld,playerX),bp=pose(botWorld,botX);
+  person(pp.x,pp.y,selected?'ТИМОФЕЙ':'КОБИЛДЖОН',selected?'#247cc5':'#e0a13d',g.playerJump*65);
+  person(bp.x,bp.y,selected?'КОБИЛДЖОН':'ТИМОФЕЙ',selected?'#e0a13d':'#247cc5',g.botJump*65);
+  ctx.save();ctx.setLineDash([7,7]);ctx.strokeStyle='#ffd84d';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(270,330);ctx.lineTo(270,438);ctx.stroke();ctx.restore();
+  if(now<g.dashUntil){ctx.fillStyle='#ffffff88';ctx.fillRect(80,395,28,5);ctx.fillRect(70,407,38,4);}
+  if(g.hitFlashUntil&&now<g.hitFlashUntil){ctx.fillStyle='#ff303044';ctx.fillRect(0,0,390,590);}
   if(g.progress>=g.routeLength-120){ctx.fillStyle='#3b8c4c';ctx.fillRect(0,0,390,430);ctx.fillStyle='#fff';ctx.font='bold 22px system-ui';ctx.fillText('ВЫХОД ИЗ ШКОЛЫ',72,110);rr(145,260,100,170,6,'#875a3c','#fff');}
  }
  function finish(won,reason){
