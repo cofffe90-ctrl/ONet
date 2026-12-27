@@ -314,6 +314,46 @@ window.openAvatarPicker = function() {
 window.closeAvatarPicker = function() {
   document.getElementById('avatar-picker-modal')?.classList.remove('show');
 };
+window.openAvatarFramePicker = function() {
+  const modal = document.getElementById('avatar-frame-picker-modal');
+  if (!modal) return;
+  const rank = Math.floor(Math.max(0, Number(myProfile?.messenger_seconds) || 0) / 600);
+  modal.querySelectorAll('[data-avatar-frame]').forEach(button => {
+    const frame = button.dataset.avatarFrame;
+    const required = Number(button.dataset.requiredRank || 0);
+    const locked = rank < required;
+    button.classList.toggle('is-selected', frame === normalizeAvatarFrame(myProfile?.avatar_frame));
+    button.classList.toggle('is-locked', locked);
+    button.disabled = locked;
+    const status = button.querySelector('.avatar-frame-status');
+    if (status) status.textContent = locked ? 'Откроется на ' + required + ' ранге' : (frame === normalizeAvatarFrame(myProfile?.avatar_frame) ? 'Выбрана' : 'Доступна');
+  });
+  modal.classList.add('show');
+};
+window.closeAvatarFramePicker = function() {
+  document.getElementById('avatar-frame-picker-modal')?.classList.remove('show');
+};
+window.chooseAvatarFrame = async function(frame) {
+  const selected = normalizeAvatarFrame(frame);
+  const required = selected === 'leaves_green' ? 3 : selected === 'leaves_gold' ? 5 : 0;
+  const rank = Math.floor(Math.max(0, Number(myProfile?.messenger_seconds) || 0) / 600);
+  if (rank < required) return;
+  try {
+    const { data: authData, error: authError } = await db.auth.getUser();
+    if (authError || !authData?.user?.id) throw authError || new Error('Войди в ONet заново.');
+    const { error } = await db.from('profiles').update({ avatar_frame: selected }).eq('user_id', authData.user.id);
+    if (error) throw error;
+    myProfile.avatar_frame = selected;
+    localStorage.setItem('airnet_profile_v1', JSON.stringify(myProfile));
+    renderProfileAvatar(myProfile.avatar_url || '');
+    document.querySelectorAll('.chat-avatar[data-frame-owner="' + String(myProfile.id) + '"]').forEach(el => applyAvatarFrame(el, selected));
+    closeAvatarFramePicker();
+    showOnetToast('Рамка обновлена', 'Теперь она отображается в твоём профиле и чатах.');
+  } catch (error) {
+    console.error('Выбор рамки профиля:', error);
+    showOnetToast('Не удалось выбрать рамку', error.message || 'Попробуй ещё раз.');
+  }
+};
 window.openAvatarGallery = function() {
   window.closeAvatarPicker();
   document.getElementById('avatar-file-input')?.click();
@@ -342,6 +382,25 @@ function avatarPlaceholderSvg(kind = 'person') {
   return '<svg class="avatar-placeholder-icon person-placeholder-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="7.7" r="3.5"/><path d="M4.2 20.2c.35-4.1 3.6-6.5 7.8-6.5s7.45 2.4 7.8 6.5c.05.55-.4 1-1 1H5.2c-.6 0-1.05-.45-1-1Z"/></svg>';
 }
 
+function normalizeAvatarFrame(frame) {
+  return ['orbit', 'leaves_green', 'leaves_gold'].includes(frame) ? frame : 'orbit';
+}
+function applyAvatarFrame(element, frame) {
+  if (!element) return;
+  const selected = normalizeAvatarFrame(frame);
+  element.classList.remove('frame-orbit', 'frame-leaves-green', 'frame-leaves-gold');
+  element.classList.add('onet-avatar-frame', 'frame-' + selected);
+  let art = element.querySelector(':scope > .avatar-frame-art');
+  if (selected === 'leaves_green' || selected === 'leaves_gold') {
+    if (!art) {
+      art = document.createElement('span');
+      art.className = 'avatar-frame-art';
+      art.setAttribute('aria-hidden', 'true');
+      art.innerHTML = '<i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>';
+      element.appendChild(art);
+    }
+  } else if (art) art.remove();
+}
 function renderProfileAvatar(url) {
   const avatar = document.getElementById('profile-avatar-button');
   if (!avatar) return;
@@ -354,7 +413,9 @@ function renderProfileAvatar(url) {
     avatar.style.backgroundImage = '';
     avatar.classList.remove('has-photo');
   }
+  applyAvatarFrame(avatar, myProfile?.avatar_frame || 'orbit');
 }
+
 async function removeProfileAvatar() {
   if (!myProfile?.avatar_url) {
     renderProfileAvatar('');
@@ -602,17 +663,23 @@ async function initProfile() {
 
     const { data: profile } = await db
       .from('profiles')
-      .select('username, is_public, avatar_url, game_records')
+      .select('username, is_public, avatar_url, game_records, avatar_frame, messenger_seconds')
       .eq('user_id', myProfile.user_id)
       .maybeSingle();
 
     if (profile) {
       bindPublicProfileSwitch(profile.is_public === true);
       myProfile.avatar_url = profile.avatar_url || '';
+      myProfile.avatar_frame = normalizeAvatarFrame(profile.avatar_frame);
+      myProfile.messenger_seconds = Math.max(0, Number(profile.messenger_seconds) || 0);
+      localStorage.setItem('airnet_profile_v1', JSON.stringify(myProfile));
     } else {
       bindPublicProfileSwitch(false);
     }
     renderProfileAvatar(profile?.avatar_url || myProfile.avatar_url || '');
+    renderMessengerTime(document.getElementById('profile-messenger-time'), Number(myProfile.messenger_seconds) || 0);
+    const rankEl = document.getElementById('profile-rank-value');
+    if (rankEl) rankEl.textContent = String(Math.floor((Number(myProfile.messenger_seconds) || 0) / 600));
     renderGameRecords(document.getElementById('profile-game-records'), profile?.game_records || {});
 
     if (profile?.username) {
@@ -627,6 +694,73 @@ async function initProfile() {
 
   setInterval(updateLastSeen, 30000);
   updateLastSeen();
+  startMessengerTimeTracking();
+}
+
+function formatMessengerDuration(seconds) {
+  const totalMinutes = Math.floor(Math.max(0, Number(seconds) || 0) / 60);
+  const hours = Math.floor(totalMinutes / 60);
+  const minutes = totalMinutes % 60;
+  return hours ? (hours + ' ч. ' + minutes + ' мин.') : (totalMinutes + ' мин.');
+}
+function renderMessengerTime(container, seconds) {
+  if (!container) return;
+  const totalMinutes = Math.floor(Math.max(0, Number(seconds) || 0) / 60);
+  const hours = Math.floor(totalMinutes / 60);
+  const remainder = totalMinutes % 60;
+  const progress = (totalMinutes % 60) / 60 * 100;
+  container.innerHTML = '<div class="messenger-time-ring" style="--time-progress:' + progress + '%"><div><strong>' + (hours ? hours : totalMinutes) + '</strong><span>' + (hours ? 'часов' : 'минут') + '</span></div></div><div class="messenger-time-caption">Проведено в ONet</div>' + (hours ? '<div class="messenger-time-detail">' + remainder + ' мин. в текущем часу</div>' : '');
+}
+let onetMessengerTickAt = 0;
+let onetMessengerPendingSeconds = 0;
+let onetMessengerFlushBusy = false;
+function onetMessengerIsActive() {
+  if (document.visibilityState !== 'visible') return false;
+  if (!document.querySelector('#screen-chats.active, #screen-chat-room.active, #screen-profile.active, #screen-appearance.active, #screen-privacy.active, #screen-testing.active')) return false;
+  if (document.querySelector('.crusher-overlay, .onet-race-overlay, .beat-game-overlay, .onet-golf-overlay, .onet-clicker-overlay, .chase-game-overlay')) return false;
+  return true;
+}
+async function flushMessengerTime() {
+  if (onetMessengerFlushBusy || onetMessengerPendingSeconds < 1 || !myProfile) return;
+  onetMessengerFlushBusy = true;
+  const amount = Math.min(120, Math.floor(onetMessengerPendingSeconds));
+  try {
+    const { data, error } = await db.rpc('onet_add_messenger_seconds', { p_seconds: amount });
+    if (error) throw error;
+    onetMessengerPendingSeconds -= amount;
+    myProfile.messenger_seconds = Math.max(0, Number(data) || 0);
+    localStorage.setItem('airnet_profile_v1', JSON.stringify(myProfile));
+    const rank = Math.floor(myProfile.messenger_seconds / 600);
+    const rankEl = document.getElementById('profile-rank-value');
+    if (rankEl) rankEl.textContent = String(rank);
+    renderMessengerTime(document.getElementById('profile-messenger-time'), myProfile.messenger_seconds);
+    const ring = document.getElementById('partner-profile-messenger-time');
+    if (ring && document.getElementById('partner-profile-id')?.textContent === String(myProfile.id)) renderMessengerTime(ring, myProfile.messenger_seconds);
+  } catch (error) {
+    console.warn('Учёт времени в ONet:', error);
+  } finally {
+    onetMessengerFlushBusy = false;
+  }
+}
+function startMessengerTimeTracking() {
+  if (window.onetMessengerTimerStarted) return;
+  window.onetMessengerTimerStarted = true;
+  onetMessengerTickAt = Date.now();
+  const tick = () => {
+    const now = Date.now();
+    const elapsed = Math.max(0, Math.min(45, (now - onetMessengerTickAt) / 1000));
+    onetMessengerTickAt = now;
+    if (onetMessengerIsActive()) {
+      onetMessengerPendingSeconds += elapsed;
+      if (onetMessengerPendingSeconds >= 30) void flushMessengerTime();
+    }
+  };
+  setInterval(tick, 30000);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'visible') void flushMessengerTime();
+    onetMessengerTickAt = Date.now();
+  });
+  window.addEventListener('pagehide', () => { void flushMessengerTime(); });
 }
 
 async function updateLastSeen() {
@@ -899,7 +1033,7 @@ async function loadChatList() {
       const partnerId = chat.user1_id === myProfile.id ? chat.user2_id : chat.user1_id;
 
       const { data: partnerProfile } = await db.from('profiles')
-        .select('username, avatar_url')
+        .select('username, avatar_url, avatar_frame')
         .eq('short_id', partnerId)
         .maybeSingle();
 
@@ -941,6 +1075,7 @@ async function loadChatList() {
         else avatarEl.innerHTML = avatarPlaceholderSvg('person');
         avatarEl.style.backgroundImage = partnerProfile?.avatar_url ? 'url("' + partnerProfile.avatar_url.replace(/"/g, '%22') + '")' : '';
         avatarEl.classList.toggle('has-photo', !!partnerProfile?.avatar_url);
+        applyAvatarFrame(avatarEl, partnerProfile?.avatar_frame || 'orbit');
       }
 
       const previewEl = chatEl.querySelector('.chat-preview');
@@ -5032,12 +5167,13 @@ async function saveMyProfilePreferences() {
 }
 
 // ================= ПРОФИЛЬ СОБЕСЕДНИКА =================
-function setPartnerAvatar(element, url) {
+function setPartnerAvatar(element, url, frame = 'orbit') {
   if (!element) return;
   element.style.backgroundImage = url ? 'url("' + String(url).replace(/"/g, '%22') + '")' : '';
   element.classList.toggle('has-photo', Boolean(url));
   if (url) element.textContent = '';
   else element.innerHTML = avatarPlaceholderSvg('person');
+  applyAvatarFrame(element, frame);
 }
 
 async function updateChatHeaderAvatar(shortId) {
@@ -5095,7 +5231,7 @@ window.openPartnerProfile = async function() {
   const presence = document.getElementById('partner-profile-presence');
   presence.textContent = 'Загрузка статуса…';
   presence.classList.remove('is-online');
-  setPartnerAvatar(document.getElementById('partner-profile-avatar'), '');
+  setPartnerAvatar(document.getElementById('partner-profile-avatar'), '', 'orbit');
 
   try {
     const { data, error } = await db.from('profiles').select('*').eq('short_id', currentPartnerId).maybeSingle();
@@ -5110,7 +5246,8 @@ window.openPartnerProfile = async function() {
     savedPreferences = preferences || null;
     document.getElementById('partner-profile-theme').textContent = partnerPreferenceLabel(savedPreferences?.theme || data.theme || data.app_theme, 'theme');
     document.getElementById('partner-profile-wallpaper').textContent = partnerPreferenceLabel(savedPreferences?.wallpaper || data.chat_wallpaper || data.wallpaper, 'wallpaper');
-    setPartnerAvatar(document.getElementById('partner-profile-avatar'), data.avatar_url || '');
+    setPartnerAvatar(document.getElementById('partner-profile-avatar'), data.avatar_url || '', data.avatar_frame || 'orbit');
+    renderMessengerTime(document.getElementById('partner-profile-messenger-time'), Number(data.messenger_seconds) || 0);
     renderGameRecords(document.getElementById('partner-profile-game-records'), data.game_records || {});
     const state = formatPartnerPresence(data.last_seen);
     presence.textContent = state.text;
