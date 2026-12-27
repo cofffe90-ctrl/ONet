@@ -5638,8 +5638,8 @@ function openCrusherGame(){
  const c=el.querySelector('canvas'),x=c.getContext('2d'),build=[],people=[],paint=[];
  let seed=9341;const rand=()=>((seed=(seed*1664525+1013904223)>>>0)/4294967296);
  for(let j=0;j<7;j++)for(let i=0;i<7;i++)for(let k=0;k<2;k++){const w=90+rand()*42,h=82+rand()*42;build.push({x:i*440+(k?150:-145)-w/2,y:j*440+(k?145:-145)-h/2,w,h,hp:100,color:['#c9b99f','#9fb0b6','#c6a18b','#b8b4a8'][Math.floor(rand()*4)],dead:false});}
- for(let i=0;i<32;i++)people.push({x:100+rand()*2800,y:100+rand()*2800,a:rand()*6.28,v:12+rand()*24});
- const g={x:170,y:170,a:0,v:0,gas:false,brake:false,left:false,right:false,score:0,count:0,t:60,last:performance.now(),raf:0,done:false};
+ for(let i=0;i<32;i++){const vertical=rand()<.5;people.push({x:vertical?Math.round(rand()*6)*440+(rand()-.5)*90:100+rand()*2800,y:vertical?100+rand()*2800:Math.round(rand()*6)*440+(rand()-.5)*90,a:rand()*6.28,v:12+rand()*24});}
+ const g={x:440,y:220,a:0,v:0,gas:false,brake:false,left:false,right:false,score:0,count:0,t:60,last:performance.now(),raf:0,done:false};
  const end=()=>{g.done=true;cancelAnimationFrame(g.raf);el.querySelector('#crusher-final').textContent=g.score+' очков · зданий разрушено: '+g.count;el.querySelector('#crusher-end').hidden=false;};
  const close=()=>{g.done=true;cancelAnimationFrame(g.raf);window.removeEventListener('keydown',kd);window.removeEventListener('keyup',ku);window.removeEventListener('blur',bl);el.remove();};
  el.querySelector('.crusher-close').onclick=close;
@@ -5648,7 +5648,7 @@ function openCrusherGame(){
  const kd=e=>{if(keys[e.code]){e.preventDefault();g[keys[e.code]]=true;}},ku=e=>{if(keys[e.code])g[keys[e.code]]=false;},bl=()=>{g.gas=g.brake=g.left=g.right=false;};
  window.addEventListener('keydown',kd);window.addEventListener('keyup',ku);window.addEventListener('blur',bl);
  el.querySelectorAll('[data-k]').forEach(b=>{const k=b.dataset.k;b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture?.(e.pointerId);g[k]=true;};['pointerup','pointercancel','lostpointercapture'].forEach(v=>b.addEventListener(v,()=>g[k]=false));});
- const spawn=p=>{p.x=100+rand()*2800;p.y=100+rand()*2800;p.a=rand()*6.28;p.v=12+rand()*24;};
+ const spawn=p=>{const vertical=rand()<.5;p.x=vertical?Math.round(rand()*6)*440+(rand()-.5)*90:100+rand()*2800;p.y=vertical?100+rand()*2800:Math.round(rand()*6)*440+(rand()-.5)*90;p.a=rand()*6.28;p.v=12+rand()*24;};
  function draw(){
   x.clearRect(0,0,360,520);x.save();x.translate(180-g.x,260-g.y);x.fillStyle='#788b6b';x.fillRect(0,0,3080,3080);
   for(let n=-440;n<3500;n+=440){x.fillStyle='#656b6d';x.fillRect(n-66,0,132,3080);x.fillRect(0,n-66,3080,132);x.fillStyle='#d9d1b1';for(let z=0;z<3080;z+=100){x.fillRect(n-2,z,4,35);x.fillRect(z,n-2,35,4);}}
