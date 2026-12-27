@@ -450,6 +450,51 @@ window.closeAppearanceSettings = function() {
   setChatWallpaper(localStorage.getItem('onet_chat_wallpaper') || 'none');
 })();
 
+// ================= ИГРОВЫЕ РЕКОРДЫ =================
+const GAME_RECORD_LABELS = [
+  ['golf', 'Гольф'], ['race', 'Гонки'],
+  ['beat', 'Музыкальные пятки'], ['clicker', 'Кликер']
+];
+function renderGameRecords(container, records) {
+  if (!container) return;
+  const safe = records && typeof records === 'object' ? records : {};
+  container.replaceChildren();
+  GAME_RECORD_LABELS.forEach(([key, label]) => {
+    const row = document.createElement('div');
+    row.className = 'game-record-row';
+    const name = document.createElement('span');
+    name.textContent = label + ':';
+    const value = document.createElement('strong');
+    const score = Number(safe[key]);
+    value.textContent = Number.isFinite(score) && score > 0 ? Math.floor(score).toLocaleString('ru-RU') + ' очков' : '—';
+    row.append(name, value);
+    container.appendChild(row);
+  });
+}
+async function saveGameBest(game, score) {
+  const value = Math.max(0, Math.floor(Number(score) || 0));
+  if (!value || !myProfile) return;
+  try {
+    if (!myProfile.user_id) {
+      const { data, error } = await db.auth.getUser();
+      if (error || !data?.user?.id) throw error || new Error('Нет активного аккаунта.');
+      myProfile.user_id = data.user.id;
+    }
+    const { data: current, error: readError } = await db.from('profiles')
+      .select('game_records').eq('user_id', myProfile.user_id).maybeSingle();
+    if (readError) throw readError;
+    const records = current?.game_records && typeof current.game_records === 'object' ? current.game_records : {};
+    if (value <= (Number(records[game]) || 0)) return;
+    const next = { ...records, [game]: value };
+    const { error: writeError } = await db.from('profiles')
+      .update({ game_records: next }).eq('user_id', myProfile.user_id);
+    if (writeError) throw writeError;
+    renderGameRecords(document.getElementById('profile-game-records'), next);
+  } catch (error) {
+    console.warn('Сохранение игрового рекорда:', game, error);
+  }
+}
+
 // ================= ПРОФИЛЬ =================
 function renderPublicProfileSwitch(enabled) {
   const row = document.getElementById('public-profile-toggle');
@@ -557,7 +602,7 @@ async function initProfile() {
 
     const { data: profile } = await db
       .from('profiles')
-      .select('username, is_public, avatar_url')
+      .select('username, is_public, avatar_url, game_records')
       .eq('user_id', myProfile.user_id)
       .maybeSingle();
 
@@ -568,6 +613,7 @@ async function initProfile() {
       bindPublicProfileSwitch(false);
     }
     renderProfileAvatar(profile?.avatar_url || myProfile.avatar_url || '');
+    renderGameRecords(document.getElementById('profile-game-records'), profile?.game_records || {});
 
     if (profile?.username) {
       myProfile.name = profile.username;
@@ -1870,6 +1916,7 @@ async function advanceGolfLevel() {
   closeGolfGame();
   try{
     await sendGolfEvent({type:'result',gameId,playerId:String(myProfile.id),result});
+    void saveGameBest('golf', result.points);
     if(state){state.results[String(myProfile.id)]=result;renderGolfChallenge(state);}
     showOnetToast('Игра завершена','Твой результат: '+result.points+' очков.');
   }catch(error){
@@ -5017,6 +5064,7 @@ window.openPartnerProfile = async function() {
     document.getElementById('partner-profile-theme').textContent = partnerPreferenceLabel(savedPreferences?.theme || data.theme || data.app_theme, 'theme');
     document.getElementById('partner-profile-wallpaper').textContent = partnerPreferenceLabel(savedPreferences?.wallpaper || data.chat_wallpaper || data.wallpaper, 'wallpaper');
     setPartnerAvatar(document.getElementById('partner-profile-avatar'), data.avatar_url || '');
+    renderGameRecords(document.getElementById('partner-profile-game-records'), data.game_records || {});
     const state = formatPartnerPresence(data.last_seen);
     presence.textContent = state.text;
     presence.classList.toggle('is-online', state.online);
@@ -5506,12 +5554,14 @@ async function finishBeatGame(){
   g.overlay.querySelector('#beat-start').hidden=true;
   const button=document.createElement('button');button.className='beat-start-button';button.textContent='Сохраняем результат…';button.disabled=true;g.overlay.querySelector('.onet-beat-shell').appendChild(button);
   if(g.soloMode){
+    void saveGameBest('beat', result.points);
     button.disabled=false;button.textContent='Готово · '+result.points+' очков';
     button.addEventListener('click',closeBeatGame,{once:true});
     return;
   }
   try{
     await sendBeatEvent({type:'result',gameId:g.gameId,playerId:String(myProfile.id),result});
+    void saveGameBest('beat', result.points);
     const state=beatChallengeStates.get(g.gameId);if(state){state.results[String(myProfile.id)]=result;renderBeatChallenge(state);}
     button.disabled=false;button.textContent='Готово · '+result.points+' очков';
     button.addEventListener('click',closeBeatGame,{once:true});
@@ -5858,7 +5908,7 @@ async function finishRaceGame(gameOver=false){
   button.textContent='Сохранить результат';
   button.onclick=async()=>{
     button.disabled=true;button.textContent='Сохраняем…';
-    try{await sendRaceEvent({type:'result',gameId,playerId:String(myProfile.id),result});if(state){state.results[String(myProfile.id)]=result;renderRaceChallenge(state);}showOnetToast(gameOver?'Игра окончена':'Заезд завершён','Твой результат: '+points+' очков.');closeRaceGame();}
+    try{await sendRaceEvent({type:'result',gameId,playerId:String(myProfile.id),result});void saveGameBest('race',points);if(state){state.results[String(myProfile.id)]=result;renderRaceChallenge(state);}showOnetToast(gameOver?'Игра окончена':'Заезд завершён','Твой результат: '+points+' очков.');closeRaceGame();}
     catch(error){button.disabled=false;button.textContent='Повторить сохранение';console.error('Сохранение результата гонки:',error);showOnetToast('Не удалось сохранить результат',error.message||'Попробуй ещё раз.');}
   };
 }
@@ -5947,4 +5997,4 @@ function startYellowClicker(){if(!yellowClickerState||yellowClickerState.finishe
 function speakYellowReaction(){if(!('speechSynthesis' in window)||yellowClickerState.score%4!==0)return;try{window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(['Ой!','Ау!','Эй!','Ай!'][Math.floor(Math.random()*4)]);u.lang='ru-RU';u.rate=1.35;u.pitch=1.45;u.volume=.65;window.speechSynthesis.speak(u);}catch(e){}}
 function playYellowClickSound(){try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;yellowClickerAudio=yellowClickerAudio||new C();if(yellowClickerAudio.state==='suspended')yellowClickerAudio.resume();const c=yellowClickerAudio,n=c.currentTime,o=c.createOscillator(),g=c.createGain();o.type='triangle';o.frequency.setValueAtTime(420+Math.random()*180,n);o.frequency.exponentialRampToValueAtTime(150+Math.random()*70,n+.11);g.gain.setValueAtTime(.0001,n);g.gain.exponentialRampToValueAtTime(.13,n+.008);g.gain.exponentialRampToValueAtTime(.0001,n+.14);o.connect(g);g.connect(c.destination);o.start(n);o.stop(n+.15);}catch(e){}}
 function registerYellowClick(){if(!yellowClickerState||yellowClickerState.finished)return;if(!yellowClickerState.started)startYellowClicker();if(yellowClickerState.finished)return;yellowClickerState.score++;const s=document.getElementById('yellow-clicker-score');if(s)s.textContent=String(yellowClickerState.score);const faces=['cry','sad','angry','scared','cold','strained','shocked','nervous','dizzy'];const face=document.getElementById('yellow-clicker-face');if(face)face.className='yellow-clicker-head emotion-'+faces[Math.floor(Math.random()*faces.length)];const r=document.getElementById('yellow-clicker-reaction');if(r)r.textContent=yellowClickerReactions[Math.floor(Math.random()*yellowClickerReactions.length)];const t=document.getElementById('yellow-clicker-hit');if(t){t.classList.remove('is-hit');void t.offsetWidth;t.classList.add('is-hit');}const shell=document.querySelector('.yellow-clicker-shell');if(shell){shell.classList.remove('yellow-shake');void shell.offsetWidth;shell.classList.add('yellow-shake');}playYellowClickSound();speakYellowReaction();}
-function finishYellowClicker(){if(!yellowClickerState||yellowClickerState.finished)return;yellowClickerState.finished=true;clearInterval(yellowClickerState.timer);yellowClickerState.timer=null;let best=yellowClickerState.score;try{const oldBest=Number(localStorage.getItem('onet_yellow_clicker_best')||0);best=Math.max(best,oldBest);localStorage.setItem('onet_yellow_clicker_last',String(yellowClickerState.score));localStorage.setItem('onet_yellow_clicker_best',String(best));}catch(e){}const t=document.getElementById('yellow-clicker-hit');if(t){t.disabled=true;t.classList.add('is-finished');}const face=document.getElementById('yellow-clicker-face');if(face)face.className='yellow-clicker-head emotion-dead';const h=document.getElementById('yellow-clicker-hint');if(h)h.textContent='РЕЗУЛЬТАТ СОХРАНЁН · '+yellowClickerState.score+' ОЧКОВ · РЕКОРД '+best;const r=document.getElementById('yellow-clicker-reaction');if(r)r.textContent='💀 ФИНИШ!';document.getElementById('yellow-clicker-again')?.setAttribute('hidden','');if(yellowClickerState.gameId){const gameId=yellowClickerState.gameId,score=yellowClickerState.score;sendYellowEvent({type:'result',gameId,playerId:String(myProfile.id),score}).catch(e=>console.error('Сохранение результата кликера:',e));}yellowClickerState.closeTimer=setTimeout(()=>closeYellowClicker(),2400);}
+function finishYellowClicker(){if(!yellowClickerState||yellowClickerState.finished)return;yellowClickerState.finished=true;clearInterval(yellowClickerState.timer);yellowClickerState.timer=null;let best=yellowClickerState.score;try{const oldBest=Number(localStorage.getItem('onet_yellow_clicker_best')||0);best=Math.max(best,oldBest);localStorage.setItem('onet_yellow_clicker_last',String(yellowClickerState.score));localStorage.setItem('onet_yellow_clicker_best',String(best));}catch(e){}void saveGameBest('clicker', yellowClickerState.score);const t=document.getElementById('yellow-clicker-hit');if(t){t.disabled=true;t.classList.add('is-finished');}const face=document.getElementById('yellow-clicker-face');if(face)face.className='yellow-clicker-head emotion-dead';const h=document.getElementById('yellow-clicker-hint');if(h)h.textContent='РЕЗУЛЬТАТ СОХРАНЁН · '+yellowClickerState.score+' ОЧКОВ · РЕКОРД '+best;const r=document.getElementById('yellow-clicker-reaction');if(r)r.textContent='💀 ФИНИШ!';document.getElementById('yellow-clicker-again')?.setAttribute('hidden','');if(yellowClickerState.gameId){const gameId=yellowClickerState.gameId,score=yellowClickerState.score;sendYellowEvent({type:'result',gameId,playerId:String(myProfile.id),score}).catch(e=>console.error('Сохранение результата кликера:',e));}yellowClickerState.closeTimer=setTimeout(()=>closeYellowClicker(),2400);}
