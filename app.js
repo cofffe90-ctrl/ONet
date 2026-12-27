@@ -5580,12 +5580,12 @@ function openRaceGame(gameId){
   const hazardRnd=raceRandom((Number(state.trackSeed)||1)^0x5f3759df);
   const oilPuddles=Array.from({length:9},(_,i)=>{const d=track.length*(.055+i*.098+hazardRnd()*.025),p=racePointAt(track,d);return {...p,x:p.x+p.nx*(hazardRnd()-.5)*118,y:p.y+p.ny*(hazardRnd()-.5)*118,hit:false,r:34+hazardRnd()*12};});
   const turboPads=Array.from({length:7},(_,i)=>{const d=track.length*(.09+i*.13+hazardRnd()*.025),p=racePointAt(track,d);return {...p,x:p.x+p.nx*(hazardRnd()-.5)*95,y:p.y+p.ny*(hazardRnd()-.5)*95,used:false,r:28};});
-  const aiCars=Array.from({length:4},(_,i)=>({distance:track.length*(.035+i*.19),speed:300+hazardRnd()*105,lane:(i%2?1:-1)*(34+hazardRnd()*22),laneKick:0,crashUntil:0,color:['#f4b52d','#38a9df','#8b70df','#e8e8e8'][i]}));
+  const aiCars=Array.from({length:4},(_,i)=>({distance:track.length*(.035+i*.19),speed:300+hazardRnd()*105,lane:(i%2?1:-1)*(34+hazardRnd()*22),color:['#f4b52d','#38a9df','#8b70df','#e8e8e8'][i]}));
   const g=activeRaceGame={gameId:String(gameId),trackSeed:Number(state.trackSeed)||1,track,overlay,canvas:overlay.querySelector('canvas'),
     worldX:startPoint.x,worldY:startPoint.y,heading:Math.atan2(startPoint.tx,-startPoint.ty),speed:0,steer:0,steeringTarget:0,
     drift:0,points:0,startedAt:Date.now(),lastAt:Date.now(),crashUntil:0,crashes:0,finished:false,raf:0,
     wheelPointer:null,accelerating:false,braking:false,collisionCooldown:0,travel:0,lapDistance:0,
-    raceCheckpoints,checkpointIndex:0,finishCrossed:false,oilPuddles,turboPads,aiCars,vehicleHitCooldown:0,turboUntil:0,oilCooldown:0,smoke:[],sparks:[],particles:[],engineAudio:null};
+    raceCheckpoints,checkpointIndex:0,finishCrossed:false,oilPuddles,turboPads,aiCars,turboUntil:0,oilCooldown:0,smoke:[],sparks:[],particles:[],engineAudio:null};
   const close=()=>closeRaceGame();
   const closeButton=overlay.querySelector('.onet-race-close');
   closeButton.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();close();});
@@ -5693,8 +5693,7 @@ function drawRace(){
   }
   for(const pad of g.turboPads){if(pad.used)continue;ctx.save();ctx.translate(pad.x,pad.y);ctx.shadowColor='#ff9d24';ctx.shadowBlur=22;ctx.strokeStyle='#ffb52e';ctx.lineWidth=9;ctx.beginPath();ctx.arc(0,0,pad.r,0,Math.PI*2);ctx.stroke();ctx.shadowBlur=0;ctx.fillStyle='#fff0a1';ctx.font='bold 25px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('»',0,1);ctx.restore();}
   for(const car of g.aiCars){
-    if(car.crashUntil&&car.crashUntil>Date.now())continue;
-    const p=racePointAt(g.track,car.distance),x=p.x+p.nx*(car.lane+car.laneKick),y=p.y+p.ny*(car.lane+car.laneKick);
+    const p=racePointAt(g.track,car.distance),x=p.x+p.nx*car.lane,y=p.y+p.ny*car.lane;
     ctx.save();ctx.translate(x,y);ctx.rotate(Math.atan2(p.tx,-p.ty));
     ctx.fillStyle='rgba(0,0,0,.3)';ctx.beginPath();ctx.ellipse(0,8,27,42,0,0,Math.PI*2);ctx.fill();
     ctx.fillStyle='#15191d';ctx.fillRect(-25,-27,8,19);ctx.fillRect(17,-27,8,19);ctx.fillRect(-25,13,8,19);ctx.fillRect(17,13,8,19);
@@ -5803,46 +5802,7 @@ function raceAnimate(){
   }
   for(const p of [...g.smoke,...g.sparks]){p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt;}
   g.smoke=g.smoke.filter(p=>p.life>0);g.sparks=g.sparks.filter(p=>p.life>0);
-  for(const car of g.aiCars){
-    if(car.crashUntil&&now<car.crashUntil)continue;
-    if(car.crashUntil&&now>=car.crashUntil){car.crashUntil=0;car.laneKick=0;car.distance=(car.distance+track.length*.16)%g.track.length;}
-    car.distance=(car.distance+car.speed*dt)%g.track.length;
-    car.laneKick*=Math.max(0,1-dt*1.35);
-  }
-  // Vehicle-to-vehicle contact: rear-end hits cost the player speed;
-  // side impacts shove the opponent sideways, potentially into the track edge.
-  if(now>g.vehicleHitCooldown){
-    const playerForward={x:Math.sin(g.heading),y:-Math.cos(g.heading)};
-    for(const car of g.aiCars){
-      if(car.crashUntil)continue;
-      const p=racePointAt(g.track,car.distance);
-      const cx=p.x+p.nx*(car.lane+car.laneKick),cy=p.y+p.ny*(car.lane+car.laneKick);
-      const dx=cx-g.worldX,dy=cy-g.worldY,dist=Math.hypot(dx,dy);
-      if(dist>0&&dist<76&&Math.abs(g.speed)>45){
-        const along=(dx*playerForward.x+dy*playerForward.y)/dist;
-        if(along>.58){
-          g.speed*=.42;car.speed=Math.max(175,car.speed*.72);
-          g.overlay.querySelector('#race-hint').textContent='Удар сзади! Твоя машина потеряла скорость.';
-          g.points=Math.max(0,g.points-12);
-        }else{
-          const side=playerForward.x*dy-playerForward.y*dx;
-          const shove=(side>=0?1:-1)*(82+Math.min(55,Math.abs(g.speed)*.08));
-          car.laneKick+=shove;
-          g.speed*=.78;
-          g.heading+=(side>=0?1:-1)*.12;
-          g.overlay.querySelector('#race-hint').textContent='Боковой удар! Соперника сносит в сторону.';
-          g.points+=5;
-          if(Math.abs(car.lane+car.laneKick)>126){
-            car.crashUntil=now+2600;car.laneKick=0;
-            g.overlay.querySelector('#race-hint').textContent='Ты вытолкнул соперника в отбойник!';
-            for(let k=0;k<12;k++)raceSpawnParticle(g.sparks,cx,cy,Math.random()*180-90,Math.random()*-150-20,.3+Math.random()*.25,2+Math.random()*3);
-          }
-        }
-        g.vehicleHitCooldown=now+650;
-        break;
-      }
-    }
-  }
+  for(const car of g.aiCars)car.distance=(car.distance+car.speed*dt)%g.track.length;
   for(const puddle of g.oilPuddles){
     if(Math.hypot(g.worldX-puddle.x,g.worldY-puddle.y)<puddle.r+22&&now>g.oilCooldown){
       g.speed*=.48;g.oilCooldown=now+1800;puddle.hit=true;
