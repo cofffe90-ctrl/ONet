@@ -6470,3 +6470,7 @@ body.dark-theme .screen > .header::after {
 #screen-profile .change-avatar-frame-button { width:100%; min-height:39px; margin-top:8px; border:1px solid var(--border); border-radius:10px; background:var(--accent-light); color:var(--text); font-size:14px; font-weight:650; cursor:pointer; }
 #screen-profile .change-avatar-frame-button:active { transform:scale(.985); }
 @media (max-width:380px) { .avatar-frame-options { gap:6px; } .avatar-frame-option { padding:10px 4px; } .avatar-frame-option strong { font-size:11px; } }
+
+/* Leaf frames replace the default orbit decoration instead of stacking with it. */
+#screen-profile .profile-avatar-orbit.has-leaf-frame > .profile-avatar-orbit-track,
+.partner-profile-avatar-orbit.has-leaf-frame > .partner-profile-orbit-track { display:none !important; }
