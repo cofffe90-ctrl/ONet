@@ -6306,3 +6306,17 @@ body.dark-theme .screen > .header::after {
 .yellow-clicker-hair-front{z-index:5}
 .yellow-clicker-head .yellow-brow{z-index:6}
 .yellow-clicker-head .yellow-eye{z-index:5}
+
+
+/* Игровые рекорды в собственном и открытом профилях */
+.profile-game-records-section { width:100%; max-width:360px; margin:20px auto 0; padding-bottom:12px; }
+.profile-game-records-divider { width:100%; height:1px; margin:0 0 15px; background:var(--onet-line, var(--border)); }
+.profile-game-records-section h3,.partner-game-records-title { margin:0 0 12px; color:var(--text); font-size:.98rem; font-weight:760; text-align:center; }
+.profile-game-records-list { display:grid; gap:0; width:100%; text-align:left; }
+.game-record-row { display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:39px; padding:7px 3px; border-bottom:1px solid var(--onet-line, var(--border)); color:var(--text); font-size:.88rem; }
+.game-record-row:last-child { border-bottom:0; }
+.game-record-row span { color:var(--text-light); }
+.game-record-row strong { max-width:55%; color:var(--text); font-size:.88rem; font-weight:720; text-align:right; font-variant-numeric:tabular-nums; }
+.partner-game-records-divider { margin-top:20px; }
+.partner-game-records-title { margin-bottom:8px; }
+.partner-game-records-list { padding-bottom:2px; }
