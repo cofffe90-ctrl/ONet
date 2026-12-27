@@ -5582,7 +5582,7 @@ function openRaceGame(gameId){
   const hazardRnd=raceRandom((Number(state.trackSeed)||1)^0x5f3759df);
   const oilPuddles=Array.from({length:9},(_,i)=>{const d=track.length*(.055+i*.098+hazardRnd()*.025),p=racePointAt(track,d);return {...p,x:p.x+p.nx*(hazardRnd()-.5)*118,y:p.y+p.ny*(hazardRnd()-.5)*118,hit:false,length:104+hazardRnd()*28,width:28+hazardRnd()*7};});
   const turboPads=Array.from({length:7},(_,i)=>{const d=track.length*(.09+i*.13+hazardRnd()*.025),p=racePointAt(track,d);return {...p,x:p.x+p.nx*(hazardRnd()-.5)*95,y:p.y+p.ny*(hazardRnd()-.5)*95,used:false,r:28};});
-  const aiCars=Array.from({length:4},(_,i)=>({distance:0,speed:245,lane:[-88,-42,42,88][i],color:['#f4b52d','#38a9df','#8b70df','#e8e8e8'][i]}));
+  const aiCars=Array.from({length:6},(_,i)=>({distance:i<3?0:-92,speed:0,lane:[-82,0,82,-82,0,82][i],laneTarget:[-82,0,82,-82,0,82][i],color:['#f4b52d','#38a9df','#8b70df','#e8e8e8','#e85b42','#45b88a'][i],turboUntil:0,thinkAt:0,hitUntil:0,aggression:.88+(i%3)*.1}));
   const g=activeRaceGame={gameId:String(gameId),trackSeed:Number(state.trackSeed)||1,track,overlay,canvas:overlay.querySelector('canvas'),
     worldX:startPoint.x,worldY:startPoint.y,heading:Math.atan2(startPoint.tx,-startPoint.ty),speed:0,steer:0,steeringTarget:0,
     drift:0,points:0,startedAt:Date.now(),lastAt:Date.now(),crashUntil:0,crashes:0,finished:false,raf:0,
@@ -5648,6 +5648,88 @@ function raceNearestTrack(track,x,y){
   }
   return {point:best,distance:Math.sqrt(bestD),index:track.points.indexOf(best),trackDistance:best?.distance||0};
 }
+function raceWrapDelta(a,b,length){
+  let d=a-b;
+  if(d>length/2)d-=length;
+  if(d< -length/2)d+=length;
+  return d;
+}
+function updateRaceAI(g,dt,now){
+  const player=raceNearestTrack(g.track,g.worldX,g.worldY);
+  const playerDistance=player.trackDistance;
+  const playerLane=(g.worldX-player.point.x)*player.point.nx+(g.worldY-player.point.y)*player.point.ny;
+  const playerSpeed=Math.abs(g.speed);
+  for(let i=0;i<g.aiCars.length;i++){
+    const car=g.aiCars[i];
+    const gap=raceWrapDelta(playerDistance,car.distance,g.track.length);
+    // Cars accelerate and brake smoothly around the player's actual pace.
+    const catchUp=gap>0?Math.min(105,gap*.16):Math.max(-55,gap*.07);
+    const targetSpeed=Math.max(235,Math.min(560,playerSpeed*.96+catchUp));
+    const activeBoost=now<car.turboUntil;
+    car.speed+=(targetSpeed*(activeBoost?1.32:1)-car.speed)*Math.min(1,dt*1.7);
+    car.distance=(car.distance+car.speed*dt)%g.track.length;
+    if(car.distance<0)car.distance+=g.track.length;
+
+    if(now>=car.thinkAt){
+      car.thinkAt=now+180+Math.random()*180;
+      let desired=car.laneTarget;
+      const ahead=g.oilPuddles
+        .map(p=>({p,delta:((p.distance-car.distance+g.track.length)%g.track.length)}))
+        .filter(x=>x.delta>0&&x.delta<245)
+        .sort((a,b)=>a.delta-b.delta)[0];
+      if(ahead){
+        const p=ahead.p;
+        const oilLane=(p.x-racePointAt(g.track,p.distance).x)*p.nx+(p.y-racePointAt(g.track,p.distance).y)*p.ny;
+        const laneAtHazard=desired+(ahead.delta*.015)*(desired-playerLane)*.08;
+        if(Math.abs(laneAtHazard-oilLane)<p.width+48){
+          const left=oilLane-(p.width+58),right=oilLane+(p.width+58);
+          desired=Math.abs(left)<Math.abs(right)?left:right;
+          desired=Math.max(-91,Math.min(91,desired));
+        }
+      }
+      // Seek unused nitro pads when they are reachable without crossing oil.
+      const pad=g.turboPads.filter(p=>!p.used)
+        .map(p=>({p,delta:((p.distance-car.distance+g.track.length)%g.track.length)}))
+        .filter(x=>x.delta<210).sort((a,b)=>a.delta-b.delta)[0];
+      if(pad&&Math.abs(pad.p.lane-desired)<105)desired=Math.max(-90,Math.min(90,pad.p.lane));
+      // If behind the player, move to a neighbouring lane and attempt an overtake.
+      if(gap>25&&gap<430){
+        const passSide=car.lane>=playerLane?-1:1;
+        desired=Math.max(-92,Math.min(92,playerLane+passSide*76));
+      }
+      // Keep separation from the other AI cars instead of following one rigid rail.
+      for(let j=0;j<g.aiCars.length;j++){
+        if(i===j)continue;
+        const other=g.aiCars[j],longGap=raceWrapDelta(other.distance,car.distance,g.track.length);
+        if(Math.abs(longGap)<115&&Math.abs(other.lane-desired)<57){
+          desired=Math.max(-94,Math.min(94,other.lane+(desired>=other.lane?66:-66)));
+        }
+      }
+      car.laneTarget=desired;
+    }
+    car.lane+=(car.laneTarget-car.lane)*Math.min(1,dt*1.35);
+    const pos=racePointAt(g.track,car.distance);
+    car.x=pos.x+pos.nx*car.lane;car.y=pos.y+pos.ny*car.lane;
+    car.heading=Math.atan2(pos.tx,-pos.ty);
+    // AI picks up nitro pads and gets a short, visible speed burst.
+    for(const pad of g.turboPads){
+      if(!pad.used&&Math.hypot(car.x-pad.x,car.y-pad.y)<pad.r+34){
+        pad.used=true;car.turboUntil=now+2100;break;
+      }
+    }
+    const longitudinal=raceWrapDelta(car.distance,playerDistance,g.track.length);
+    const lateral=car.lane-playerLane;
+    if(Math.abs(longitudinal)<88&&Math.abs(lateral)<49&&now>g.collisionCooldown&&now>car.hitUntil){
+      const side=lateral===0?(i%2?1:-1):Math.sign(lateral);
+      g.speed*=.78;g.worldX+=player.point.nx*side*20;g.worldY+=player.point.ny*side*20;
+      g.collisionCooldown=now+520;car.hitUntil=now+950;
+      car.laneTarget=Math.max(-94,Math.min(94,car.lane+side*58));
+      car.speed*=.88;
+      for(let k=0;k<9;k++)raceSpawnParticle(g.sparks,g.worldX+(Math.random()-.5)*35,g.worldY+(Math.random()-.5)*35,Math.random()*190-95,Math.random()*-150-25,.22+Math.random()*.2,2+Math.random()*2);
+      g.overlay.querySelector('#race-hint').textContent='Контакт! Машины столкнулись — попробуй подрезать соперника или увернуться.';
+    }
+  }
+}
 function raceSpawnParticle(list,x,y,vx,vy,life,size){
   list.push({x,y,vx,vy,life,maxLife:life,size});
 }
@@ -5695,8 +5777,8 @@ function drawRace(){
   }
   for(const pad of g.turboPads){if(pad.used)continue;ctx.save();ctx.translate(pad.x,pad.y);ctx.shadowColor='#ff9d24';ctx.shadowBlur=22;ctx.strokeStyle='#ffb52e';ctx.lineWidth=9;ctx.beginPath();ctx.arc(0,0,pad.r,0,Math.PI*2);ctx.stroke();ctx.shadowBlur=0;ctx.fillStyle='#fff0a1';ctx.font='bold 25px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('»',0,1);ctx.restore();}
   for(const car of g.aiCars){
-    const p=racePointAt(g.track,car.distance),x=p.x+p.nx*car.lane,y=p.y+p.ny*car.lane;
-    ctx.save();ctx.translate(x,y);ctx.rotate(Math.atan2(p.tx,-p.ty));
+    const p=racePointAt(g.track,car.distance),x=car.x??(p.x+p.nx*car.lane),y=car.y??(p.y+p.ny*car.lane);
+    ctx.save();ctx.translate(x,y);ctx.rotate(car.heading??Math.atan2(p.tx,-p.ty));
     ctx.fillStyle='rgba(0,0,0,.3)';ctx.beginPath();ctx.ellipse(0,10,32,53,0,0,Math.PI*2);ctx.fill();
     ctx.fillStyle='#15191d';ctx.fillRect(-29,-35,9,25);ctx.fillRect(20,-35,9,25);ctx.fillRect(-29,17,9,25);ctx.fillRect(20,17,9,25);
     ctx.fillStyle=car.color;ctx.beginPath();ctx.roundRect(-24,-51,48,102,12);ctx.fill();
@@ -5816,7 +5898,7 @@ function raceAnimate(){
   }
   for(const p of [...g.smoke,...g.sparks]){p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt;}
   g.smoke=g.smoke.filter(p=>p.life>0);g.sparks=g.sparks.filter(p=>p.life>0);
-  for(const car of g.aiCars)car.distance=(car.distance+car.speed*dt)%g.track.length;
+  updateRaceAI(g,dt,now);
   for(const puddle of g.oilPuddles){
     const pdx=g.worldX-puddle.x,pdy=g.worldY-puddle.y;
     const along=pdx*puddle.tx+pdy*puddle.ty,across=pdx*puddle.nx+pdy*puddle.ny;
