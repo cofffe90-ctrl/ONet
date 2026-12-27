@@ -6017,7 +6017,7 @@ function closeOdintsovoChase(){const g=odintsovoGame;if(!g)return;if(g.raf)cance
 function startOdintsovoRound(selected){
  const g=odintsovoGame;if(!g)return;if(g.raf)cancelAnimationFrame(g.raf);
  g.selected=selected;g.finished=false;g.startedAt=performance.now();g.lastAt=g.startedAt;g.progress=0;g.botProgress=0;g.playerJump=0;g.botJump=0;g.playerVy=0;g.botVy=0;g.dashUntil=0;g.dashReadyAt=0;
- g.routeLength=12*480;g.progress=0;g.botProgress=selected?100:-100;g.obstacles=Array.from({length:27},(_,i)=>({at:210+i*205+(i%3)*22,type:['desk','chair','box','spill'][i%4],done:false}));
+ g.routeLength=12*480;g.progress=0;g.botProgress=selected?100:-140;g.obstacles=Array.from({length:27},(_,i)=>({at:210+i*205+(i%3)*22,type:['desk','chair','box','spill'][i%4],done:false}));
  const $=g.overlay._$;$('odintsovo-picker').hidden=true;$('odintsovo-result').hidden=true;$('odintsovo-play').hidden=false;
  $('odintsovo-hint').textContent=selected?'Лови Кобилджона! Тимофей управляется тобой.':'Убегай! Тимофей анализирует расстояние и пытается перехватить тебя.';
  const canvas=$('odintsovo-canvas'),ctx=canvas.getContext('2d');g.ctx=ctx;
@@ -6044,11 +6044,11 @@ function startOdintsovoRound(selected){
   $('odintsovo-result-title').textContent=won?(selected?'ТИМОФЕЙ ПОЙМАЛ!':'КОБИЛДЖОН СБЕЖАЛ!'):(selected?'КОБИЛДЖОН СБЕЖАЛ!':'ГОЛДА😂');
   $('odintsovo-result-text').textContent=reason+' Результат: '+points+' очков.';
   if(!selected&&won){$('odintsovo-result-emoji').textContent='🏫💨';$('odintsovo-street-scene').hidden=false;$('odintsovo-result-text').textContent='Снаружи школы Тимофей стоит у входа, а Кобилджон уже убегает по улице! Рекорд: '+points+' очков.';}else{$('odintsovo-street-scene').hidden=true;}
-  if(!selected&&!won)$('odintsovo-result-title').textContent='ГОЛДА😂';
+  if(!selected&&!won)$('odintsovo-result-title').textContent='ГОЛДА😂';if(selected&&won){$('odintsovo-result-title').textContent='ГОЛДА😂';$('odintsovo-result-text').textContent='Тимофей поймал Кобилджона! Кобилджон кричит: «ГОЛДА😂». Результат: '+points+' очков.';}
  }
  function tick(now){
   if(g.finished)return;const dt=Math.min(.04,(now-g.lastAt)/1000||.016);g.lastAt=now;const runnerHuman=!selected,active=now<g.dashUntil;
-  const humanSpeed=(selected?218:205)*(active?1.85:1);let aiSpeed=selected?Math.max(218,228-Math.max(0,45-Math.abs(g.progress-g.botProgress)*.12)):Math.min(275,235+Math.max(0,105-Math.abs(g.progress-g.botProgress)*.28));
+  const humanSpeed=(selected?218:205)*(active?1.85:1);let aiSpeed=selected?Math.max(218,228-Math.max(0,45-Math.abs(g.progress-g.botProgress)*.12)):Math.min(250,215+Math.max(0,75-Math.abs(g.progress-g.botProgress)*.18));
   g.progress+=humanSpeed*dt;g.botProgress+=aiSpeed*dt;
   g.playerVy-=1500*dt;g.playerJump=Math.max(0,g.playerJump+g.playerVy*dt/580);if(!g.playerJump)g.playerVy=0;g.botVy-=1500*dt;g.botJump=Math.max(0,g.botJump+g.botVy*dt/580);if(!g.botJump)g.botVy=0;
   const near=world=>g.obstacles.find(o=>!o.done&&o.at-world>0&&o.at-world<90);const po=near(g.progress),bo=near(g.botProgress);
