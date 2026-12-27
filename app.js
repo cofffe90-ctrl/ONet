@@ -5869,21 +5869,34 @@ function drawRace(){
   for(let i=0;i<pts.length;i+=7){const p=pts[i],nx=-p.ty,ny=p.tx;for(const side of [-1,1]){
     const x=p.x+nx*side*190,y=p.y+ny*side*190;ctx.fillStyle='#151719';ctx.beginPath();ctx.arc(x,y,13,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#92999a';ctx.lineWidth=4;ctx.stroke();ctx.fillStyle='#34393b';ctx.beginPath();ctx.arc(x,y,5,0,Math.PI*2);ctx.fill();
   }}
-  // Spectators appear only at selected roadside sections, not along the whole circuit.
-  for(let i=0;i<pts.length;i+=1){
-    const p=pts[i],section=Math.floor(i/pts.length*12);
+  // Gray multi-tier grandstands appear in several separated sections of the circuit.
+  // Each spectator gets an individual deterministic shirt color (not one color per group).
+  const shirtPalette=['#e84b4b','#f2c230','#287fc7','#f4f1e8','#39a66b','#9b63c9','#f08a32','#e45ca7','#32b9b2','#5966d8','#a6c83b','#8b5a3c'];
+  for(let i=0;i<pts.length;i+=4){
+    const section=Math.floor(i/pts.length*12);
     if(![1,4,7,10].includes(section))continue;
-    const nx=-p.ty,ny=p.tx;
+    const p=pts[i],nx=-p.ty,ny=p.tx;
     for(const side of [-1,1]){
-      const x=p.x+nx*side*218,y=p.y+ny*side*218;
-      ctx.save();ctx.translate(x,y);ctx.rotate(Math.atan2(p.ty,p.tx));
-      ctx.fillStyle='rgba(20,25,28,.2)';ctx.beginPath();ctx.ellipse(0,18,14,7,0,0,Math.PI*2);ctx.fill();
-      ctx.fillStyle=['#e85b55','#f0c84b','#56a6df','#f3f0e8'][Math.floor(i/5)%4];ctx.beginPath();ctx.roundRect(-8,-3,16,24,5);ctx.fill();
-      ctx.fillStyle='#efc49b';ctx.beginPath();ctx.arc(0,-12,8,0,Math.PI*2);ctx.fill();
-      const wave=Math.sin(g.travel*.045+i+side)*5;
-      ctx.strokeStyle='#efc49b';ctx.lineWidth=5;ctx.lineCap='round';
-      ctx.beginPath();ctx.moveTo(-6,2);ctx.lineTo(-15,-8-wave);ctx.moveTo(6,2);ctx.lineTo(15,-9+wave);ctx.stroke();
-      ctx.strokeStyle='#30343a';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(-4,19);ctx.lineTo(-6,28);ctx.moveTo(4,19);ctx.lineTo(6,28);ctx.stroke();
+      const x=p.x+nx*side*224,y=p.y+ny*side*224;
+      ctx.save();ctx.translate(x,y);ctx.rotate(Math.atan2(p.ty,-p.tx));
+      // Four visible gray seating tiers, stacked like a real small stadium stand.
+      for(let row=0;row<4;row++){
+        const depth=row*25;
+        ctx.fillStyle='#777f83';ctx.fillRect(-27,depth-5,54,18);
+        ctx.fillStyle='#aeb5b7';ctx.fillRect(-27,depth-7,54,4);
+        ctx.fillStyle='#555d61';ctx.fillRect(-27,depth+12,54,5);
+        // A fan on every tier, with a different shirt color for each person.
+        let seed=(i*73856093)^(row*19349663)^(side*83492791);seed=Math.abs(seed);
+        const shirt=shirtPalette[seed%shirtPalette.length];
+        const sway=Math.sin(g.travel*.035+i*.71+row*1.9+side)*2.5;
+        ctx.fillStyle='rgba(0,0,0,.2)';ctx.beginPath();ctx.ellipse(0,depth+10,9,3,0,0,Math.PI*2);ctx.fill();
+        ctx.fillStyle=shirt;ctx.beginPath();ctx.roundRect(-7,depth-2+sway,14,17,4);ctx.fill();
+        ctx.fillStyle='#efc49b';ctx.beginPath();ctx.arc(0,depth-9+sway,7,0,Math.PI*2);ctx.fill();
+        ctx.fillStyle='#30343a';ctx.beginPath();ctx.arc(0,depth-12+sway,7,Math.PI,Math.PI*2);ctx.fill();
+        ctx.strokeStyle='#efc49b';ctx.lineWidth=3.5;ctx.lineCap='round';
+        const wave=Math.sin(g.travel*.06+i+row*2)*4;
+        ctx.beginPath();ctx.moveTo(-5,depth+2+sway);ctx.lineTo(-12,depth-7+wave+sway);ctx.moveTo(5,depth+2+sway);ctx.lineTo(12,depth-8-wave+sway);ctx.stroke();
+      }
       ctx.restore();
     }
   }
