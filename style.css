@@ -6485,3 +6485,24 @@ body.dark-theme .screen > .header::after {
 }
 #screen-profile .profile-messenger-time .messenger-time-ring { width:132px; height:132px; }
 #screen-profile .profile-messenger-time .messenger-time-ring strong { font-size:34px; }
+
+/* Reuse the profile's existing orbit artwork for the first frame; do not draw a second pair of rings. */
+#screen-profile .profile-avatar.frame-orbit::before,
+#screen-profile .profile-avatar.frame-orbit::after,
+.partner-profile-avatar.frame-orbit::before,
+.partner-profile-avatar.frame-orbit::after { content:none !important; display:none !important; }
+#screen-profile .change-avatar-frame-button {
+  display:flex !important; align-items:center !important; justify-content:center !important;
+  visibility:visible !important; opacity:1 !important; position:relative !important;
+  z-index:5 !important; width:100% !important; min-height:44px !important;
+  margin:10px 0 !important; padding:10px 14px !important;
+  border:1px solid var(--border) !important; border-radius:12px !important;
+  background:var(--accent-light) !important; color:var(--text) !important;
+  font-size:14px !important; font-weight:650 !important; cursor:pointer !important;
+}
+#screen-profile .profile-messenger-time {
+  display:flex !important; width:100% !important; min-height:170px !important;
+  margin:24px auto 16px !important; padding:22px 0 16px !important;
+  align-items:center !important; justify-content:center !important;
+  border-top:1px solid var(--border) !important;
+}
