@@ -1714,7 +1714,7 @@ function golfPointerMove(event) {
   drawGolfCourse();
 }
 
-// Shared lightweight Web Audio for the mini-games. Audio starts only after a user gesture.
+// Общий звук интерфейса и сообщений. Запускается только после жеста пользователя.
 let onetArcadeAudioContext = null;
 function onetGetArcadeAudioContext() {
   const AudioCtor = window.AudioContext || window.webkitAudioContext;
@@ -1724,6 +1724,39 @@ function onetGetArcadeAudioContext() {
     if (onetArcadeAudioContext.state === 'suspended') onetArcadeAudioContext.resume().catch(()=>{});
     return onetArcadeAudioContext;
   } catch (_) { return null; }
+}
+function onetUnlockAppAudio() {
+  const ctx = onetGetArcadeAudioContext();
+  if (ctx && ctx.state === 'suspended') ctx.resume().catch(()=>{});
+  const raceCtx = activeRaceGame?.engineAudio?.ctx;
+  if (raceCtx && raceCtx.state === 'suspended') raceCtx.resume().catch(()=>{});
+}
+document.addEventListener('pointerdown', onetUnlockAppAudio, true);
+document.addEventListener('keydown', onetUnlockAppAudio, true);
+
+function onetPlayMessageSound(kind) {
+  const ctx = onetGetArcadeAudioContext();
+  if (!ctx) return;
+  const play = () => {
+    try {
+      const t = ctx.currentTime;
+      const notes = kind === 'received' ? [560, 790] : [690];
+      notes.forEach((frequency, index) => {
+        const start = t + index * (kind === 'received' ? .105 : 0);
+        const osc = ctx.createOscillator(), gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(frequency, start);
+        osc.frequency.exponentialRampToValueAtTime(frequency * (kind === 'received' ? 1.12 : .78), start + .095);
+        gain.gain.setValueAtTime(.0001, start);
+        gain.gain.exponentialRampToValueAtTime(kind === 'received' ? .105 : .085, start + .012);
+        gain.gain.exponentialRampToValueAtTime(.0001, start + .14);
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.start(start); osc.stop(start + .15);
+      });
+    } catch (_) {}
+  };
+  if (ctx.state === 'suspended') ctx.resume().then(play).catch(()=>{});
+  else play();
 }
 function onetPlayGolfHit(power) {
   const ctx = onetGetArcadeAudioContext();
@@ -3126,6 +3159,7 @@ async function sendMessage() {
 
     if (!error && data) {
       messageInput.value = '';
+      onetPlayMessageSound('sent');
       clearTimeout(typingStopTimer);
       sendTypingState(false);
       onetComposerRefresh();
@@ -3273,6 +3307,10 @@ function subscribeToNewMessages() {
         const newMsg = payload.new;
         const msgChatId = newMsg.chat_id || 'global';
         const room = document.getElementById('screen-chat-room');
+
+        if (String(newMsg.sender_id) !== String(myProfile?.id)) {
+          onetPlayMessageSound('received');
+        }
 
         if (String(msgChatId) === String(currentChatId) && room?.classList.contains('active')) {
           addMessageToScreen(newMsg);
