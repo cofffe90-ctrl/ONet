@@ -390,8 +390,6 @@ function applyAvatarFrame(element, frame) {
   const selected = normalizeAvatarFrame(frame);
   element.classList.remove('frame-orbit', 'frame-leaves-green', 'frame-leaves-gold');
   element.classList.add('onet-avatar-frame', 'frame-' + selected);
-  const orbitWrap = element.closest('.profile-avatar-orbit, .partner-profile-avatar-orbit');
-  if (orbitWrap) orbitWrap.classList.toggle('has-leaf-frame', selected !== 'orbit');
   let art = element.querySelector(':scope > .avatar-frame-art');
   if (selected === 'leaves_green' || selected === 'leaves_gold') {
     if (!art) {
