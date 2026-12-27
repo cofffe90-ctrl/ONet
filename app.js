@@ -5671,7 +5671,7 @@ function raceTrack(seed){
 function openCrusherGame(){
  const old=document.getElementById('onet-crusher-overlay');if(old)old.remove();
  const el=document.createElement('div');el.id='onet-crusher-overlay';el.className='crusher-overlay';
- el.innerHTML='<div class="crusher-shell"><header><button class="crusher-close" type="button">×</button><div><b>🚜 КРУШИТЬ ВСЁ</b><small>ГОРОДСКОЙ ЗАЕЗД · 60 СЕКУНД</small></div><strong id="crusher-time">60</strong></header><div class="crusher-stats"><span>РАЗРУШЕНО <b id="crusher-count">0</b></span><span>ОЧКИ <b id="crusher-score">0</b></span><span>СКОРОСТЬ <b id="crusher-speed">0</b></span></div><canvas id="crusher-canvas" width="420" height="560"></canvas><div class="crusher-controls"><div class="crusher-wheel-wrap"><div class="crusher-wheel" id="crusher-wheel"><i></i><i></i><i></i><b></b></div><small>РУЛЬ</small></div><div class="crusher-pedals"><button data-k="gas" type="button">▲<small>ВПЕРЁД</small></button><button data-k="reverse" type="button">▼<small>НАЗАД</small></button></div></div><p>Крути руль и дави на газ. Чтобы снести дом, въедь в него и проедь сквозь стены!</p><div id="crusher-end" hidden><b>ВРЕМЯ ВЫШЛО!</b><strong id="crusher-final"></strong><button id="crusher-again" type="button">ЕЩЁ РАЗ</button></div></div>';
+ el.innerHTML='<div class="crusher-shell"><header><button class="crusher-close" type="button">×</button><div><b>🚜 КРУШИТЬ ВСЁ</b><small>ГОРОДСКОЙ ЗАЕЗД · 60 СЕКУНД</small></div><strong id="crusher-time">60</strong></header><div class="crusher-stats"><span>РАЗРУШЕНО <b id="crusher-count">0</b></span><span>ОЧКИ <b id="crusher-score">0</b></span><span>СКОРОСТЬ <b id="crusher-speed">0</b></span></div><canvas id="crusher-canvas" width="420" height="560"></canvas><div class="crusher-controls"><div class="crusher-pedals"><button data-k="gas" type="button">▲<small>ВПЕРЁД</small></button><button data-k="reverse" type="button">▼<small>НАЗАД</small></button></div><div class="crusher-wheel-wrap"><div class="crusher-wheel" id="crusher-wheel"><i></i><i></i><i></i><b></b></div><small>РУЛЬ</small></div></div><p>Крути руль и дави на газ. Чтобы снести дом, въедь в него и проедь сквозь стены!</p><div id="crusher-end" hidden><b>ВРЕМЯ ВЫШЛО!</b><strong id="crusher-final"></strong><button id="crusher-again" type="button">ЕЩЁ РАЗ</button></div></div>';
  document.body.appendChild(el);
  const c=el.querySelector('canvas'),x=c.getContext('2d'),build=[],people=[],cars=[],decor=[],particles=[],dust=[];
  let seed=9341;const rand=()=>((seed=(seed*1664525+1013904223)>>>0)/4294967296);
@@ -5694,8 +5694,8 @@ function openCrusherGame(){
  for(let j=0;j<7;j++)for(let i=0;i<7;i++){
   const cx=i*440,cy=j*440;
   for(let n=0;n<3;n++)for(let side of [-1,1]){
-   const vertical=rand()<.5,off=(rand()-.5)*90;
-   decor.push({type:pick(['tree','lamp','bench','hydrant','bin']),x:vertical?cx+side*94+off:cx+off,y:vertical?cy+off:cy+side*94+off,scale:.7+rand()*.7,phase:rand()*6});
+   const vertical=rand()<.5,off=(rand()-.5)*64,curb=112+rand()*22;
+   decor.push({type:pick(['tree','lamp','bench','hydrant','bin']),x:vertical?cx+side*curb:cx+off,y:vertical?cy+off:cy+side*curb,scale:.7+rand()*.7,phase:rand()*6});
   }
  }
  const g={x:440,y:220,a:0,v:0,gas:false,reverse:false,steer:0,steerTarget:0,score:0,count:0,t:60,last:performance.now(),raf:0,done:false,shake:0,hitCooldown:0};
@@ -5710,7 +5710,7 @@ function openCrusherGame(){
  el.querySelectorAll('[data-k]').forEach(b=>{const k=b.dataset.k;b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture?.(e.pointerId);g[k]=true;};['pointerup','pointercancel','lostpointercapture'].forEach(v=>b.addEventListener(v,()=>g[k]=false));});
  const wheel=el.querySelector('#crusher-wheel');let wheelLast=0;
  wheel.addEventListener('pointerdown',e=>{e.preventDefault();wheel.setPointerCapture?.(e.pointerId);wheelLast=e.clientX;});
- wheel.addEventListener('pointermove',e=>{if(!wheel.hasPointerCapture?.(e.pointerId))return;const r=wheel.getBoundingClientRect();g.steerTarget=Math.max(-1,Math.min(1,(e.clientX-(r.left+r.width/2))/(r.width*.34)));});
+ wheel.addEventListener('pointermove',e=>{if(!wheel.hasPointerCapture?.(e.pointerId))return;const r=wheel.getBoundingClientRect();g.steerTarget=Math.max(-1,Math.min(1,(e.clientX-(r.left+r.width/2))/(r.width*.62)));});
  const wheelReset=()=>g.steerTarget=0;['pointerup','pointercancel','lostpointercapture'].forEach(v=>wheel.addEventListener(v,wheelReset));
  const spawnPerson=p=>{const vertical=rand()<.5;p.x=vertical?Math.round(rand()*7)*440+(rand()-.5)*88:rand()*3080;p.y=vertical?rand()*3080:Math.round(rand()*7)*440+(rand()-.5)*88;p.a=rand()*6.28;p.v=13+rand()*28;};
  const burst=(bx,by,n,color)=>{for(let q=0;q<n;q++){const a=rand()*Math.PI*2,s=35+rand()*210;particles.push({x:bx,y:by,vx:Math.cos(a)*s,vy:Math.sin(a)*s-35,life:.45+rand()*.8,max:1.25,r:2+rand()*7,color,rot:rand()*6});}};
@@ -5719,7 +5719,7 @@ function openCrusherGame(){
   // city blocks, road asphalt and lane markings
   for(let n=0;n<=3080;n+=440){x.fillStyle='#555d60';x.fillRect(n-72,0,144,3080);x.fillRect(0,n-72,3080,144);x.fillStyle='#d5d0b6';for(let z=0;z<3080;z+=92){x.fillRect(n-2,z,4,34);x.fillRect(z,n-2,34,4);}x.fillStyle='#c2b9a2';x.fillRect(n-77,0,5,3080);x.fillRect(n+72,0,5,3080);x.fillRect(0,n-77,3080,5);x.fillRect(0,n+72,3080,5);}
   // parks and street furniture
-  for(const d of decor){x.save();x.translate(d.x,d.y);x.scale(d.scale,d.scale);if(d.type==='tree'){x.fillStyle='#65523c';x.fillRect(-3,0,6,13);x.fillStyle='#315f3d';x.beginPath();x.arc(0,-5,13,0,7);x.fill();x.fillStyle='#4e8650';x.beginPath();x.arc(-5,-10,7,0,7);x.fill();}else if(d.type==='lamp'){x.fillStyle='#3c4240';x.fillRect(-2,-16,4,32);x.fillStyle='#f7e6a5';x.beginPath();x.arc(0,-18,4,0,7);x.fill();}else if(d.type==='bench'){x.fillStyle='#684d37';x.fillRect(-11,-3,22,6);x.fillStyle='#4c5550';x.fillRect(-9,3,3,7);x.fillRect(6,3,3,7);}else{x.fillStyle=d.type==='hydrant'?'#d94b37':'#39494a';x.fillRect(-5,-7,10,14);}x.restore();}
+  for(const d of decor){x.save();x.translate(d.x,d.y);x.scale(d.scale,d.scale);if(d.type==='tree'){x.fillStyle='#65523c';x.fillRect(-3,0,6,13);x.fillStyle='#315f3d';x.beginPath();x.arc(0,-5,13,0,7);x.fill();x.fillStyle='#4e8650';x.beginPath();x.arc(-5,-10,7,0,7);x.fill();}else if(d.type==='lamp'){x.fillStyle='#3c4240';x.fillRect(-2,-16,4,32);x.fillStyle='#f7e6a5';x.beginPath();x.arc(0,-18,4,0,7);x.fill();}else if(d.type==='bench'){x.fillStyle='#684d37';x.fillRect(-11,-3,22,6);x.fillStyle='#4c5550';x.fillRect(-9,3,3,7);x.fillRect(6,3,3,7);}else if(d.type==='hydrant'){x.fillStyle='#d5b45b';x.beginPath();x.roundRect(-4,-7,8,14,3);x.fill();x.fillRect(-6,-3,12,4);x.fillStyle='#f0d98a';x.fillRect(-2,-9,4,3);}else{x.fillStyle='#39494a';x.beginPath();x.roundRect(-5,-7,10,14,2);x.fill();}x.restore();}
   for(const b of build){
    if(b.dead){x.fillStyle='#756f64';x.fillRect(b.x,b.y,b.w,b.h);x.fillStyle='#5e5a52';x.fillRect(b.x+5,b.y+5,b.w-10,b.h-10);for(const r of b.rubble){x.save();x.translate(r.x,r.y);x.rotate(r.a);x.fillStyle=r.color;x.fillRect(-r.s/2,-r.s/2,r.s,r.s*.65);x.restore();}x.fillStyle='#c2b49b';for(let q=0;q<12;q++){x.fillRect(b.x+((q*37)%b.w),b.y+((q*23)%b.h),8,6);}continue;}
    // shadow, walls, roof, architectural variation
@@ -5746,10 +5746,10 @@ function openCrusherGame(){
  }
  function tick(now){
   if(g.done)return;const dt=Math.min(.04,(now-g.last)/1000);g.last=now;g.t=Math.max(0,g.t-dt);
-  const accel= g.gas?205:0,rev=g.reverse?-155:0;
-  if(accel)g.v=Math.min(245,g.v+accel*dt);else if(rev)g.v=Math.max(-95,g.v+rev*dt);else g.v*=Math.max(0,1-dt*.72);
-  g.steer+=(g.steerTarget-g.steer)*Math.min(1,dt*7);
-  if(Math.abs(g.v)>2)g.a+=g.steer*dt*(.9+Math.abs(g.v)/155)*Math.sign(g.v);
+  const accel=g.gas?245:0,rev=g.reverse?-205:0;
+  if(accel)g.v=Math.min(205,g.v+accel*dt);else if(rev)g.v=Math.max(-82,g.v+rev*dt);else g.v*=Math.max(0,1-dt*1.05);
+  g.steer+=(g.steerTarget-g.steer)*Math.min(1,dt*5.2);
+  if(Math.abs(g.v)>2)g.a+=g.steer*dt*(.52+Math.abs(g.v)/420)*Math.sign(g.v);
   const nx=g.x+Math.sin(g.a)*g.v*dt,ny=g.y-Math.cos(g.a)*g.v*dt;
   let touching=null;
   for(const b of build){if(b.dead)continue;const cx=Math.max(b.x,Math.min(nx,b.x+b.w)),cy=Math.max(b.y,Math.min(ny,b.y+b.h));if(Math.hypot(nx-cx,ny-cy)<34){touching=b;break;}}
