@@ -6263,7 +6263,6 @@ function startOdintsovoRound(selected){
     ctx.fillText('СПУСК С '+level+' НА '+(level+1)+' ЭТАЖ',195,135);
     ctx.textAlign='left';
    }
-   }
    if(type!==3){ctx.fillStyle=type===2?'#b8a88f':'#a8a99f';ctx.fillRect(0,440,390,150);ctx.fillStyle='#8c8b7f';ctx.fillRect(0,440,390,8);}
    ctx.restore();
   }
