@@ -6377,3 +6377,6 @@ body.dark-theme .screen > .header::after {
 #odintsovo-chase-overlay #odintsovo-canvas{overflow:hidden}
 #odintsovo-chase-overlay .odintsovo-progress{overflow:hidden}
 #odintsovo-chase-overlay .odintsovo-controls button{touch-action:manipulation}
+
+#odintsovo-chase-overlay #odintsovo-canvas{display:block;width:100%;height:auto;max-height:none;aspect-ratio:390/590;object-fit:fill;border-radius:16px;background:#d6e8df}
+#odintsovo-chase-overlay .odintsovo-controls button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
