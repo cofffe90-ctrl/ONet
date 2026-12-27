@@ -5816,16 +5816,22 @@ function updateRaceAI(g,dt,now){
         car.hitUntil=other.hitUntil=now+800;
       }
     }
-    const longitudinal=raceWrapDelta(car.distance,playerDistance,g.track.length);
-    const lateral=car.lane-playerLane;
-    if(Math.abs(longitudinal)<128&&Math.abs(lateral)<76&&now>g.collisionCooldown&&now>car.hitUntil){
-      const side=lateral===0?(i%2?1:-1):Math.sign(lateral);
-      g.speed*=.62;g.worldX+=player.point.nx*side*34;g.worldY+=player.point.ny*side*34;
-      g.collisionCooldown=now+520;car.hitUntil=now+950;
-      car.laneTarget=Math.max(-112,Math.min(112,car.lane+side*72));
-      car.speed*=.88;
-      for(let k=0;k<9;k++)raceSpawnParticle(g.sparks,g.worldX+(Math.random()-.5)*35,g.worldY+(Math.random()-.5)*35,Math.random()*190-95,Math.random()*-150-25,.22+Math.random()*.2,2+Math.random()*2);
-      g.overlay.querySelector('#race-hint').textContent='Контакт! Машины столкнулись — попробуй подрезать соперника или увернуться.';
+    // Real car-to-car contact: compare the actual world positions in the player's
+    // rotated car space, using the visible body dimensions rather than track lanes.
+    const dx=car.x-g.worldX,dy=car.y-g.worldY;
+    const forwardX=Math.sin(g.heading),forwardY=-Math.cos(g.heading);
+    const rightX=Math.cos(g.heading),rightY=Math.sin(g.heading);
+    const along=dx*forwardX+dy*forwardY;
+    const across=dx*rightX+dy*rightY;
+    if(Math.abs(along)<112&&Math.abs(across)<61&&now>g.collisionCooldown&&now>car.hitUntil){
+      const side=across===0?(i%2?1:-1):Math.sign(across);
+      const impact=Math.max(.48,Math.min(.82,Math.abs(g.speed)/620));
+      g.speed*=.42;
+      g.worldX-=rightX*side*38;g.worldY-=rightY*side*38;
+      car.laneTarget=Math.max(-118,Math.min(118,car.lane+side*86));
+      car.speed*=.78;car.hitUntil=now+1050;g.collisionCooldown=now+680;
+      for(let k=0;k<18;k++)raceSpawnParticle(g.sparks,g.worldX+(Math.random()-.5)*44,g.worldY+(Math.random()-.5)*55,Math.random()*300-150,Math.random()*-220-35,.28+Math.random()*.25,2+Math.random()*3);
+      g.overlay.querySelector('#race-hint').textContent='СИЛЬНЫЙ УДАР! Машины столкнулись — тебя отбросило, скорость потеряна.';
     }
   }
 }
@@ -5869,34 +5875,43 @@ function drawRace(){
   for(let i=0;i<pts.length;i+=7){const p=pts[i],nx=-p.ty,ny=p.tx;for(const side of [-1,1]){
     const x=p.x+nx*side*190,y=p.y+ny*side*190;ctx.fillStyle='#151719';ctx.beginPath();ctx.arc(x,y,13,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#92999a';ctx.lineWidth=4;ctx.stroke();ctx.fillStyle='#34393b';ctx.beginPath();ctx.arc(x,y,5,0,Math.PI*2);ctx.fill();
   }}
-  // Gray multi-tier grandstands appear in several separated sections of the circuit.
-  // Each spectator gets an individual deterministic shirt color (not one color per group).
+  // One continuous grandstand on a single side of the circuit.
+  // Build its four seating tiers as long curved platforms following the road.
   const shirtPalette=['#e84b4b','#f2c230','#287fc7','#f4f1e8','#39a66b','#9b63c9','#f08a32','#e45ca7','#32b9b2','#5966d8','#a6c83b','#8b5a3c'];
-  for(let i=0;i<pts.length;i+=4){
-    const section=Math.floor(i/pts.length*12);
-    if(![1,4,7,10].includes(section))continue;
-    const p=pts[i],nx=-p.ty,ny=p.tx;
-    for(const side of [-1,1]){
-      const x=p.x+nx*side*224,y=p.y+ny*side*224;
-      ctx.save();ctx.translate(x,y);ctx.rotate(Math.atan2(p.ty,-p.tx));
-      // Four visible gray seating tiers, stacked like a real small stadium stand.
-      for(let row=0;row<4;row++){
-        const depth=row*25;
-        ctx.fillStyle='#777f83';ctx.fillRect(-27,depth-5,54,18);
-        ctx.fillStyle='#aeb5b7';ctx.fillRect(-27,depth-7,54,4);
-        ctx.fillStyle='#555d61';ctx.fillRect(-27,depth+12,54,5);
-        // A fan on every tier, with a different shirt color for each person.
-        let seed=(i*73856093)^(row*19349663)^(side*83492791);seed=Math.abs(seed);
-        const shirt=shirtPalette[seed%shirtPalette.length];
-        const sway=Math.sin(g.travel*.035+i*.71+row*1.9+side)*2.5;
-        ctx.fillStyle='rgba(0,0,0,.2)';ctx.beginPath();ctx.ellipse(0,depth+10,9,3,0,0,Math.PI*2);ctx.fill();
-        ctx.fillStyle=shirt;ctx.beginPath();ctx.roundRect(-7,depth-2+sway,14,17,4);ctx.fill();
-        ctx.fillStyle='#efc49b';ctx.beginPath();ctx.arc(0,depth-9+sway,7,0,Math.PI*2);ctx.fill();
-        ctx.fillStyle='#30343a';ctx.beginPath();ctx.arc(0,depth-12+sway,7,Math.PI,Math.PI*2);ctx.fill();
-        ctx.strokeStyle='#efc49b';ctx.lineWidth=3.5;ctx.lineCap='round';
-        const wave=Math.sin(g.travel*.06+i+row*2)*4;
-        ctx.beginPath();ctx.moveTo(-5,depth+2+sway);ctx.lineTo(-12,depth-7+wave+sway);ctx.moveTo(5,depth+2+sway);ctx.lineTo(12,depth-8-wave+sway);ctx.stroke();
-      }
+  const standSide=1,standStart=.16,standEnd=.43;
+  const standPoint=(p,offset)=>({x:p.x+p.nx*standSide*offset,y:p.y+p.ny*standSide*offset});
+  for(let tier=0;tier<4;tier++){
+    const offset=222+tier*34;
+    ctx.beginPath();let started=false;
+    for(let i=0;i<pts.length;i++){
+      const progress=i/pts.length;if(progress<standStart||progress>standEnd)continue;
+      const p=pts[i],q=standPoint(p,offset);
+      if(!started){ctx.moveTo(q.x,q.y);started=true;}else ctx.lineTo(q.x,q.y);
+    }
+    ctx.lineCap='butt';ctx.lineJoin='round';
+    ctx.strokeStyle='#555e63';ctx.lineWidth=38;ctx.stroke();
+    ctx.strokeStyle='#9da6aa';ctx.lineWidth=30;ctx.stroke();
+    ctx.strokeStyle='#c1c7c9';ctx.lineWidth=4;ctx.stroke();
+    ctx.strokeStyle='#424a4e';ctx.lineWidth=5;ctx.beginPath();
+    for(let i=0;i<pts.length;i++){const progress=i/pts.length;if(progress<standStart||progress>standEnd)continue;const q=standPoint(pts[i],offset+17);if(i===0)ctx.moveTo(q.x,q.y);else ctx.lineTo(q.x,q.y);}
+    ctx.stroke();
+  }
+  // Individually drawn spectators fill the full length of the stand, tier by tier.
+  for(let i=0;i<pts.length;i+=3){
+    const progress=i/pts.length;if(progress<standStart||progress>standEnd)continue;
+    const p=pts[i],angle=Math.atan2(p.ty,-p.tx);
+    for(let row=0;row<4;row++){
+      const q=standPoint(p,239+row*34);
+      const seed=(i*73856093)^(row*19349663);const shirt=shirtPalette[Math.abs(seed)%shirtPalette.length];
+      const sway=Math.sin(g.travel*.035+i*.71+row*1.9)*2;
+      ctx.save();ctx.translate(q.x,q.y);ctx.rotate(angle);
+      ctx.fillStyle='rgba(0,0,0,.24)';ctx.beginPath();ctx.ellipse(0,8,8,3,0,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle=shirt;ctx.beginPath();ctx.roundRect(-6,-1+sway,12,15,4);ctx.fill();
+      ctx.fillStyle='#efc49b';ctx.beginPath();ctx.arc(0,-8+sway,6,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle='#30343a';ctx.beginPath();ctx.arc(0,-10+sway,6,Math.PI,Math.PI*2);ctx.fill();
+      ctx.strokeStyle='#efc49b';ctx.lineWidth=3;ctx.lineCap='round';
+      const wave=Math.sin(g.travel*.06+i+row*2)*4;
+      ctx.beginPath();ctx.moveTo(-4,2+sway);ctx.lineTo(-10,-6+wave+sway);ctx.moveTo(4,2+sway);ctx.lineTo(10,-7-wave+sway);ctx.stroke();
       ctx.restore();
     }
   }
