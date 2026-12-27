@@ -6169,7 +6169,7 @@ function startOdintsovoRound(selected){
   $('odintsovo-hint').textContent='БЕГИ ПО ШКОЛЕ. ПРЫЖОК — ДЛЯ МАНЁВРА, РЫВОК — ЧТОБЫ УСКОРИТЬСЯ.';
   draw(now);g.raf=requestAnimationFrame(tick);
  }
-
+ g.raf=requestAnimationFrame(tick);
 }
 function odintsovoJump(){odintsovoGame?.jump?.();}function odintsovoDash(){odintsovoGame?.dash?.();}
 
