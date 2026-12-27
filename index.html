@@ -96,7 +96,11 @@
         <div class="profile-presence-card" aria-label="Ваш статус: онлайн"><span class="profile-presence-dot"></span><span class="profile-presence-label">Онлайн</span></div>
         <div class="profile-stats">
           <p>ID: <strong id="profile-id">....</strong></p>
-          <p>Ранг: <strong>0</strong></p>
+          <p>Ранг: <strong id="profile-rank-value">0</strong></p>
+        </div>
+        <div id="profile-messenger-time" class="profile-messenger-time" aria-label="Время, проведённое в ONet">
+          <div class="messenger-time-ring"><div><strong>0</strong><span>минут</span></div></div>
+          <div class="messenger-time-caption">Проведено в ONet</div>
         </div>
         <div class="input-group">
           <label>Изменить имя:</label>
@@ -339,6 +343,23 @@
       </div>
     </div>
   </div>
+  <div id="avatar-frame-picker-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="avatar-frame-picker-title" onclick="if(event.target===this)closeAvatarFramePicker()">
+    <div class="modal-content avatar-picker-content avatar-frame-picker-content">
+      <button class="avatar-picker-close" type="button" onclick="closeAvatarFramePicker()" aria-label="Закрыть">×</button>
+      <h3 id="avatar-frame-picker-title">Выберите рамку</h3>
+      <div class="avatar-frame-options">
+        <button type="button" class="avatar-frame-option" data-avatar-frame="orbit" data-required-rank="0" onclick="chooseAvatarFrame('orbit')">
+          <span class="avatar-frame-preview frame-orbit"><i></i><i></i></span><strong>Вращающиеся полоски</strong><small class="avatar-frame-status">Доступна</small>
+        </button>
+        <button type="button" class="avatar-frame-option" data-avatar-frame="leaves_green" data-required-rank="3" onclick="chooseAvatarFrame('leaves_green')">
+          <span class="avatar-frame-preview frame-leaves-green"><i></i><i></i><i></i><i></i></span><strong>Зелёные листья</strong><small class="avatar-frame-status">Откроется на 3 ранге</small>
+        </button>
+        <button type="button" class="avatar-frame-option" data-avatar-frame="leaves_gold" data-required-rank="5" onclick="chooseAvatarFrame('leaves_gold')">
+          <span class="avatar-frame-preview frame-leaves-gold"><i></i><i></i><i></i><i></i></span><strong>Золотые листья</strong><small class="avatar-frame-status">Откроется на 5 ранге</small>
+        </button>
+      </div>
+    </div>
+  </div>
   <div id="personal-theme-modal" class="modal-overlay">
     <div class="modal-content personal-theme-content">
       <h3>Персональная тема</h3>
@@ -371,6 +392,10 @@
     </div>
     <h2 id="partner-profile-name">Пользователь</h2>
     <div id="partner-profile-presence" class="partner-profile-presence">Статус неизвестен</div>
+    <div id="partner-profile-messenger-time" class="partner-profile-messenger-time">
+      <div class="messenger-time-ring"><div><strong>0</strong><span>минут</span></div></div>
+      <div class="messenger-time-caption">Проведено в ONet</div>
+    </div>
     <div class="partner-profile-main-info">
       <div><span>ID</span><strong id="partner-profile-id">—</strong></div>
       <div><span>Ранг</span><strong id="partner-profile-rank">—</strong></div>
