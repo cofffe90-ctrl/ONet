@@ -6153,7 +6153,32 @@ function startOdintsovoRound(selected){
  const jump=()=>{if(!g.finished&&g.playerJump<=0){g.playerVy=620;g.playerJump=1;}};const dash=()=>{const n=performance.now();if(!g.finished&&n>=g.dashReadyAt){g.dashUntil=n+800;g.dashReadyAt=n+10000;}};
  g.jump=jump;g.dash=dash;const key=e=>{if(e.code==='Space'||e.code==='ArrowUp'){e.preventDefault();jump();}if(e.code==='ShiftLeft'||e.code==='ShiftRight'){e.preventDefault();dash();}};window.addEventListener('keydown',key);g.cleanup=()=>window.removeEventListener('keydown',key);
  const rr=(x,y,w,h,r,fill,stroke)=>{ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fillStyle=fill;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=3;ctx.stroke();}};
- function person(x,y,name,color,height){ctx.save();ctx.translate(x,y-height);ctx.fillStyle='#222';ctx.lineWidth=8;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(-5,-28);ctx.lineTo(-12,-3);ctx.moveTo(5,-28);ctx.lineTo(12,-3);ctx.stroke();rr(-13,-64,26,38,7,color,'#fff');ctx.fillStyle='#edbd9e';ctx.beginPath();ctx.arc(0,-78,14,0,7);ctx.fill();ctx.fillStyle='#493124';ctx.beginPath();ctx.arc(0,-84,14,Math.PI,Math.PI*2);ctx.fill();ctx.fillStyle='#222';ctx.beginPath();ctx.arc(-5,-78,2,0,7);ctx.arc(5,-78,2,0,7);ctx.fill();ctx.fillStyle='#fff';ctx.font='bold 10px system-ui';ctx.textAlign='center';ctx.fillText(name,0,-103);ctx.restore();}
+ function person(x,y,name,color,height,phase,isTim){
+  const run=Math.sin(phase),lift=Math.max(0,Math.cos(phase*2))*2;
+  ctx.save();ctx.translate(x,y-height);
+  ctx.fillStyle='rgba(20,27,30,.22)';ctx.beginPath();ctx.ellipse(0,3,19,6,0,0,Math.PI*2);ctx.fill();
+  for(let side=-1;side<=1;side+=2){
+   const swing=Math.sin(phase+side*Math.PI/2);
+   ctx.save();ctx.translate(side*6,-27);ctx.rotate(swing*.48);
+   ctx.strokeStyle='#27313a';ctx.lineWidth=8;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(side*2,15);ctx.lineTo(side*7+swing*5,29+lift);ctx.stroke();
+   ctx.strokeStyle='#f1f0e9';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(side*7+swing*5,29+lift);ctx.lineTo(side*13+swing*5,29+lift);ctx.stroke();ctx.restore();
+  }
+  ctx.fillStyle=isTim?'#174f82':'#9b5b19';ctx.beginPath();ctx.roundRect(-17,-65,9,27,4);ctx.fill();
+  const body=ctx.createLinearGradient(-14,-64,15,-26);body.addColorStop(0,color);body.addColorStop(1,isTim?'#14518b':'#b96c21');ctx.fillStyle=body;ctx.beginPath();ctx.roundRect(-14,-66,28,40,8);ctx.fill();
+  ctx.fillStyle='rgba(255,255,255,.25)';ctx.fillRect(-8,-61,3,27);ctx.fillStyle='rgba(20,25,30,.22)';ctx.fillRect(1,-60,3,27);
+  for(let side=-1;side<=1;side+=2){
+   const swing=Math.sin(phase+side*Math.PI);ctx.save();ctx.translate(side*12,-58);ctx.rotate(swing*.72);
+   ctx.strokeStyle=color;ctx.lineWidth=8;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(side*4,13);ctx.lineTo(side*2+swing*5,22);ctx.stroke();
+   ctx.fillStyle='#edbd9e';ctx.beginPath();ctx.arc(side*2+swing*5,24,4,0,Math.PI*2);ctx.fill();ctx.restore();
+  }
+  ctx.fillStyle='#edbd9e';ctx.beginPath();ctx.arc(0,-82,15,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle=isTim?'#35251d':'#241b17';ctx.beginPath();ctx.arc(0,-87,15,Math.PI,Math.PI*2);ctx.lineTo(13,-82);ctx.quadraticCurveTo(8,-91,3,-89);ctx.quadraticCurveTo(-4,-94,-13,-84);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#252525';ctx.beginPath();ctx.arc(-5,-81,1.8,0,Math.PI*2);ctx.arc(5,-81,1.8,0,Math.PI*2);ctx.fill();
+  ctx.strokeStyle='#7d342c';ctx.lineWidth=1.8;ctx.beginPath();ctx.arc(0,-75,4,.2,Math.PI-.2);ctx.stroke();
+  if(isTim){ctx.fillStyle='#f1f1ef';ctx.fillRect(-13,-91,26,3);}
+  ctx.fillStyle='rgba(255,255,255,.94)';ctx.font='bold 10px system-ui';ctx.textAlign='center';ctx.strokeStyle='rgba(20,30,35,.55)';ctx.lineWidth=3;ctx.strokeText(name,0,-108);ctx.fillText(name,0,-108);
+  ctx.restore();
+ }
  function draw(now){
   const seg=Math.min(11,Math.floor(g.progress/480)),floor=Math.floor(seg/4)+1,kind=seg%4,local=(g.progress%480)/480;
   const labels=['КЛАСС','КОРИДОР','СТОЛОВАЯ','ЛЕСТНИЦА'];
@@ -6254,9 +6279,11 @@ function startOdintsovoRound(selected){
     if(seg<11)room((seg+1)%4,Math.floor((seg+1)/4)+1,(1-local)*390);
   }
   const pose=world=>{const s=Math.floor(world/480)%4,l=(world%480)/480;return s===3?292+l*174:432;};
-  const otherX=Math.max(42,Math.min(348,180+(g.botProgress-g.progress)*.38));
-  person(180,pose(g.progress),g.selected?'ТИМОФЕЙ':'КОБИЛДЖОН',g.selected?'#247cc5':'#e0a13d',g.playerJump*70);
-  person(otherX,pose(g.botProgress),g.selected?'КОБИЛДЖОН':'ТИМОФЕЙ',g.selected?'#e0a13d':'#247cc5',g.botJump*70);
+  const separation=Math.max(-132,Math.min(132,(g.botProgress-g.progress)*.30));
+  const dodge=Math.sin(g.botProgress*.012)*13+(now<g.aiBurstUntil?Math.sin(now*.035)*8:0);
+  const otherX=Math.max(48,Math.min(342,180+separation+dodge));
+  person(180,pose(g.progress),g.selected?'ТИМОФЕЙ':'КОБИЛДЖОН',g.selected?'#247cc5':'#e0a13d',g.playerJump*70,g.progress*.035,g.selected===1);
+  person(otherX,pose(g.botProgress),g.selected?'КОБИЛДЖОН':'ТИМОФЕЙ',g.selected?'#e0a13d':'#247cc5',g.botJump*70,g.botProgress*.035,g.selected===0);
   if(now<g.dashUntil){ctx.fillStyle='#ffffff88';ctx.fillRect(95,405,36,4);ctx.fillRect(82,416,46,4);}
  }
  function finish(won,reason){
@@ -6271,7 +6298,23 @@ function startOdintsovoRound(selected){
   if(g.finished)return;
   const dt=Math.min(.04,(now-g.lastAt)/1000||.016);g.lastAt=now;
   const active=now<g.dashUntil;
-  const humanSpeed=(selected?232:222)*(active?2:1),aiSpeed=selected?218:226;
+  const runnerHuman=!selected;
+  const runnerProgress=runnerHuman?g.progress:g.botProgress;
+  const chaserProgress=runnerHuman?g.botProgress:g.progress;
+  const liveGap=runnerProgress-chaserProgress;
+  if(!g.aiThinkAt||now>=g.aiThinkAt){
+   g.aiThinkAt=now+360+Math.random()*240;
+   if(selected===0){
+    g.aiBurstUntil=now+(liveGap>180?900:liveGap>80?560:260);
+    g.aiBurstPower=liveGap>180?1.18:liveGap>80?1.10:1.02;
+   }else{
+    g.aiBurstUntil=now+(liveGap<100?1050:liveGap<190?720:360);
+    g.aiBurstPower=liveGap<100?1.22:liveGap<190?1.13:1.04;
+   }
+  }
+  const humanBase=selected?232:222,aiBase=selected?218:226;
+  const humanSpeed=humanBase*(active?2:1);
+  const aiSpeed=aiBase*(now<g.aiBurstUntil?g.aiBurstPower:1);
   g.progress+=humanSpeed*dt;g.botProgress+=aiSpeed*dt;
   g.playerVy-=1400*dt;g.playerJump=Math.max(0,g.playerJump+g.playerVy*dt/600);if(!g.playerJump)g.playerVy=0;
   g.botVy-=1400*dt;g.botJump=Math.max(0,g.botJump+g.botVy*dt/600);if(!g.botJump)g.botVy=0;
