@@ -6354,3 +6354,21 @@ body.dark-theme .screen > .header::after {
 #odintsovo-chase-overlay [hidden]{display:none!important}
 #odintsovo-chase-overlay .odintsovo-back{font-size:30px;font-weight:400;line-height:1;display:grid;place-items:center;cursor:pointer;touch-action:manipulation}
 #odintsovo-chase-overlay .odintsovo-controls[hidden],#odintsovo-chase-overlay .odintsovo-hint[hidden],#odintsovo-chase-overlay .odintsovo-picker[hidden],#odintsovo-chase-overlay .odintsovo-result[hidden]{display:none!important}
+
+/* Odintsovo: clear, thumb-friendly race controls and HUD */
+#odintsovo-chase-overlay .odintsovo-preview{min-height:0;flex:1;display:flex;flex-direction:column;gap:7px;padding:8px 10px max(10px,env(safe-area-inset-bottom));background:#dcebd4}
+#odintsovo-chase-overlay .odintsovo-hud{padding:10px 13px;min-height:54px}
+#odintsovo-chase-overlay .odintsovo-hud strong{font-size:14px}
+#odintsovo-chase-overlay #odintsovo-gap{font-size:14px;letter-spacing:.1px}
+#odintsovo-chase-overlay #odintsovo-canvas{display:block;width:100%;height:0;min-height:120px;flex:1;max-height:none;object-fit:fill;border-radius:16px;background:#d9e8d0;box-shadow:0 3px 12px #263b2930}
+#odintsovo-chase-overlay .odintsovo-controls{display:flex;flex:none;gap:12px;padding:2px 4px 0}
+#odintsovo-chase-overlay .odintsovo-controls button{width:50%;height:96px;max-height:none;aspect-ratio:auto;border-radius:22px;border-width:3px;gap:2px;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+#odintsovo-chase-overlay .odintsovo-controls button b{font-size:26px;line-height:1}
+#odintsovo-chase-overlay .odintsovo-controls button span{font-size:18px}
+#odintsovo-chase-overlay .odintsovo-controls button small{font-size:11px}
+#odintsovo-chase-overlay #odintsovo-jump.is-ready{animation:odintsovo-jump-pulse .65s ease-in-out infinite alternate;outline:3px solid #ffe15a;outline-offset:2px}
+#odintsovo-chase-overlay .odintsovo-hint{min-height:28px;padding:2px 6px;font-size:11px;line-height:1.35;color:#243b2c}
+#odintsovo-chase-overlay .odintsovo-picker-note{display:block}
+#odintsovo-chase-overlay .odintsovo-start{min-height:46px}
+@keyframes odintsovo-jump-pulse{from{transform:scale(1)}to{transform:scale(1.035);filter:brightness(1.14)}}
+@media(max-height:760px){#odintsovo-chase-overlay .odintsovo-controls button{height:82px}#odintsovo-chase-overlay .odintsovo-picker{flex-basis:34%;min-height:180px}}
