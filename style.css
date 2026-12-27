@@ -6372,3 +6372,8 @@ body.dark-theme .screen > .header::after {
 #odintsovo-chase-overlay .odintsovo-start{min-height:46px}
 @keyframes odintsovo-jump-pulse{from{transform:scale(1)}to{transform:scale(1.035);filter:brightness(1.14)}}
 @media(max-height:760px){#odintsovo-chase-overlay .odintsovo-controls button{height:82px}#odintsovo-chase-overlay .odintsovo-picker{flex-basis:34%;min-height:180px}}
+
+/* Continuous scrolling camera and seamless room transitions in Odintsovo */
+#odintsovo-chase-overlay #odintsovo-canvas{overflow:hidden}
+#odintsovo-chase-overlay .odintsovo-progress{overflow:hidden}
+#odintsovo-chase-overlay .odintsovo-controls button{touch-action:manipulation}
