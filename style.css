@@ -6347,5 +6347,10 @@ body.dark-theme .screen > .header::after {
 .odintsovo-controls{flex:none}
 .odintsovo-hint{margin:0;flex:none}
 .odintsovo-result{position:absolute;inset:64px 10px 10px;z-index:3;border-radius:20px;border:1px solid #ffffff35;box-shadow:0 12px 50px #0009}
-.odintsovo-chat-invite{margin:10px auto;max-width:360px}
+
 @media(max-height:740px){.odintsovo-picker{flex-basis:32%;min-height:190px;padding:6px 12px;gap:5px}.odintsovo-avatar{width:48px;height:48px;font-size:30px}.odintsovo-picker-note{display:none}.odintsovo-start{padding:8px 20px}}
+
+/* Hidden state must win over flex layouts in the chase preview and result. */
+#odintsovo-chase-overlay [hidden]{display:none!important}
+#odintsovo-chase-overlay .odintsovo-back{font-size:30px;font-weight:400;line-height:1;display:grid;place-items:center;cursor:pointer;touch-action:manipulation}
+#odintsovo-chase-overlay .odintsovo-controls[hidden],#odintsovo-chase-overlay .odintsovo-hint[hidden],#odintsovo-chase-overlay .odintsovo-picker[hidden],#odintsovo-chase-overlay .odintsovo-result[hidden]{display:none!important}
