@@ -1,4 +1,4 @@
-const CACHE_NAME = 'onet-shell-v191';
+const CACHE_NAME = 'onet-shell-v192';
 const APP_SHELL = ['/', '/index.html', '/style.css', '/app.js', '/auth.js', '/manifest.json', '/network.js', '/icons/apple-touch-icon.png', '/DJ%20HAI%20CENA%20%E2%80%94%20Not%20the%20One%20(Complete%20Version)%20(www.lightaudio.ru).m4a'];
 
 self.addEventListener('install', event => {
@@ -23,7 +23,10 @@ self.addEventListener('fetch', event => {
   if (event.request.method !== 'GET') return;
 
   const requestUrl = new URL(event.request.url);
-  // API proxy traffic must never be cached by the app-shell service worker.\n  if (requestUrl.origin === self.location.origin && requestUrl.pathname.startsWith('/supabase/')) return;\n\n  const isAppAsset = requestUrl.origin === self.location.origin;
+  // API proxy traffic must never be cached by the app-shell service worker.
+  if (requestUrl.origin === self.location.origin && requestUrl.pathname.startsWith('/supabase/')) return;
+
+  const isAppAsset = requestUrl.origin === self.location.origin;
   // Supabase's browser SDK is loaded from jsDelivr. Keep its successful response
   // locally so the already-authenticated PWA can boot without a connection.
   const isSupabaseSdk = requestUrl.origin === 'https://cdn.jsdelivr.net' &&
