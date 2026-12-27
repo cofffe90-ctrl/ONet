@@ -6281,3 +6281,28 @@ body.dark-theme .screen > .header::after {
 .yellow-clicker-hair-back:before,.yellow-clicker-hair-back:after{width:29%;height:91%;top:23%;background:repeating-linear-gradient(100deg,#52201c 0 5px,#a94c31 6px 9px,#d17b4d 10px 12px,#6b2720 13px 17px)}
 .yellow-clicker-body{clip-path:polygon(18% 0,82% 0,100% 100%,0 100%);border-radius:28% 28% 0 0}
 .yellow-clicker-character{filter:drop-shadow(0 12px 14px #0008)}
+
+/* Bottom navigation: keep it reachable above nested screens */
+#bottom-nav{position:absolute;z-index:1200;pointer-events:auto;isolation:isolate;touch-action:manipulation}
+#bottom-nav .nav-btn{position:relative;z-index:1;pointer-events:auto;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+#screen-testing .appearance-header .appearance-header-spacer{display:block}
+#screen-testing{z-index:5}
+.yellow-clicker-nickname{font-size:13px;letter-spacing:.02em;text-transform:none}
+.yellow-clicker-head .yellow-brow{background:linear-gradient(180deg,#e36a4e,#8f2925);height:4px;box-shadow:0 1px 1px #461b1b}
+.yellow-clicker-head .brow-left{transform:rotate(-9deg)}
+.yellow-clicker-head .brow-right{transform:rotate(9deg)}
+.yellow-clicker-head.emotion-angry .brow-left{transform:rotate(20deg)}
+.yellow-clicker-head.emotion-angry .brow-right{transform:rotate(-20deg)}
+.yellow-clicker-character{overflow:visible}
+.yellow-clicker-arm{position:absolute;z-index:4;top:59%;width:19%;height:39%;border-radius:42% 42% 35% 35%;background:linear-gradient(90deg,#bd786e 0%,#f0b49c 35%,#f7c7ae 58%,#d58d80 100%);box-shadow:inset 4px 0 5px #fff3,inset -5px 0 7px #874e4d44;transform-origin:top center}
+.yellow-clicker-arm.arm-left{left:10%;transform:rotate(13deg)}
+.yellow-clicker-arm.arm-right{right:10%;transform:rotate(-13deg)}
+.yellow-clicker-arm:before{content:"";position:absolute;left:8%;right:8%;top:0;height:24%;border-radius:50%;background:linear-gradient(180deg,#f7cbb4,#d99585)}
+.yellow-clicker-arm:after{content:"";position:absolute;left:8%;right:8%;bottom:-3%;height:28%;border-radius:45% 45% 55% 55%;background:linear-gradient(90deg,#c98074,#f0b69e 48%,#d38b7e);box-shadow:inset 0 2px 3px #fff5}
+.yellow-clicker-body{z-index:3;left:18%;width:64%;height:47%;bottom:0;background:linear-gradient(100deg,#111522,#303144 42%,#161a27);border-radius:34% 34% 0 0}
+.yellow-clicker-body b{display:inline-block;margin-top:27%;transform:rotate(-2deg);white-space:nowrap}
+.yellow-clicker-hair-back{z-index:1}
+.yellow-clicker-head{z-index:3}
+.yellow-clicker-hair-front{z-index:5}
+.yellow-clicker-head .yellow-brow{z-index:6}
+.yellow-clicker-head .yellow-eye{z-index:5}
