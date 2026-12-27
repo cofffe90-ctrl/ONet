@@ -719,7 +719,7 @@ let onetMessengerFlushBusy = false;
 function onetMessengerIsActive() {
   if (document.visibilityState !== 'visible') return false;
   if (!document.querySelector('#screen-chats.active, #screen-chat-room.active, #screen-profile.active, #screen-appearance.active, #screen-privacy.active, #screen-testing.active')) return false;
-  if (document.querySelector('.crusher-overlay, .onet-race-overlay, .beat-game-overlay, .onet-golf-overlay, .onet-clicker-overlay, .chase-game-overlay')) return false;
+  if (document.querySelector('.crusher-overlay, .onet-race-overlay, .onet-beat-overlay, .onet-golf-overlay, .onet-clicker-overlay, .odintsovo-overlay')) return false;
   return true;
 }
 async function flushMessengerTime() {
