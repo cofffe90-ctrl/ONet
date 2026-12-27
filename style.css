@@ -6393,3 +6393,7 @@ body.dark-theme .screen > .header::after {
 @media(max-height:760px){#crusher-canvas{max-height:45dvh}.crusher-controls button{min-height:46px}}
 
 @media(max-width:390px){.crusher-wheel{width:98px;height:98px}.crusher-pedals button{min-height:49px}.crusher-controls{gap:8px}}
+
+/* Crusher: pedals on the left, steering wheel on the right. */
+.crusher-controls{grid-template-columns:minmax(112px,1fr) minmax(112px,1fr);gap:18px;align-items:center;padding:14px 8px 4px}.crusher-pedals{grid-column:1;grid-row:1;gap:12px}.crusher-wheel-wrap{grid-column:2;grid-row:1;justify-self:center}.crusher-pedals button{min-height:62px;border-radius:16px;font-size:25px;box-shadow:0 3px 0 #754a16}.crusher-wheel{width:120px;height:120px;touch-action:none}.crusher-wheel-wrap>small{font-size:10px}
+@media(max-width:390px){.crusher-controls{gap:10px;padding-left:2px;padding-right:2px}.crusher-pedals button{min-height:56px}.crusher-wheel{width:108px;height:108px}}
