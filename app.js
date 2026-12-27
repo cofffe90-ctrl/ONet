@@ -6318,7 +6318,7 @@ function startOdintsovoRound(selected){
   g.progress+=humanSpeed*dt;g.botProgress+=aiSpeed*dt;
   g.playerVy-=1400*dt;g.playerJump=Math.max(0,g.playerJump+g.playerVy*dt/600);if(!g.playerJump)g.playerVy=0;
   g.botVy-=1400*dt;g.botJump=Math.max(0,g.botJump+g.botVy*dt/600);if(!g.botJump)g.botVy=0;
-  const runnerHuman=!selected,rp=runnerHuman?g.progress:g.botProgress,cp=runnerHuman?g.botProgress:g.progress,gap=rp-cp;
+  const rp=runnerHuman?g.progress:g.botProgress,cp=runnerHuman?g.botProgress:g.progress,gap=rp-cp;
   if(gap<=20&&rp>220){finish(selected===1,'Тимофей догнал Кобилджона!');return;}
   if(rp>=g.routeLength){finish(selected===0,selected===0?'Кобилджон добежал до выхода!':'Кобилджон успел выбежать из школы.');return;}
   const seg=Math.min(11,Math.floor(g.progress/480)),floor=Math.floor(seg/4)+1;
