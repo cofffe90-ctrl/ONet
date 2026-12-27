@@ -5671,40 +5671,107 @@ function raceTrack(seed){
 function openCrusherGame(){
  const old=document.getElementById('onet-crusher-overlay');if(old)old.remove();
  const el=document.createElement('div');el.id='onet-crusher-overlay';el.className='crusher-overlay';
- el.innerHTML='<div class="crusher-shell"><header><button class="crusher-close">×</button><div><b>🚜 КРУШИТЬ ВСЁ</b><small>ГОРОДСКОЙ ЗАЕЗД</small></div><strong id="crusher-time">60</strong></header><div class="crusher-stats"><span>РАЗРУШЕНО <b id="crusher-count">0</b></span><span>ОЧКИ <b id="crusher-score">0</b></span></div><canvas id="crusher-canvas" width="360" height="520"></canvas><div class="crusher-controls"><button data-k="left">↶<small>ВЛЕВО</small></button><button data-k="gas">▲<small>ГАЗ</small></button><button data-k="brake">▼<small>ТОРМОЗ</small></button><button data-k="right">↷<small>ВПРАВО</small></button></div><p>WASD / стрелки или кнопки на экране. Разрушай здания за 60 секунд!</p><div id="crusher-end" hidden><b>ВРЕМЯ ВЫШЛО!</b><strong id="crusher-final"></strong><button id="crusher-again">ЕЩЁ РАЗ</button></div></div>';
+ el.innerHTML='<div class="crusher-shell"><header><button class="crusher-close" type="button">×</button><div><b>🚜 КРУШИТЬ ВСЁ</b><small>ГОРОДСКОЙ ЗАЕЗД · 60 СЕКУНД</small></div><strong id="crusher-time">60</strong></header><div class="crusher-stats"><span>РАЗРУШЕНО <b id="crusher-count">0</b></span><span>ОЧКИ <b id="crusher-score">0</b></span><span>СКОРОСТЬ <b id="crusher-speed">0</b></span></div><canvas id="crusher-canvas" width="420" height="560"></canvas><div class="crusher-controls"><div class="crusher-wheel-wrap"><div class="crusher-wheel" id="crusher-wheel"><i></i><i></i><i></i><b></b></div><small>РУЛЬ</small></div><div class="crusher-pedals"><button data-k="gas" type="button">▲<small>ВПЕРЁД</small></button><button data-k="reverse" type="button">▼<small>НАЗАД</small></button></div></div><p>Крути руль и дави на газ. Чтобы снести дом, въедь в него и проедь сквозь стены!</p><div id="crusher-end" hidden><b>ВРЕМЯ ВЫШЛО!</b><strong id="crusher-final"></strong><button id="crusher-again" type="button">ЕЩЁ РАЗ</button></div></div>';
  document.body.appendChild(el);
- const c=el.querySelector('canvas'),x=c.getContext('2d'),build=[],people=[],paint=[];
+ const c=el.querySelector('canvas'),x=c.getContext('2d'),build=[],people=[],cars=[],decor=[],particles=[],dust=[];
  let seed=9341;const rand=()=>((seed=(seed*1664525+1013904223)>>>0)/4294967296);
- for(let j=0;j<7;j++)for(let i=0;i<7;i++)for(let k=0;k<2;k++){const w=90+rand()*42,h=82+rand()*42;build.push({x:i*440+(k?150:-145)-w/2,y:j*440+(k?145:-145)-h/2,w,h,hp:100,color:['#c9b99f','#9fb0b6','#c6a18b','#b8b4a8'][Math.floor(rand()*4)],dead:false});}
- for(let i=0;i<32;i++){const vertical=rand()<.5;people.push({x:vertical?Math.round(rand()*6)*440+(rand()-.5)*90:100+rand()*2800,y:vertical?100+rand()*2800:Math.round(rand()*6)*440+(rand()-.5)*90,a:rand()*6.28,v:12+rand()*24});}
- const g={x:440,y:220,a:0,v:0,gas:false,brake:false,left:false,right:false,score:0,count:0,t:60,last:performance.now(),raf:0,done:false};
+ const pick=a=>a[Math.floor(rand()*a.length)];
+ const colors=['#c9b99f','#9fb0b6','#c6a18b','#b8b4a8','#d3c18d','#a9b5a0','#b68e82','#c4cbd0','#d6aa69','#8fa4a8'];
+ for(let j=0;j<7;j++)for(let i=0;i<7;i++)for(let k=0;k<2;k++){
+  const w=104+rand()*74,h=100+rand()*76,bx=i*440+(k?150:-145),by=j*440+(k?145:-145);
+  build.push({x:bx-w/2,y:by-h/2,w,h,hp:100,maxHp:100,color:pick(colors),kind:Math.floor(rand()*5),floors:2+Math.floor(rand()*5),seed:rand()*1000,dead:false,rubble:[],score:100+Math.floor(rand()*100)});
+ }
+ // Busy pedestrian streets: several people on every road corridor.
+ for(let i=0;i<126;i++){
+  const vertical=rand()<.5,lane=(rand()-.5)*88;
+  people.push({x:vertical?Math.round(rand()*7)*440+lane:rand()*3080,y:vertical?rand()*3080:Math.round(rand()*7)*440+lane,a:rand()*6.28,v:13+rand()*28,shirt:pick(['#e74c3c','#f0c431','#3488c8','#f4f0e8','#39a66b','#9b63c9','#f08a32','#e45ca7','#32b9b2']),phase:rand()*6});
+ }
+ // Traffic on the avenues, moving continuously and avoiding the player.
+ for(let i=0;i<30;i++){
+  const vertical=rand()<.5,road=Math.round(rand()*7)*440+(rand()-.5)*62;
+  cars.push({x:vertical?road:rand()*3080,y:vertical?rand()*3080:road,a:vertical?(rand()<.5?0:Math.PI):(rand()<.5?Math.PI/2:-Math.PI/2),v:35+rand()*65,vertical,color:pick(['#e0e5e8','#d94d3f','#3477ad','#e6b83e','#333b42','#5d9c69','#b8a2c9']),w:25,h:43});
+ }
+ for(let j=0;j<7;j++)for(let i=0;i<7;i++){
+  const cx=i*440,cy=j*440;
+  for(let n=0;n<3;n++)for(let side of [-1,1]){
+   const vertical=rand()<.5,off=(rand()-.5)*90;
+   decor.push({type:pick(['tree','lamp','bench','hydrant','bin']),x:vertical?cx+side*94+off:cx+off,y:vertical?cy+off:cy+side*94+off,scale:.7+rand()*.7,phase:rand()*6});
+  }
+ }
+ const g={x:440,y:220,a:0,v:0,gas:false,reverse:false,steer:0,steerTarget:0,score:0,count:0,t:60,last:performance.now(),raf:0,done:false,shake:0,hitCooldown:0};
  const end=()=>{g.done=true;cancelAnimationFrame(g.raf);el.querySelector('#crusher-final').textContent=g.score+' очков · зданий разрушено: '+g.count;el.querySelector('#crusher-end').hidden=false;};
  const close=()=>{g.done=true;cancelAnimationFrame(g.raf);window.removeEventListener('keydown',kd);window.removeEventListener('keyup',ku);window.removeEventListener('blur',bl);el.remove();};
- el.querySelector('.crusher-close').onclick=close;
- el.querySelector('#crusher-again').onclick=()=>{close();openCrusherGame();};
- const keys={ArrowUp:'gas',KeyW:'gas',ArrowDown:'brake',KeyS:'brake',ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right'};
- const kd=e=>{if(keys[e.code]){e.preventDefault();g[keys[e.code]]=true;}},ku=e=>{if(keys[e.code])g[keys[e.code]]=false;},bl=()=>{g.gas=g.brake=g.left=g.right=false;};
+ el.querySelector('.crusher-close').onclick=close;el.querySelector('#crusher-again').onclick=()=>{close();openCrusherGame();};
+ const keys={ArrowUp:'gas',KeyW:'gas',ArrowDown:'reverse',KeyS:'reverse'};
+ const kd=e=>{if(keys[e.code]){e.preventDefault();g[keys[e.code]]=true;}if(e.code==='ArrowLeft'||e.code==='KeyA')g.steerTarget=-1;if(e.code==='ArrowRight'||e.code==='KeyD')g.steerTarget=1;};
+ const ku=e=>{if(keys[e.code])g[keys[e.code]]=false;if(['ArrowLeft','KeyA','ArrowRight','KeyD'].includes(e.code))g.steerTarget=0;};
+ const bl=()=>{g.gas=g.reverse=false;g.steerTarget=0;};
  window.addEventListener('keydown',kd);window.addEventListener('keyup',ku);window.addEventListener('blur',bl);
  el.querySelectorAll('[data-k]').forEach(b=>{const k=b.dataset.k;b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture?.(e.pointerId);g[k]=true;};['pointerup','pointercancel','lostpointercapture'].forEach(v=>b.addEventListener(v,()=>g[k]=false));});
- const spawn=p=>{const vertical=rand()<.5;p.x=vertical?Math.round(rand()*6)*440+(rand()-.5)*90:100+rand()*2800;p.y=vertical?100+rand()*2800:Math.round(rand()*6)*440+(rand()-.5)*90;p.a=rand()*6.28;p.v=12+rand()*24;};
+ const wheel=el.querySelector('#crusher-wheel');let wheelLast=0;
+ wheel.addEventListener('pointerdown',e=>{e.preventDefault();wheel.setPointerCapture?.(e.pointerId);wheelLast=e.clientX;});
+ wheel.addEventListener('pointermove',e=>{if(!wheel.hasPointerCapture?.(e.pointerId))return;const r=wheel.getBoundingClientRect();g.steerTarget=Math.max(-1,Math.min(1,(e.clientX-(r.left+r.width/2))/(r.width*.34)));});
+ const wheelReset=()=>g.steerTarget=0;['pointerup','pointercancel','lostpointercapture'].forEach(v=>wheel.addEventListener(v,wheelReset));
+ const spawnPerson=p=>{const vertical=rand()<.5;p.x=vertical?Math.round(rand()*7)*440+(rand()-.5)*88:rand()*3080;p.y=vertical?rand()*3080:Math.round(rand()*7)*440+(rand()-.5)*88;p.a=rand()*6.28;p.v=13+rand()*28;};
+ const burst=(bx,by,n,color)=>{for(let q=0;q<n;q++){const a=rand()*Math.PI*2,s=35+rand()*210;particles.push({x:bx,y:by,vx:Math.cos(a)*s,vy:Math.sin(a)*s-35,life:.45+rand()*.8,max:1.25,r:2+rand()*7,color,rot:rand()*6});}};
  function draw(){
-  x.clearRect(0,0,360,520);x.save();x.translate(180-g.x,260-g.y);x.fillStyle='#788b6b';x.fillRect(0,0,3080,3080);
-  for(let n=-440;n<3500;n+=440){x.fillStyle='#656b6d';x.fillRect(n-66,0,132,3080);x.fillRect(0,n-66,3080,132);x.fillStyle='#d9d1b1';for(let z=0;z<3080;z+=100){x.fillRect(n-2,z,4,35);x.fillRect(z,n-2,35,4);}}
-  for(const b of build){if(b.dead){x.fillStyle='#77736b';x.fillRect(b.x,b.y,b.w,b.h);x.fillStyle='#b4a58f';for(let q=0;q<7;q++)x.fillRect(b.x+((q*37)%b.w),b.y+((q*23)%b.h),10,7);continue;}x.fillStyle='#4d5558';x.fillRect(b.x+5,b.y+7,b.w,b.h);x.fillStyle=b.color;x.fillRect(b.x,b.y,b.w,b.h);x.fillStyle='#b9d5dc';for(let q=12;q<b.w-10;q+=25)for(let z=16;z<b.h-15;z+=24)x.fillRect(b.x+q,b.y+z,11,9);if(b.hp<100){x.strokeStyle='#51463d';x.lineWidth=2;x.beginPath();x.moveTo(b.x+15,b.y+12);x.lineTo(b.x+28,b.y+38);x.lineTo(b.x+18,b.y+55);x.stroke();x.fillStyle='#f0a43a';x.fillRect(b.x,b.y-6,b.w*b.hp/100,4);}}
-  for(const p of people){x.save();x.translate(p.x,p.y);x.rotate(p.a);x.fillStyle='#f1c8a4';x.beginPath();x.arc(0,-5,4,0,7);x.fill();x.fillStyle='#4d9ac6';x.fillRect(-4,-2,8,11);x.strokeStyle='#252b30';x.beginPath();x.moveTo(-2,8);x.lineTo(-4,13);x.moveTo(2,8);x.lineTo(4,13);x.stroke();x.restore();}
-  for(const p of paint){x.globalAlpha=Math.max(0,p.life);x.fillStyle='#d94c4c';x.beginPath();x.arc(p.x,p.y,p.r,0,7);x.fill();x.globalAlpha=1;}
-  x.save();x.translate(g.x,g.y);x.rotate(g.a);x.fillStyle='#20272a';x.fillRect(-24,-24,10,50);x.fillRect(14,-24,10,50);x.fillStyle='#e2aa32';x.fillRect(-15,-29,30,58);x.fillStyle='#35464a';x.fillRect(-10,-16,20,16);x.fillStyle='#b8c2c2';x.fillRect(-32,27,64,8);x.restore();x.restore();
+  x.clearRect(0,0,420,560);x.save();x.translate(210-g.x,280-g.y);x.fillStyle='#84966e';x.fillRect(-120,-120,3320,3320);
+  // city blocks, road asphalt and lane markings
+  for(let n=0;n<=3080;n+=440){x.fillStyle='#555d60';x.fillRect(n-72,0,144,3080);x.fillRect(0,n-72,3080,144);x.fillStyle='#d5d0b6';for(let z=0;z<3080;z+=92){x.fillRect(n-2,z,4,34);x.fillRect(z,n-2,34,4);}x.fillStyle='#c2b9a2';x.fillRect(n-77,0,5,3080);x.fillRect(n+72,0,5,3080);x.fillRect(0,n-77,3080,5);x.fillRect(0,n+72,3080,5);}
+  // parks and street furniture
+  for(const d of decor){x.save();x.translate(d.x,d.y);x.scale(d.scale,d.scale);if(d.type==='tree'){x.fillStyle='#65523c';x.fillRect(-3,0,6,13);x.fillStyle='#315f3d';x.beginPath();x.arc(0,-5,13,0,7);x.fill();x.fillStyle='#4e8650';x.beginPath();x.arc(-5,-10,7,0,7);x.fill();}else if(d.type==='lamp'){x.fillStyle='#3c4240';x.fillRect(-2,-16,4,32);x.fillStyle='#f7e6a5';x.beginPath();x.arc(0,-18,4,0,7);x.fill();}else if(d.type==='bench'){x.fillStyle='#684d37';x.fillRect(-11,-3,22,6);x.fillStyle='#4c5550';x.fillRect(-9,3,3,7);x.fillRect(6,3,3,7);}else{x.fillStyle=d.type==='hydrant'?'#d94b37':'#39494a';x.fillRect(-5,-7,10,14);}x.restore();}
+  for(const b of build){
+   if(b.dead){x.fillStyle='#756f64';x.fillRect(b.x,b.y,b.w,b.h);x.fillStyle='#5e5a52';x.fillRect(b.x+5,b.y+5,b.w-10,b.h-10);for(const r of b.rubble){x.save();x.translate(r.x,r.y);x.rotate(r.a);x.fillStyle=r.color;x.fillRect(-r.s/2,-r.s/2,r.s,r.s*.65);x.restore();}x.fillStyle='#c2b49b';for(let q=0;q<12;q++){x.fillRect(b.x+((q*37)%b.w),b.y+((q*23)%b.h),8,6);}continue;}
+   // shadow, walls, roof, architectural variation
+   x.fillStyle='#3c4140';x.fillRect(b.x+7,b.y+9,b.w,b.h);x.fillStyle=b.color;x.fillRect(b.x,b.y,b.w,b.h);
+   x.fillStyle='#77756d';x.fillRect(b.x+4,b.y+4,b.w-8,8);x.fillStyle='#b8b2a5';
+   if(b.kind===0){x.fillStyle='#6d7476';x.fillRect(b.x+8,b.y+8,b.w-16,b.h-16);x.fillStyle=b.color;x.fillRect(b.x+13,b.y+13,b.w-26,b.h-26);}
+   if(b.kind===1){x.fillStyle='#9b5142';x.fillRect(b.x,b.y,b.w,12);x.fillRect(b.x,b.y+b.h-12,b.w,12);}
+   if(b.kind===2){x.fillStyle='#62696a';x.fillRect(b.x+b.w*.35,b.y+8,b.w*.3,b.h-16);}
+   if(b.kind===3){x.fillStyle='#d6cbb4';x.fillRect(b.x+8,b.y+8,b.w-16,9);}
+   if(b.kind===4){x.fillStyle='#777e78';x.fillRect(b.x+10,b.y+10,b.w-20,b.h-20);}
+   for(let q=13;q<b.w-9;q+=25)for(let z=18;z<b.h-12;z+=25){x.fillStyle=b.hp<65?'#4e5556':'#b8d5d9';x.fillRect(b.x+q,b.y+z,12,10);x.fillStyle='#68797b';x.fillRect(b.x+q+5,b.y+z,2,10);}
+   // roof units, awnings and signs
+   x.fillStyle='#5a6060';x.fillRect(b.x+b.w*.2,b.y+b.h*.18,18,12);x.fillRect(b.x+b.w*.68,b.y+b.h*.62,22,14);
+   if(b.kind===1){x.fillStyle='#f1d6a0';x.fillRect(b.x+8,b.y+b.h-17,b.w-16,8);}
+   if(b.hp<100){x.strokeStyle='#443b35';x.lineWidth=3;x.beginPath();x.moveTo(b.x+15,b.y+10);x.lineTo(b.x+30,b.y+38);x.lineTo(b.x+19,b.y+61);x.lineTo(b.x+43,b.y+79);x.stroke();x.beginPath();x.moveTo(b.x+b.w-18,b.y+20);x.lineTo(b.x+b.w-42,b.y+45);x.stroke();x.fillStyle='#f0a43a';x.fillRect(b.x,b.y-8,b.w*b.hp/100,5);}
+  }
+  for(const car of cars){x.save();x.translate(car.x,car.y);x.rotate(car.a);x.fillStyle='#252b2d';x.fillRect(-car.w/2-3,-car.h/2+5,car.w+6,car.h-10);x.fillStyle=car.color;x.fillRect(-car.w/2,-car.h/2,car.w,car.h);x.fillStyle='#9bb7c0';x.fillRect(-car.w/2+4,-car.h/2+8,car.w-8,11);x.fillRect(-car.w/2+4,4,car.w-8,10);x.fillStyle='#f7e7b5';x.fillRect(-car.w/2+3,-car.h/2,5,4);x.fillRect(car.w/2-8,-car.h/2,5,4);x.restore();}
+  for(const p of people){x.save();x.translate(p.x,p.y);x.rotate(p.a);x.fillStyle='#d6a98a';x.beginPath();x.arc(0,-6,4,0,7);x.fill();x.fillStyle=p.shirt;x.fillRect(-4,-2,8,11);x.strokeStyle='#252b30';x.lineWidth=2;x.beginPath();x.moveTo(-2,8);x.lineTo(-5,14);x.moveTo(2,8);x.lineTo(5,14);x.stroke();x.restore();}
+  for(const p of particles){x.globalAlpha=Math.max(0,p.life/p.max);x.fillStyle=p.color;x.save();x.translate(p.x,p.y);x.rotate(p.rot);x.fillRect(-p.r/2,-p.r/2,p.r,p.r*.7);x.restore();x.globalAlpha=1;}
+  for(const p of dust){x.globalAlpha=Math.max(0,p.life);x.fillStyle='#c9bca1';x.beginPath();x.arc(p.x,p.y,p.r*(1.4-p.life*.4),0,7);x.fill();x.globalAlpha=1;}
+  // tracked bulldozer with visible blade and cabin
+  x.save();x.translate(g.x,g.y);x.rotate(g.a);x.fillStyle='#20272a';x.fillRect(-25,-27,11,56);x.fillRect(14,-27,11,56);x.fillStyle='#b87918';x.fillRect(-17,-31,34,62);x.fillStyle='#e7b22f';x.fillRect(-14,-27,28,52);x.fillStyle='#34484d';x.fillRect(-11,-18,22,18);x.fillStyle='#a8c7ce';x.fillRect(-9,-16,18,6);x.fillStyle='#20272a';x.fillRect(-31,27,62,9);x.fillStyle='#d9dce0';x.fillRect(-34,29,68,5);x.fillStyle='#fff0a5';x.fillRect(-12,20,7,4);x.fillRect(5,20,7,4);x.restore();
+  x.restore();
  }
- function tick(now){if(g.done)return;const dt=Math.min(.04,(now-g.last)/1000);g.last=now;g.t=Math.max(0,g.t-dt);
-  if(g.gas)g.v=Math.min(240,g.v+190*dt);else if(g.brake)g.v=Math.max(-75,g.v-240*dt);else g.v*=Math.max(0,1-dt*.65);
-  if(g.left)g.a-=dt*(.8+Math.abs(g.v)/170)*Math.sign(g.v||1);if(g.right)g.a+=dt*(.8+Math.abs(g.v)/170)*Math.sign(g.v||1);
-  const nx=g.x+Math.sin(g.a)*g.v*dt,ny=g.y-Math.cos(g.a)*g.v*dt,fx=nx+Math.sin(g.a)*30,fy=ny-Math.cos(g.a)*30;let hit=false;
-  for(const b of build){if(b.dead)continue;if(fx>b.x-10&&fx<b.x+b.w+10&&fy>b.y-10&&fy<b.y+b.h+10){hit=true;if(Math.abs(g.v)>18){b.hp=Math.max(0,b.hp-Math.abs(g.v)*dt*.5);if(!b.hp){b.dead=true;g.count++;g.score+=100;}}break;}}
-  if(hit)g.v*=Math.pow(.06,dt*2);else{g.x=nx;g.y=ny;}g.x=Math.max(30,Math.min(3050,g.x));g.y=Math.max(30,Math.min(3050,g.y));
-  for(const p of people){p.x+=Math.cos(p.a)*p.v*dt;p.y+=Math.sin(p.a)*p.v*dt;if(rand()<dt*.5)p.a+=(rand()-.5)*1.6;if(Math.hypot(p.x-g.x,p.y-g.y)<27&&Math.abs(g.v)>20){paint.push({x:p.x,y:p.y,r:7+rand()*5,life:1});spawn(p);}}
-  for(const p of paint)p.life-=dt*1.4;while(paint.length&&paint[0].life<=0)paint.shift();
-  el.querySelector('#crusher-time').textContent=Math.ceil(g.t);el.querySelector('#crusher-score').textContent=g.score;el.querySelector('#crusher-count').textContent=g.count;draw();
-  if(g.t<=0){end();return;}g.raf=requestAnimationFrame(tick);
+ function tick(now){
+  if(g.done)return;const dt=Math.min(.04,(now-g.last)/1000);g.last=now;g.t=Math.max(0,g.t-dt);
+  const accel= g.gas?205:0,rev=g.reverse?-155:0;
+  if(accel)g.v=Math.min(245,g.v+accel*dt);else if(rev)g.v=Math.max(-95,g.v+rev*dt);else g.v*=Math.max(0,1-dt*.72);
+  g.steer+=(g.steerTarget-g.steer)*Math.min(1,dt*7);
+  if(Math.abs(g.v)>2)g.a+=g.steer*dt*(.9+Math.abs(g.v)/155)*Math.sign(g.v);
+  const nx=g.x+Math.sin(g.a)*g.v*dt,ny=g.y-Math.cos(g.a)*g.v*dt;
+  let touching=null;
+  for(const b of build){if(b.dead)continue;const cx=Math.max(b.x,Math.min(nx,b.x+b.w)),cy=Math.max(b.y,Math.min(ny,b.y+b.h));if(Math.hypot(nx-cx,ny-cy)<34){touching=b;break;}}
+  if(touching&&Math.abs(g.v)>18){
+   const dmg=Math.abs(g.v)*dt*.95+dt*13;touching.hp=Math.max(0,touching.hp-dmg);
+   g.score+=Math.round(dmg*.18);g.shake=Math.max(g.shake,.16);
+   if(rand()<.85)burst(nx,ny,2,pick(['#b9a58b','#d7c6a8','#7d7770','#e4d8c5']));
+   if(rand()<.8)dust.push({x:nx+(rand()-.5)*36,y:ny+(rand()-.5)*36,r:8+rand()*9,life:.8});
+   // The bulldozer pushes into the structure and chews through it instead of bouncing off.
+   g.x=nx;g.y=ny;g.v*=.985;
+   if(touching.hp<=0){touching.dead=true;g.count++;g.score+=touching.score;touching.rubble=[];for(let q=0;q<26;q++)touching.rubble.push({x:touching.x+rand()*touching.w,y:touching.y+rand()*touching.h,s:5+rand()*19,a:rand()*6.28,color:pick(['#b8aa91','#8b8980','#d2c3a9','#686b68','#a57d60'])});burst(nx,ny,54,'#c7b49a');burst(nx,ny,22,'#77736d');g.shake=.55;}
+  }else{g.x=nx;g.y=ny;}
+  g.x=Math.max(28,Math.min(3052,g.x));g.y=Math.max(28,Math.min(3052,g.y));
+  // Traffic keeps circulating on city avenues.
+  for(const car of cars){if(car.vertical){car.y+=car.v*dt;if(car.y>3120)car.y=-40;}else{car.x+=car.v*dt;if(car.x>3120)car.x=-40;}if(Math.hypot(car.x-g.x,car.y-g.y)<36&&g.hitCooldown<=0){g.v*=.82;g.hitCooldown=.45;burst(car.x,car.y,10,'#c8d0d2');}}
+  g.hitCooldown=Math.max(0,g.hitCooldown-dt);
+  for(const p of people){p.x+=Math.cos(p.a)*p.v*dt;p.y+=Math.sin(p.a)*p.v*dt;if(rand()<dt*.75)p.a+=(rand()-.5)*2.1;if(Math.hypot(p.x-g.x,p.y-g.y)<35&&Math.abs(g.v)>24){burst(p.x,p.y,9,'#f3d7ae');spawnPerson(p);}}
+  for(let i=particles.length-1;i>=0;i--){const p=particles[i];p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=210*dt;p.vx*=.985;p.life-=dt;if(p.life<=0)particles.splice(i,1);}
+  for(let i=dust.length-1;i>=0;i--){const p=dust[i];p.y-=18*dt;p.life-=dt*1.25;if(p.life<=0)dust.splice(i,1);}
+  if(Math.abs(g.v)>35&&rand()<dt*15)dust.push({x:g.x+(rand()-.5)*40,y:g.y+(rand()-.5)*40,r:5+rand()*8,life:.5});
+  el.querySelector('#crusher-time').textContent=Math.ceil(g.t);el.querySelector('#crusher-score').textContent=g.score;el.querySelector('#crusher-count').textContent=g.count;el.querySelector('#crusher-speed').textContent=Math.round(Math.abs(g.v)*.7);
+  draw();if(g.t<=0){end();return;}g.raf=requestAnimationFrame(tick);
  }
  g.raf=requestAnimationFrame(tick);
 }
