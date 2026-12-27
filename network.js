@@ -66,9 +66,22 @@
     if (!isSupabaseRequest) return originalFetch(request);
 
     // Keep the original Supabase path, but send HTTP through the ONet domain.
+    // Rebuild the request with a buffered body: passing a Request object as
+    // RequestInit can fail on browsers that require duplex for stream bodies.
     if (requestUrl.hostname === SUPABASE_HOST) {
       const proxiedUrl = location.origin + '/supabase' + requestUrl.pathname + requestUrl.search;
-      request = new Request(proxiedUrl, request);
+      const method = request.method.toUpperCase();
+      const body = method === 'GET' || method === 'HEAD'
+        ? undefined
+        : await request.clone().arrayBuffer();
+
+      request = new Request(proxiedUrl, {
+        method,
+        headers: request.headers,
+        body,
+        credentials: request.credentials,
+        signal: request.signal
+      });
     }
 
     const requestId = ++requestSequence;
