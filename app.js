@@ -5580,8 +5580,8 @@ function openRaceGame(gameId){
   const track=state.track||raceTrack(Number(state.trackSeed)||1);
   const raceCheckpoints=Array.from({length:12},(_,i)=>racePointAt(track,track.length*(i+1)/12));
   const hazardRnd=raceRandom((Number(state.trackSeed)||1)^0x5f3759df);
-  const oilPuddles=Array.from({length:9},(_,i)=>{const d=track.length*(.055+i*.098+hazardRnd()*.025),p=racePointAt(track,d);return {...p,x:p.x+p.nx*(hazardRnd()-.5)*118,y:p.y+p.ny*(hazardRnd()-.5)*118,hit:false,length:104+hazardRnd()*28,width:28+hazardRnd()*7};});
-  const turboPads=Array.from({length:7},(_,i)=>{const d=track.length*(.09+i*.13+hazardRnd()*.025),p=racePointAt(track,d);return {...p,x:p.x+p.nx*(hazardRnd()-.5)*95,y:p.y+p.ny*(hazardRnd()-.5)*95,used:false,r:28};});
+  const oilPuddles=Array.from({length:9},(_,i)=>{const d=track.length*(.055+i*.098+hazardRnd()*.025),p=racePointAt(track,d),lane=(hazardRnd()-.5)*118;return {...p,distance:d,x:p.x+p.nx*lane,y:p.y+p.ny*lane,hit:false,length:104+hazardRnd()*28,width:28+hazardRnd()*7};});
+  const turboPads=Array.from({length:7},(_,i)=>{const d=track.length*(.09+i*.13+hazardRnd()*.025),p=racePointAt(track,d),lane=(hazardRnd()-.5)*95;return {...p,distance:d,lane,x:p.x+p.nx*lane,y:p.y+p.ny*lane,used:false,r:28};});
   const aiCars=Array.from({length:6},(_,i)=>({distance:i<3?0:-92,speed:0,lane:[-82,0,82,-82,0,82][i],laneTarget:[-82,0,82,-82,0,82][i],color:['#f4b52d','#38a9df','#8b70df','#e8e8e8','#e85b42','#45b88a'][i],turboUntil:0,thinkAt:0,hitUntil:0,aggression:.88+(i%3)*.1}));
   const g=activeRaceGame={gameId:String(gameId),trackSeed:Number(state.trackSeed)||1,track,overlay,canvas:overlay.querySelector('canvas'),
     worldX:startPoint.x,worldY:startPoint.y,heading:Math.atan2(startPoint.tx,-startPoint.ty),speed:0,steer:0,steeringTarget:0,
@@ -5702,7 +5702,8 @@ function updateRaceAI(g,dt,now){
         if(i===j)continue;
         const other=g.aiCars[j],longGap=raceWrapDelta(other.distance,car.distance,g.track.length);
         if(Math.abs(longGap)<115&&Math.abs(other.lane-desired)<57){
-          desired=Math.max(-94,Math.min(94,other.lane+(desired>=other.lane?66:-66)));
+          const dodge=desired>=other.lane?1:-1;
+          desired=Math.max(-94,Math.min(94,other.lane+dodge*66));
         }
       }
       car.laneTarget=desired;
@@ -5715,6 +5716,17 @@ function updateRaceAI(g,dt,now){
     for(const pad of g.turboPads){
       if(!pad.used&&Math.hypot(car.x-pad.x,car.y-pad.y)<pad.r+34){
         pad.used=true;car.turboUntil=now+2100;break;
+      }
+    }
+    // Occasional side-to-side contact between rival cars, with a physical lane kick.
+    for(let j=i+1;j<g.aiCars.length;j++){
+      const other=g.aiCars[j],gapBetween=raceWrapDelta(car.distance,other.distance,g.track.length);
+      if(Math.abs(gapBetween)<72&&Math.abs(car.lane-other.lane)<43&&now>car.hitUntil&&now>other.hitUntil){
+        const shove=car.lane<=other.lane?-1:1;
+        car.laneTarget=Math.max(-94,Math.min(94,car.lane+shove*38));
+        other.laneTarget=Math.max(-94,Math.min(94,other.lane-shove*38));
+        car.speed*=.94;other.speed*=.94;
+        car.hitUntil=other.hitUntil=now+800;
       }
     }
     const longitudinal=raceWrapDelta(car.distance,playerDistance,g.track.length);
