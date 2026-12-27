@@ -6107,7 +6107,7 @@ function startOdintsovoRound(selected){
  }
  function tick(now){
   if(g.finished)return;const dt=Math.min(.04,(now-g.lastAt)/1000||.016);g.lastAt=now;const runnerHuman=!selected,active=now<g.dashUntil;
-  const humanSpeed=(selected?218:205)*(active?1.85:1);let aiSpeed=selected?Math.max(218,228-Math.max(0,45-Math.abs(g.progress-g.botProgress)*.12)):Math.min(250,215+Math.max(0,75-Math.abs(g.progress-g.botProgress)*.18));
+  const humanSpeed=(selected?218:205)*(active?1.85:1);let aiSpeed=selected?Math.max(192,204-Math.max(0,38-Math.abs(g.progress-g.botProgress)*.10)):Math.min(250,220+Math.max(0,75-Math.abs(g.progress-g.botProgress)*.18));
   g.progress+=humanSpeed*dt;g.botProgress+=aiSpeed*dt;
   g.playerVy-=1500*dt;g.playerJump=Math.max(0,g.playerJump+g.playerVy*dt/580);if(!g.playerJump)g.playerVy=0;g.botVy-=1500*dt;g.botJump=Math.max(0,g.botJump+g.botVy*dt/580);if(!g.botJump)g.botVy=0;
   const near=world=>g.obstacles.find(o=>o.at-world>0&&o.at-world<105);const bo=near(g.botProgress);if(bo&&bo.at-g.botProgress<78&&g.botJump===0){g.botVy=590;g.botJump=.98;}
