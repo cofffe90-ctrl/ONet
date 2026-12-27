@@ -630,26 +630,15 @@ if (saveNameBtn) {
 
 // ================= НАВИГАЦИЯ =================
 window.switchTab = function(tab) {
-  const chats = document.getElementById('screen-chats');
-  const profile = document.getElementById('screen-profile');
-  const room = document.getElementById('screen-chat-room');
-  const target = tab === 'chats' ? chats : profile;
-  const other = tab === 'chats' ? profile : chats;
-
-  if (!target || target.classList.contains('active')) return;
-  if (tab === 'chats') loadChatList();
-
-  room?.classList.remove('active', 'enter-from-left', 'enter-from-right');
-  document.getElementById('screen-appearance')?.classList.remove('active', 'enter-from-left', 'enter-from-right');
-  document.getElementById('screen-privacy')?.classList.remove('active', 'enter-from-left', 'enter-from-right');
-
-  // Change the visible screen in one frame; CSS handles a single smooth transition.
-  other?.classList.remove('active', 'enter-from-left', 'enter-from-right');
-  target.classList.remove('enter-from-left', 'enter-from-right');
-  target.classList.add('active');
-
-  document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.remove('active'));
-  document.getElementById(tab === 'chats' ? 'nav-chats' : 'nav-profile')?.classList.add('active');
+  const chats=document.getElementById('screen-chats'),profile=document.getElementById('screen-profile');
+  const target=tab==='chats'?chats:profile;if(!target)return;
+  // Нижняя навигация всегда возвращает в корневой экран и закрывает все вложенные разделы.
+  ['screen-chat-room','screen-appearance','screen-privacy','screen-testing','screen-live-hub'].forEach(id=>document.getElementById(id)?.classList.remove('active','enter-from-left','enter-from-right'));
+  document.querySelectorAll('.screen').forEach(screen=>{if(screen!==target)screen.classList.remove('active','enter-from-left','enter-from-right');});
+  target.classList.remove('enter-from-left','enter-from-right');target.classList.add('active');
+  document.querySelectorAll('.nav-btn').forEach(btn=>{const active=btn.id===(tab==='chats'?'nav-chats':'nav-profile');btn.classList.toggle('active',active);btn.disabled=false;});
+  if(tab==='chats')loadChatList();
+  const nav=document.getElementById('bottom-nav');if(nav){nav.style.display='flex';nav.style.pointerEvents='auto';}
 };
 
 window.openGlobalChat = async function() {
