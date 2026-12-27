@@ -6017,7 +6017,7 @@ function closeOdintsovoChase(){const g=odintsovoGame;if(!g)return;if(g.raf)cance
 function startOdintsovoRound(selected){
  const g=odintsovoGame;if(!g)return;if(g.raf)cancelAnimationFrame(g.raf);
  g.selected=selected;g.finished=false;g.startedAt=performance.now();g.lastAt=g.startedAt;g.progress=0;g.botProgress=0;g.playerJump=0;g.botJump=0;g.playerVy=0;g.botVy=0;g.dashUntil=0;g.dashReadyAt=0;
- g.routeLength=12*480;g.obstacles=Array.from({length:27},(_,i)=>({at:210+i*205+(i%3)*22,type:['desk','chair','box','spill'][i%4],done:false}));
+ g.routeLength=12*480;g.progress=0;g.botProgress=selected?100:-100;g.obstacles=Array.from({length:27},(_,i)=>({at:210+i*205+(i%3)*22,type:['desk','chair','box','spill'][i%4],done:false}));
  const $=g.overlay._$;$('odintsovo-picker').hidden=true;$('odintsovo-result').hidden=true;$('odintsovo-play').hidden=false;
  $('odintsovo-hint').textContent=selected?'Лови Кобилджона! Тимофей управляется тобой.':'Убегай! Тимофей анализирует расстояние и пытается перехватить тебя.';
  const canvas=$('odintsovo-canvas'),ctx=canvas.getContext('2d');g.ctx=ctx;
@@ -6048,15 +6048,15 @@ function startOdintsovoRound(selected){
  }
  function tick(now){
   if(g.finished)return;const dt=Math.min(.04,(now-g.lastAt)/1000||.016);g.lastAt=now;const runnerHuman=!selected,active=now<g.dashUntil;
-  const humanSpeed=(selected?218:205)*(active?1.85:1);let aiSpeed=selected?Math.max(175,196-Math.max(0,80-Math.abs(g.progress-g.botProgress)*.22)):Math.min(275,214+Math.max(0,105-Math.abs(g.progress-g.botProgress)*.28));
+  const humanSpeed=(selected?218:205)*(active?1.85:1);let aiSpeed=selected?Math.max(218,228-Math.max(0,45-Math.abs(g.progress-g.botProgress)*.12)):Math.min(275,235+Math.max(0,105-Math.abs(g.progress-g.botProgress)*.28));
   g.progress+=humanSpeed*dt;g.botProgress+=aiSpeed*dt;
   g.playerVy-=1500*dt;g.playerJump=Math.max(0,g.playerJump+g.playerVy*dt/580);if(!g.playerJump)g.playerVy=0;g.botVy-=1500*dt;g.botJump=Math.max(0,g.botJump+g.botVy*dt/580);if(!g.botJump)g.botVy=0;
   const near=world=>g.obstacles.find(o=>!o.done&&o.at-world>0&&o.at-world<90);const po=near(g.progress),bo=near(g.botProgress);
   if(po&&po.at-g.progress<52&&g.playerJump===0){g.playerVy=560;g.playerJump=.96;}if(bo&&bo.at-g.botProgress<75&&g.botJump===0){g.botVy=560;g.botJump=.96;}
   for(const ob of g.obstacles){if(ob.done)continue;if(Math.abs(ob.at-g.progress)<16&&g.playerJump<.38){g.progress-=48;ob.done=true;}if(Math.abs(ob.at-g.botProgress)<16&&g.botJump<.38){g.botProgress-=48;ob.done=true;}}
   const rp=runnerHuman?g.progress:g.botProgress,cp=runnerHuman?g.botProgress:g.progress,gap=rp-cp;
-  if(gap<=24&&rp>100){finish(false,runnerHuman?'Тимофей догнал Кобилджона.':'Кобилджон увернулся и добежал дальше.');return;}
-  if(rp>=g.routeLength){finish(runnerHuman,true,runnerHuman?'Кобилджон вырвался из школы!':'Кобилджон добежал до выхода.');return;}
+  if(gap<=24&&rp>100){finish(selected===1,selected===1?'Тимофей догнал Кобилджона!':'Тимофей догнал Кобилджона.');return;}
+  if(rp>=g.routeLength){finish(selected===0,selected===0?'Кобилджон вырвался из школы!':'Кобилджон добежал до выхода.');return;}
   const seg=Math.min(11,Math.floor(g.progress/480));$('odintsovo-level').textContent=(Math.floor(seg/4)+1)+' ЭТАЖ · '+ODINTSOVO_ROUTE[seg];
   $('odintsovo-gap').textContent='ДИСТАНЦИЯ: '+Math.round(Math.abs(gap))+' м';$('odintsovo-timer').textContent=Math.floor((now-g.startedAt)/60000)+':'+String(Math.floor((now-g.startedAt)/1000)%60).padStart(2,'0');
   $('odintsovo-progress-fill').style.width=Math.min(100,g.progress/g.routeLength*100)+'%';$('odintsovo-dash-time').textContent=now>=g.dashReadyAt?'ГОТОВ':Math.ceil((g.dashReadyAt-now)/1000)+' СЕК';$('odintsovo-dash').disabled=now<g.dashReadyAt;draw(now);g.raf=requestAnimationFrame(tick);
