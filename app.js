@@ -5818,11 +5818,11 @@ function updateRaceAI(g,dt,now){
     }
     const longitudinal=raceWrapDelta(car.distance,playerDistance,g.track.length);
     const lateral=car.lane-playerLane;
-    if(Math.abs(longitudinal)<88&&Math.abs(lateral)<49&&now>g.collisionCooldown&&now>car.hitUntil){
+    if(Math.abs(longitudinal)<128&&Math.abs(lateral)<76&&now>g.collisionCooldown&&now>car.hitUntil){
       const side=lateral===0?(i%2?1:-1):Math.sign(lateral);
-      g.speed*=.78;g.worldX+=player.point.nx*side*20;g.worldY+=player.point.ny*side*20;
+      g.speed*=.62;g.worldX+=player.point.nx*side*34;g.worldY+=player.point.ny*side*34;
       g.collisionCooldown=now+520;car.hitUntil=now+950;
-      car.laneTarget=Math.max(-94,Math.min(94,car.lane+side*58));
+      car.laneTarget=Math.max(-112,Math.min(112,car.lane+side*72));
       car.speed*=.88;
       for(let k=0;k<9;k++)raceSpawnParticle(g.sparks,g.worldX+(Math.random()-.5)*35,g.worldY+(Math.random()-.5)*35,Math.random()*190-95,Math.random()*-150-25,.22+Math.random()*.2,2+Math.random()*2);
       g.overlay.querySelector('#race-hint').textContent='Контакт! Машины столкнулись — попробуй подрезать соперника или увернуться.';
@@ -5859,16 +5859,34 @@ function drawRace(){
   ctx.fillStyle='#648d4c';ctx.fillRect(-14000,-14000,28000,28000);
   raceTrackPath(ctx,g.track);ctx.lineJoin='round';ctx.lineCap='round';ctx.strokeStyle='#4b633e';ctx.lineWidth=350;ctx.stroke();
   raceTrackPath(ctx,g.track);ctx.strokeStyle='#202326';ctx.lineWidth=310;ctx.stroke();
-  raceTrackPath(ctx,g.track);ctx.strokeStyle='#777b7b';ctx.lineWidth=264;ctx.stroke();
+  raceTrackPath(ctx,g.track);ctx.strokeStyle='#777b7b';ctx.lineWidth=310;ctx.stroke();
   for(const side of [-1,1]){
-    raceOffsetPath(ctx,g.track,side*132);ctx.setLineDash([]);ctx.strokeStyle='#f4f0e5';ctx.lineWidth=17;ctx.stroke();
-    raceOffsetPath(ctx,g.track,side*132);ctx.setLineDash([28,23]);ctx.lineDashOffset=-g.travel*.45;ctx.strokeStyle='#d33d37';ctx.lineWidth=17;ctx.stroke();
+    raceOffsetPath(ctx,g.track,side*155);ctx.setLineDash([]);ctx.strokeStyle='#f4f0e5';ctx.lineWidth=17;ctx.stroke();
+    raceOffsetPath(ctx,g.track,side*155);ctx.setLineDash([28,23]);ctx.lineDashOffset=-g.travel*.45;ctx.strokeStyle='#d33d37';ctx.lineWidth=17;ctx.stroke();
   }
   ctx.setLineDash([]);
   const pts=g.track.points;
   for(let i=0;i<pts.length;i+=7){const p=pts[i],nx=-p.ty,ny=p.tx;for(const side of [-1,1]){
-    const x=p.x+nx*side*166,y=p.y+ny*side*166;ctx.fillStyle='#151719';ctx.beginPath();ctx.arc(x,y,13,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#92999a';ctx.lineWidth=4;ctx.stroke();ctx.fillStyle='#34393b';ctx.beginPath();ctx.arc(x,y,5,0,Math.PI*2);ctx.fill();
+    const x=p.x+nx*side*190,y=p.y+ny*side*190;ctx.fillStyle='#151719';ctx.beginPath();ctx.arc(x,y,13,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#92999a';ctx.lineWidth=4;ctx.stroke();ctx.fillStyle='#34393b';ctx.beginPath();ctx.arc(x,y,5,0,Math.PI*2);ctx.fill();
   }}
+  // Spectators appear only at selected roadside sections, not along the whole circuit.
+  for(let i=0;i<pts.length;i+=1){
+    const p=pts[i],section=Math.floor(i/pts.length*12);
+    if(![1,4,7,10].includes(section))continue;
+    const nx=-p.ty,ny=p.tx;
+    for(const side of [-1,1]){
+      const x=p.x+nx*side*218,y=p.y+ny*side*218;
+      ctx.save();ctx.translate(x,y);ctx.rotate(Math.atan2(p.ty,p.tx));
+      ctx.fillStyle='rgba(20,25,28,.2)';ctx.beginPath();ctx.ellipse(0,18,14,7,0,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle=['#e85b55','#f0c84b','#56a6df','#f3f0e8'][Math.floor(i/5)%4];ctx.beginPath();ctx.roundRect(-8,-3,16,24,5);ctx.fill();
+      ctx.fillStyle='#efc49b';ctx.beginPath();ctx.arc(0,-12,8,0,Math.PI*2);ctx.fill();
+      const wave=Math.sin(g.travel*.045+i+side)*5;
+      ctx.strokeStyle='#efc49b';ctx.lineWidth=5;ctx.lineCap='round';
+      ctx.beginPath();ctx.moveTo(-6,2);ctx.lineTo(-15,-8-wave);ctx.moveTo(6,2);ctx.lineTo(15,-9+wave);ctx.stroke();
+      ctx.strokeStyle='#30343a';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(-4,19);ctx.lineTo(-6,28);ctx.moveTo(4,19);ctx.lineTo(6,28);ctx.stroke();
+      ctx.restore();
+    }
+  }
   const start=g.track.points[0];ctx.save();ctx.translate(start.x,start.y);ctx.rotate(Math.atan2(start.ty,start.tx));
   for(let i=0;i<12;i++){ctx.fillStyle=i%2?'#fff':'#202326';ctx.fillRect(-12,-101+i*17,24,17);}ctx.restore();
   for(const puddle of g.oilPuddles){
