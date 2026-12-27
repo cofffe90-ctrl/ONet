@@ -5668,7 +5668,7 @@ function openRaceGame(gameId){
   const raceCheckpoints=Array.from({length:12},(_,i)=>racePointAt(track,track.length*(i+1)/12));
   const hazardRnd=raceRandom((Number(state.trackSeed)||1)^0x5f3759df);
   const oilPuddles=Array.from({length:9},(_,i)=>{const d=track.length*(.055+i*.098+hazardRnd()*.025),p=racePointAt(track,d),lane=(hazardRnd()-.5)*118;return {...p,distance:d,x:p.x+p.nx*lane,y:p.y+p.ny*lane,hit:false,length:104+hazardRnd()*28,width:28+hazardRnd()*7};});
-  const turboPads=Array.from({length:7},(_,i)=>{const d=track.length*(.09+i*.13+hazardRnd()*.025),p=racePointAt(track,d),lane=(hazardRnd()-.5)*95;return {...p,distance:d,lane,x:p.x+p.nx*lane,y:p.y+p.ny*lane,used:false,r:28};});
+  const turboPads=Array.from({length:7},(_,i)=>{const d=track.length*(.09+i*.13+hazardRnd()*.025),p=racePointAt(track,d),lane=(hazardRnd()-.5)*95;return {...p,distance:d,lane,x:p.x+p.nx*lane,y:p.y+p.ny*lane,used:false,r:40};});
   const aiCars=Array.from({length:6},(_,i)=>({distance:i<3?0:-92,speed:0,lane:[-82,0,82,-82,0,82][i],laneTarget:[-82,0,82,-82,0,82][i],color:['#f4b52d','#38a9df','#8b70df','#e8e8e8','#e85b42','#45b88a'][i],turboUntil:0,thinkAt:0,hitUntil:0,aggression:.88+(i%3)*.1}));
   const g=activeRaceGame={gameId:String(gameId),trackSeed:Number(state.trackSeed)||1,track,overlay,canvas:overlay.querySelector('canvas'),
     worldX:startPoint.x,worldY:startPoint.y,heading:Math.atan2(startPoint.tx,-startPoint.ty),speed:0,steer:0,steeringTarget:0,
@@ -5816,22 +5816,44 @@ function updateRaceAI(g,dt,now){
         car.hitUntil=other.hitUntil=now+800;
       }
     }
-    // Real car-to-car contact: compare the actual world positions in the player's
-    // rotated car space, using the visible body dimensions rather than track lanes.
+    // Solid oriented-box collision (SAT): the two car bodies have real length
+    // and width. Any overlap is resolved by separating both vehicles in world space.
     const dx=car.x-g.worldX,dy=car.y-g.worldY;
-    const forwardX=Math.sin(g.heading),forwardY=-Math.cos(g.heading);
-    const rightX=Math.cos(g.heading),rightY=Math.sin(g.heading);
-    const along=dx*forwardX+dy*forwardY;
-    const across=dx*rightX+dy*rightY;
-    if(Math.abs(along)<112&&Math.abs(across)<61&&now>g.collisionCooldown&&now>car.hitUntil){
-      const side=across===0?(i%2?1:-1):Math.sign(across);
-      const impact=Math.max(.48,Math.min(.82,Math.abs(g.speed)/620));
-      g.speed*=.42;
-      g.worldX-=rightX*side*38;g.worldY-=rightY*side*38;
-      car.laneTarget=Math.max(-118,Math.min(118,car.lane+side*86));
-      car.speed*=.78;car.hitUntil=now+1050;g.collisionCooldown=now+680;
-      for(let k=0;k<18;k++)raceSpawnParticle(g.sparks,g.worldX+(Math.random()-.5)*44,g.worldY+(Math.random()-.5)*55,Math.random()*300-150,Math.random()*-220-35,.28+Math.random()*.25,2+Math.random()*3);
-      g.overlay.querySelector('#race-hint').textContent='СИЛЬНЫЙ УДАР! Машины столкнулись — тебя отбросило, скорость потеряна.';
+    const pf=Math.sin(g.heading),py=-Math.cos(g.heading),pr=Math.cos(g.heading),ry=Math.sin(g.heading);
+    const cf=Math.sin(car.heading),cy=-Math.cos(car.heading),cr=Math.cos(car.heading),cry=Math.sin(car.heading);
+    const axes=[[pf,py],[pr,ry],[cf,cy],[cr,cry]];
+    let penetration=Infinity,hitAxis=null,overlap=true;
+    for(const [ax,ay] of axes){
+      const distance=Math.abs(dx*ax+dy*ay);
+      const playerRadius=62*Math.abs(pf*ax+py*ay)+31*Math.abs(pr*ax+ry*ay);
+      const rivalRadius=51*Math.abs(cf*ax+cy*ay)+24*Math.abs(cr*ax+cry*ay);
+      const depth=playerRadius+rivalRadius-distance;
+      if(depth<=0){overlap=false;break;}
+      if(depth<penetration){penetration=depth;hitAxis=[ax,ay];}
+    }
+    if(overlap&&now>g.collisionCooldown&&now>car.hitUntil){
+      let [nx,ny]=hitAxis;
+      if(dx*nx+dy*ny<0){nx=-nx;ny=-ny;}
+      const shove=Math.min(88,penetration*.58+24);
+      // Separate both cars immediately so they cannot visually pass through each other.
+      g.worldX-=nx*shove;g.worldY-=ny*shove;
+      const pushedX=car.x+nx*shove,pushedY=car.y+ny*shove;
+      const nearestPushed=raceNearestTrack(g.track,pushedX,pushedY);
+      if(nearestPushed.point){
+        car.distance=nearestPushed.trackDistance;
+        const cp=nearestPushed.point;
+        car.lane=(pushedX-cp.x)*cp.nx+(pushedY-cp.y)*cp.ny;
+        car.laneTarget=Math.max(-128,Math.min(128,car.lane+((nx*cp.nx+ny*cp.ny)>=0?28:-28)));
+        const corrected=racePointAt(g.track,car.distance);
+        car.x=corrected.x+corrected.nx*car.lane;car.y=corrected.y+corrected.ny*car.lane;
+        car.heading=Math.atan2(corrected.tx,-corrected.ty);
+      }
+      const impact=Math.max(.55,Math.min(.88,Math.abs(g.speed)/560));
+      g.speed*=.28;car.speed*=.62;
+      g.steer=Math.max(-1,Math.min(1,g.steer+(nx*Math.cos(g.heading)-ny*Math.sin(g.heading))*.22));
+      car.hitUntil=now+1150;g.collisionCooldown=now+760;
+      for(let k=0;k<24;k++)raceSpawnParticle(g.sparks,(g.worldX+car.x)/2+(Math.random()-.5)*24,(g.worldY+car.y)/2+(Math.random()-.5)*24,Math.random()*360-180,Math.random()*-250-45,.3+Math.random()*.3,2+Math.random()*3.5);
+      g.overlay.querySelector('#race-hint').textContent='ЖЁСТКОЕ СТОЛКНОВЕНИЕ! Кузова столкнулись — обе машины отбросило.';
     }
   }
 }
@@ -5920,7 +5942,7 @@ function drawRace(){
   for(const puddle of g.oilPuddles){
     ctx.save();ctx.translate(puddle.x,puddle.y);ctx.rotate(Math.atan2(puddle.ty,puddle.tx));ctx.fillStyle='rgba(8,12,15,.92)';ctx.beginPath();ctx.ellipse(0,0,puddle.length,puddle.width,0,0,Math.PI*2);ctx.fill();ctx.strokeStyle='rgba(105,135,150,.7)';ctx.lineWidth=4;ctx.stroke();ctx.restore();
   }
-  for(const pad of g.turboPads){if(pad.used)continue;ctx.save();ctx.translate(pad.x,pad.y);ctx.shadowColor='#ff9d24';ctx.shadowBlur=22;ctx.strokeStyle='#ffb52e';ctx.lineWidth=9;ctx.beginPath();ctx.arc(0,0,pad.r,0,Math.PI*2);ctx.stroke();ctx.shadowBlur=0;ctx.fillStyle='#fff0a1';ctx.font='bold 25px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('»',0,1);ctx.restore();}
+  for(const pad of g.turboPads){if(pad.used)continue;const pulse=.82+Math.sin(g.travel*.045+pad.distance)*.16;ctx.save();ctx.translate(pad.x,pad.y);ctx.rotate(Math.atan2(pad.ty,-pad.tx));ctx.shadowColor='#19d9ff';ctx.shadowBlur=30;ctx.fillStyle='rgba(0,20,34,.92)';ctx.beginPath();ctx.roundRect(-53,-69,106,138,18);ctx.fill();ctx.shadowBlur=0;ctx.strokeStyle='#16dfff';ctx.lineWidth=8*pulse;ctx.stroke();ctx.fillStyle='rgba(19,206,255,.24)';ctx.fillRect(-43,-58,86,116);for(let n=0;n<3;n++){const yy=-34+n*34;ctx.fillStyle=n===1?'#fff5a8':'#ffb52e';ctx.shadowColor='#ff9d24';ctx.shadowBlur=17;ctx.beginPath();ctx.moveTo(-25,yy-10);ctx.lineTo(0,yy+9);ctx.lineTo(25,yy-10);ctx.lineTo(25,yy+1);ctx.lineTo(0,yy+22);ctx.lineTo(-25,yy+1);ctx.closePath();ctx.fill();}ctx.shadowBlur=0;ctx.restore();}
   for(const car of g.aiCars){
     const p=racePointAt(g.track,car.distance),x=car.x??(p.x+p.nx*car.lane),y=car.y??(p.y+p.ny*car.lane);
     ctx.save();ctx.translate(x,y);ctx.rotate(car.heading??Math.atan2(p.tx,-p.ty));
