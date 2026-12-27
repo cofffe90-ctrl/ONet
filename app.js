@@ -6075,13 +6075,13 @@ function startOdintsovoRound(selected){
  const g=odintsovoGame;if(!g)return;if(g.raf)cancelAnimationFrame(g.raf);
  const $=g.overlay._$;
  $('odintsovo-picker').hidden=true;
- g.selected=selected;g.finished=false;g.startedAt=performance.now();g.lastAt=g.startedAt;g.progress=0;g.botProgress=selected?100:-140;g.playerJump=0;g.botJump=0;g.playerVy=0;g.botVy=0;g.dashUntil=0;g.dashReadyAt=0;
+ g.selected=selected;g.finished=false;g.startedAt=performance.now();g.lastAt=g.startedAt;g.progress=0;g.botProgress=selected?450:-650;g.playerJump=0;g.botJump=0;g.playerVy=0;g.botVy=0;g.dashUntil=0;g.dashReadyAt=0;
  g.routeLength=12*480;g.obstacles=Array.from({length:27},(_,i)=>({at:210+i*205+(i%3)*22,type:['desk','chair','box','spill'][i%4],playerHit:false,botHit:false}));
  $('odintsovo-result').hidden=true;$('odintsovo-controls').hidden=false;$('odintsovo-hint').hidden=false;
- $('odintsovo-hint').textContent=selected?'Лови Кобилджона! Тимофей управляется тобой.':'Убегай! Тимофей анализирует расстояние и пытается перехватить тебя.';
+ $('odintsovo-hint').textContent='БЕГ АВТОМАТИЧЕСКИЙ. ЖМИ «ПРЫЖОК», КОГДА ПРЕПЯТСТВИЕ ПОДОЙДЁТ К ЖЁЛТОЙ ЛИНИИ. РЫВОК — УСКОРЕНИЕ.';
  const canvas=$('odintsovo-canvas'),ctx=canvas.getContext('2d');g.ctx=ctx;
  const jump=()=>{if(!g.finished&&g.playerJump<=0){g.playerVy=580;g.playerJump=1;}};const dash=()=>{const n=performance.now();if(!g.finished&&n>=g.dashReadyAt){g.dashUntil=n+800;g.dashReadyAt=n+10000;}};
- g.jump=jump;g.dash=dash;const key=e=>{if(e.code==='Space'||e.code==='ArrowUp'){e.preventDefault();jump();}if(e.code==='ShiftLeft'||e.code==='ShiftRight')dash();};window.addEventListener('keydown',key);g.cleanup=()=>window.removeEventListener('keydown',key);
+ g.jump=jump;g.dash=dash;const key=e=>{if(e.code==='Space'||e.code==='ArrowUp'){e.preventDefault();jump();}if(e.code==='ShiftLeft'||e.code==='ShiftRight'){e.preventDefault();dash();}};window.addEventListener('keydown',key);g.cleanup=()=>window.removeEventListener('keydown',key);
  const rr=(x,y,w,h,r,fill,stroke)=>{ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fillStyle=fill;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=3;ctx.stroke();}};
  function person(x,y,name,color,height){ctx.save();ctx.translate(x,y-height);ctx.fillStyle='#222';ctx.lineWidth=8;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(-5,-28);ctx.lineTo(-12,-3);ctx.moveTo(5,-28);ctx.lineTo(12,-3);ctx.stroke();rr(-13,-64,26,38,7,color,'#fff');ctx.fillStyle='#edbd9e';ctx.beginPath();ctx.arc(0,-78,14,0,7);ctx.fill();ctx.fillStyle='#493124';ctx.beginPath();ctx.arc(0,-84,14,Math.PI,Math.PI*2);ctx.fill();ctx.fillStyle='#222';ctx.beginPath();ctx.arc(-5,-78,2,0,7);ctx.arc(5,-78,2,0,7);ctx.fill();ctx.fillStyle='#fff';ctx.font='bold 10px system-ui';ctx.textAlign='center';ctx.fillText(name,0,-103);ctx.restore();}
  function draw(now){
@@ -6092,9 +6092,9 @@ function startOdintsovoRound(selected){
   else if(kind===2){for(let i=0;i<3;i++){rr(24+i*120,255,90,15,4,'#d3d5d9','#fff');rr(39+i*120,220,58,32,5,'#d5a45d','#fff');}ctx.fillStyle='#754b2d';ctx.fillText('СТОЛОВАЯ',140,90);}
   else{ctx.fillStyle='#7e8791';for(let i=0;i<9;i++){ctx.fillRect(i*44,420-i*25,48,25);ctx.fillStyle='#aeb5bd';ctx.fillRect(i*44,420-i*25,48,5);ctx.fillStyle='#7e8791';}ctx.strokeStyle='#394c5d';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(0,420);ctx.lineTo(390,190);ctx.stroke();ctx.fillStyle='#c9d2d8';ctx.fillRect(0,420,390,170);ctx.fillStyle='#fff';ctx.fillText('ЛЕСТНИЦА',145,115);}
   ctx.fillStyle=kind===2?'#c5aa83':'#b8b7a9';ctx.fillRect(0,430,390,160);ctx.fillStyle='#8c8b7f';ctx.fillRect(0,430,390,8);
-  for(const ob of g.obstacles){const d=ob.at-g.progress;if(ob.playerHit||d< -45||d>430)continue;const x=390-d*.78;if(ob.type==='desk'){rr(x-19,385,42,12,3,'#a96e42');ctx.fillStyle='#745039';ctx.fillRect(x-16,397,5,34);ctx.fillRect(x+12,397,5,34);}else if(ob.type==='chair'){rr(x-13,365,26,28,5,'#d77b59');ctx.fillStyle='#65402d';ctx.fillRect(x-10,393,5,37);ctx.fillRect(x+6,393,5,37);}else if(ob.type==='box')rr(x-18,389,36,38,5,'#c68b4b');else{ctx.fillStyle='#5e9fe0aa';ctx.beginPath();ctx.ellipse(x,426,25,7,0,0,7);ctx.fill();}}
+  for(const ob of g.obstacles){const d=ob.at-g.progress;if(ob.playerHit||d<0||d>430)continue;const x=122+d*.78;if(ob.type==='desk'){rr(x-19,385,42,12,3,'#a96e42');ctx.fillStyle='#745039';ctx.fillRect(x-16,397,5,34);ctx.fillRect(x+12,397,5,34);}else if(ob.type==='chair'){rr(x-13,365,26,28,5,'#d77b59');ctx.fillStyle='#65402d';ctx.fillRect(x-10,393,5,37);ctx.fillRect(x+6,393,5,37);}else if(ob.type==='box')rr(x-18,389,36,38,5,'#c68b4b');else{ctx.fillStyle='#5e9fe0aa';ctx.beginPath();ctx.ellipse(x,426,25,7,0,0,7);ctx.fill();}}
   const stairPose=(world,baseX)=>{const part=Math.floor(world/480)%4,within=(world%480)/480;if(part!==3)return{x:baseX,y:432};return{x:baseX+(within-.5)*118,y:432-within*158};};const pp=stairPose(g.progress,122),bp=stairPose(g.botProgress,260);person(pp.x,pp.y,selected?'ТИМОФЕЙ':'КОБИЛДЖОН',selected?'#247cc5':'#e0a13d',g.playerJump*65);person(bp.x,bp.y,selected?'КОБИЛДЖОН':'ТИМОФЕЙ',selected?'#e0a13d':'#247cc5',g.botJump*65);
-  if(now<g.dashUntil){ctx.fillStyle='#ffffff88';ctx.fillRect(80,395,28,5);ctx.fillRect(70,407,38,4);}
+  ctx.save();ctx.setLineDash([7,7]);ctx.strokeStyle='#ffd84d';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(270,330);ctx.lineTo(270,438);ctx.stroke();ctx.restore();if(now<g.dashUntil){ctx.fillStyle='#ffffff88';ctx.fillRect(80,395,28,5);ctx.fillRect(70,407,38,4);}if(g.hitFlashUntil&&now<g.hitFlashUntil){ctx.fillStyle='#ff303044';ctx.fillRect(0,0,390,590);}
   if(g.progress>=g.routeLength-120){ctx.fillStyle='#3b8c4c';ctx.fillRect(0,0,390,430);ctx.fillStyle='#fff';ctx.font='bold 22px system-ui';ctx.fillText('ВЫХОД ИЗ ШКОЛЫ',72,110);rr(145,260,100,170,6,'#875a3c','#fff');}
  }
  function finish(won,reason){
@@ -6107,16 +6107,16 @@ function startOdintsovoRound(selected){
  }
  function tick(now){
   if(g.finished)return;const dt=Math.min(.04,(now-g.lastAt)/1000||.016);g.lastAt=now;const runnerHuman=!selected,active=now<g.dashUntil;
-  const humanSpeed=(selected?218:205)*(active?1.85:1);let aiSpeed=selected?Math.max(192,204-Math.max(0,38-Math.abs(g.progress-g.botProgress)*.10)):Math.min(250,220+Math.max(0,75-Math.abs(g.progress-g.botProgress)*.18));
+  const humanSpeed=(selected?244:224)*(active?2.05:1);let aiSpeed=selected?Math.max(204,214-Math.max(0,38-Math.abs(g.progress-g.botProgress)*.10)):Math.min(232,228+Math.max(0,40-Math.abs(g.progress-g.botProgress)*.12));
   g.progress+=humanSpeed*dt;g.botProgress+=aiSpeed*dt;
   g.playerVy-=1500*dt;g.playerJump=Math.max(0,g.playerJump+g.playerVy*dt/580);if(!g.playerJump)g.playerVy=0;g.botVy-=1500*dt;g.botJump=Math.max(0,g.botJump+g.botVy*dt/580);if(!g.botJump)g.botVy=0;
-  const near=world=>g.obstacles.find(o=>o.at-world>0&&o.at-world<105);const bo=near(g.botProgress);if(bo&&bo.at-g.botProgress<78&&g.botJump===0){g.botVy=590;g.botJump=.98;}
-  for(const ob of g.obstacles){if(!ob.playerHit&&Math.abs(ob.at-g.progress)<20&&g.playerJump<.38){g.progress=Math.max(0,g.progress-65);ob.playerHit=true;}if(!ob.botHit&&Math.abs(ob.at-g.botProgress)<20&&g.botJump<.38){g.botProgress=Math.max(0,g.botProgress-65);ob.botHit=true;}}
+  const near=world=>g.obstacles.find(o=>o.at-world>0&&o.at-world<220);const bo=near(g.botProgress);if(bo&&bo.at-g.botProgress<190&&g.botJump===0){g.botVy=620;g.botJump=.98;}
+  for(const ob of g.obstacles){if(!ob.playerHit&&Math.abs(ob.at-g.progress)<26&&g.playerJump<.30){g.progress=Math.max(0,g.progress-48);ob.playerHit=true;g.hitFlashUntil=performance.now()+650;}if(!ob.botHit&&Math.abs(ob.at-g.botProgress)<26&&g.botJump<.30){g.botProgress=Math.max(0,g.botProgress-48);ob.botHit=true;}}
   const rp=runnerHuman?g.progress:g.botProgress,cp=runnerHuman?g.botProgress:g.progress,gap=rp-cp;
-  if(gap<=24&&rp>100){finish(selected===1,selected===1?'Тимофей догнал Кобилджона!':'Тимофей догнал Кобилджона.');return;}
+  if(gap<=24&&rp>260){finish(selected===1,selected===1?'Тимофей догнал Кобилджона!':'Тимофей догнал Кобилджона.');return;}
   if(rp>=g.routeLength){finish(selected===0,selected===0?'Кобилджон вырвался из школы!':'Кобилджон добежал до выхода.');return;}
   const seg=Math.min(11,Math.floor(g.progress/480));$('odintsovo-level').textContent=(Math.floor(seg/4)+1)+' ЭТАЖ · '+ODINTSOVO_ROUTE[seg];
-  $('odintsovo-gap').textContent='ДИСТАНЦИЯ: '+Math.round(Math.abs(gap))+' м';$('odintsovo-timer').textContent=Math.floor((now-g.startedAt)/60000)+':'+String(Math.floor((now-g.startedAt)/1000)%60).padStart(2,'0');
+  const nextObstacle=g.obstacles.find(o=>!o.playerHit&&o.at-g.progress>0);const obstacleDistance=nextObstacle?nextObstacle.at-g.progress:999;$('odintsovo-gap').textContent=obstacleDistance<220?'⚠ ПРЫЖОК ЧЕРЕЗ '+Math.max(0,Math.ceil(obstacleDistance/224))+'…':'ДЕРЖИ ТЕМП · СМОТРИ ВПЕРЁД';$('odintsovo-jump').classList.toggle('is-ready',obstacleDistance<210);$('odintsovo-hint').textContent=obstacleDistance<210?'ЖМИ «ПРЫЖОК» СЕЙЧАС!':'Кнопка «РЫВОК» ускоряет на короткое время. Заряд — 10 секунд.';$('odintsovo-timer').textContent=Math.floor((now-g.startedAt)/60000)+':'+String(Math.floor((now-g.startedAt)/1000)%60).padStart(2,'0');
   $('odintsovo-progress-fill').style.width=Math.min(100,g.progress/g.routeLength*100)+'%';$('odintsovo-dash-time').textContent=now>=g.dashReadyAt?'ГОТОВ':Math.ceil((g.dashReadyAt-now)/1000)+' СЕК';$('odintsovo-dash').disabled=now<g.dashReadyAt;draw(now);g.raf=requestAnimationFrame(tick);
  }
  g.raf=requestAnimationFrame(tick);
