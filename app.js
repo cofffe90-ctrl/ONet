@@ -5791,7 +5791,7 @@ function drawRace(){
     {start:.86,end:.95,side:-1}
   ];
   for(const segment of standSegments){
-    const standPoint=(p,offset)=>({x:p.x+p.nx*segment.side*offset,y:p.y+p.ny*segment.side*offset});
+    const standPoint=(p,offset)=>({x:p.x-p.ty*segment.side*offset,y:p.y+p.tx*segment.side*offset});
     for(let tier=0;tier<4;tier++){
       const offset=200+tier*34;
       ctx.beginPath();let started=false;
@@ -5834,7 +5834,7 @@ function drawRace(){
     }
   }
   const start=g.track.points[0];ctx.save();ctx.translate(start.x,start.y);ctx.rotate(Math.atan2(start.ty,start.tx));
-  for(let i=0;i<20;i++){ctx.fillStyle=i%2?'#fff':'#202326';ctx.fillRect(-13,-170+i*17,26,17);}ctx.restore();
+  for(let i=0;i<16;i++){ctx.fillStyle=i%2?'#fff':'#202326';ctx.fillRect(-13,-140+i*17.5,26,17.5);}ctx.restore();
   for(const puddle of g.oilPuddles){
     ctx.save();ctx.translate(puddle.x,puddle.y);ctx.rotate(Math.atan2(puddle.ty,puddle.tx));ctx.fillStyle='rgba(8,12,15,.92)';ctx.beginPath();ctx.ellipse(0,0,puddle.length,puddle.width,0,0,Math.PI*2);ctx.fill();ctx.strokeStyle='rgba(105,135,150,.7)';ctx.lineWidth=4;ctx.stroke();ctx.restore();
   }
