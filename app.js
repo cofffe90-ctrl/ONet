@@ -6024,8 +6024,8 @@ let odintsovoGame=null;
 const ODINTSOVO_ROUTE=['КЛАСС','КОРИДОР','СТОЛОВАЯ','ЛЕСТНИЦА','КЛАСС','КОРИДОР','СТОЛОВАЯ','ЛЕСТНИЦА','КЛАСС','КОРИДОР','СТОЛОВАЯ','ЛЕСТНИЦА'];
 
 // ================ ДОГОНЯЛКИ В ОДИНЦОВО 💀🩷 ================
-let odintsovoGame=null;
-const ODINTSOVO_ROUTE=['КЛАСС','КОРИДОР','СТОЛОВАЯ','ЛЕСТНИЦА','КЛАСС','КОРИДОР','СТОЛОВАЯ','ЛЕСТНИЦА','КЛАСС','КОРИДОР','СТОЛОВАЯ','ЛЕСТНИЦА'];
+
+
 function drawOdintsovoPreview(canvas,selected=0){
  if(!canvas)return;const ctx=canvas.getContext('2d');if(!ctx)return;
  ctx.clearRect(0,0,390,590);
