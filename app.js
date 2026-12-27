@@ -453,7 +453,7 @@ window.closeAppearanceSettings = function() {
 // ================= ИГРОВЫЕ РЕКОРДЫ =================
 const GAME_RECORD_LABELS = [
   ['golf', 'Гольф'], ['race', 'Гонки'],
-  ['beat', 'Музыкальные пятки'], ['clicker', 'Кликер']
+  ['beat', 'Музыкальные пятки'], ['clicker', 'Кликер'], ['chase', 'Догонялки в Одинцово']
 ];
 function renderGameRecords(container, records) {
   if (!container) return;
@@ -3774,6 +3774,7 @@ window.onload = () => {
     else if(game==='race') startRaceChallenge();
     else if(game==='beat') openBeatGame('solo-built-in-'+Date.now(),{soloMode:true,notes:beatChart(Date.now()),audioUrl:BEAT_AUDIO_URL,title:'МУЗЫКАЛЬНЫЕ ПЯТКИ · NOT THE ONE'});
     else if(game==='clicker-yellow') startYellowChallenge();
+    else if(game==='odintsovo-chase') openOdintsovoChase();
     else if(game==='beat-custom') chooseBeatSong();
     else if(game==='beat-camera') openBeatGame('solo-camera-'+Date.now(),{soloMode:true,cameraMode:true,notes:beatChart(Date.now()),audioUrl:BEAT_AUDIO_URL,title:'МУЗЫКАЛЬНЫЕ ПЯТКИ · КАМЕРА'});
   }));
@@ -5997,4 +5998,71 @@ function startYellowClicker(){if(!yellowClickerState||yellowClickerState.finishe
 function speakYellowReaction(){if(!('speechSynthesis' in window)||yellowClickerState.score%4!==0)return;try{window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(['Ой!','Ау!','Эй!','Ай!'][Math.floor(Math.random()*4)]);u.lang='ru-RU';u.rate=1.35;u.pitch=1.45;u.volume=.65;window.speechSynthesis.speak(u);}catch(e){}}
 function playYellowClickSound(){try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;yellowClickerAudio=yellowClickerAudio||new C();if(yellowClickerAudio.state==='suspended')yellowClickerAudio.resume();const c=yellowClickerAudio,n=c.currentTime,o=c.createOscillator(),g=c.createGain();o.type='triangle';o.frequency.setValueAtTime(420+Math.random()*180,n);o.frequency.exponentialRampToValueAtTime(150+Math.random()*70,n+.11);g.gain.setValueAtTime(.0001,n);g.gain.exponentialRampToValueAtTime(.13,n+.008);g.gain.exponentialRampToValueAtTime(.0001,n+.14);o.connect(g);g.connect(c.destination);o.start(n);o.stop(n+.15);}catch(e){}}
 function registerYellowClick(){if(!yellowClickerState||yellowClickerState.finished)return;if(!yellowClickerState.started)startYellowClicker();if(yellowClickerState.finished)return;yellowClickerState.score++;const s=document.getElementById('yellow-clicker-score');if(s)s.textContent=String(yellowClickerState.score);const faces=['cry','sad','angry','scared','cold','strained','shocked','nervous','dizzy'];const face=document.getElementById('yellow-clicker-face');if(face)face.className='yellow-clicker-head emotion-'+faces[Math.floor(Math.random()*faces.length)];const r=document.getElementById('yellow-clicker-reaction');if(r)r.textContent=yellowClickerReactions[Math.floor(Math.random()*yellowClickerReactions.length)];const t=document.getElementById('yellow-clicker-hit');if(t){t.classList.remove('is-hit');void t.offsetWidth;t.classList.add('is-hit');}const shell=document.querySelector('.yellow-clicker-shell');if(shell){shell.classList.remove('yellow-shake');void shell.offsetWidth;shell.classList.add('yellow-shake');}playYellowClickSound();speakYellowReaction();}
+
+// ================ ДОГОНЯЛКИ В ОДИНЦОВО 💀🩷 ================
+let odintsovoGame=null;
+const ODINTSOVO_ROUTE=['КЛАСС','КОРИДОР','СТОЛОВАЯ','ЛЕСТНИЦА','КЛАСС','КОРИДОР','СТОЛОВАЯ','ЛЕСТНИЦА','КЛАСС','КОРИДОР','СТОЛОВАЯ','ЛЕСТНИЦА'];
+function openOdintsovoChase(){
+ if(odintsovoGame)closeOdintsovoChase();
+ const overlay=document.createElement('div');overlay.id='odintsovo-chase-overlay';overlay.className='odintsovo-overlay';
+ overlay.innerHTML='<section class="odintsovo-shell"><header class="odintsovo-head"><button class="odintsovo-back">‹</button><div><strong>ДОГОНЯЛКИ В ОДИНЦОВО 💀🩷</strong><small>Школьный побег · 3 этажа</small></div><span>💀🩷</span></header><div class="odintsovo-picker" id="odintsovo-picker"><b>ВЫБЕРИ ПЕРСОНАЖА</b><div class="odintsovo-character-choice"><button id="odintsovo-prev">‹</button><div class="odintsovo-character-card"><div id="odintsovo-avatar" class="odintsovo-avatar">🏃</div><strong id="odintsovo-char-name">КОБИЛДЖОН</strong><small id="odintsovo-char-role">УБЕГАЮЩИЙ · СПАСАЙСЯ ИЗ ШКОЛЫ</small></div><button id="odintsovo-next">›</button></div><p class="odintsovo-picker-note">Класс, коридор, столовая и лестницы на трёх этажах. Перепрыгивай парты и другие препятствия!</p><button id="odintsovo-start" class="odintsovo-start">НАЧАТЬ ПОГОНЮ</button></div><div class="odintsovo-play" id="odintsovo-play" hidden><div class="odintsovo-hud"><div><small id="odintsovo-level">1 ЭТАЖ · КЛАСС</small><strong id="odintsovo-gap">ДИСТАНЦИЯ: 0 м</strong></div><b id="odintsovo-timer">0:00</b></div><div class="odintsovo-progress"><i id="odintsovo-progress-fill"></i></div><canvas id="odintsovo-canvas" width="390" height="590"></canvas><div class="odintsovo-controls"><button id="odintsovo-dash" class="odintsovo-dash"><b>⚡</b><span>РЫВОК</span><small id="odintsovo-dash-time">ГОТОВ</small></button><button id="odintsovo-jump" class="odintsovo-jump"><b>↗</b><span>ПРЫЖОК</span><small>ПЕРЕПРЫГИВАЙ</small></button></div><p class="odintsovo-hint" id="odintsovo-hint">Не дай себя поймать!</p></div><div class="odintsovo-result" id="odintsovo-result" hidden><div id="odintsovo-result-emoji">🏁</div><h2 id="odintsovo-result-title">ПОБЕДА!</h2><p id="odintsovo-result-text"></p><button id="odintsovo-again">ЕЩЁ РАЗ</button><button id="odintsovo-exit">ВЫЙТИ</button></div></section>';
+ document.body.appendChild(overlay);const $=id=>overlay.querySelector('#'+id);let selected=0;
+ const choose=()=>{$('odintsovo-avatar').textContent=selected?'🧍‍♂️':'🏃';$('odintsovo-char-name').textContent=selected?'ТИМОФЕЙ':'КОБИЛДЖОН';$('odintsovo-char-role').textContent=selected?'ДОГОНЯЮЩИЙ · ПОЙМАЙ КОБИЛДЖОНА':'УБЕГАЮЩИЙ · СПАСАЙСЯ ИЗ ШКОЛЫ';};
+ $('odintsovo-prev').onclick=()=>{selected=selected?0:1;choose();};$('odintsovo-next').onclick=()=>{selected=selected?0:1;choose();};
+ $('odintsovo-back').onclick=closeOdintsovoChase;$('odintsovo-start').onclick=()=>startOdintsovoRound(selected);$('odintsovo-again').onclick=()=>startOdintsovoRound(selected);$('odintsovo-exit').onclick=closeOdintsovoChase;
+ $('odintsovo-jump').onclick=()=>odintsovoJump();$('odintsovo-dash').onclick=()=>odintsovoDash();
+ overlay._$=$;odintsovoGame={overlay,selected,raf:0,cleanup:null};choose();
+}
+function closeOdintsovoChase(){const g=odintsovoGame;if(!g)return;if(g.raf)cancelAnimationFrame(g.raf);g.cleanup?.();g.overlay.remove();odintsovoGame=null;}
+function startOdintsovoRound(selected){
+ const g=odintsovoGame;if(!g)return;if(g.raf)cancelAnimationFrame(g.raf);
+ g.selected=selected;g.finished=false;g.startedAt=performance.now();g.lastAt=g.startedAt;g.progress=0;g.botProgress=0;g.playerJump=0;g.botJump=0;g.playerVy=0;g.botVy=0;g.dashUntil=0;g.dashReadyAt=0;
+ g.routeLength=12*480;g.obstacles=Array.from({length:27},(_,i)=>({at:210+i*205+(i%3)*22,type:['desk','chair','box','spill'][i%4],done:false}));
+ const $=g.overlay._$;$('odintsovo-picker').hidden=true;$('odintsovo-result').hidden=true;$('odintsovo-play').hidden=false;
+ $('odintsovo-hint').textContent=selected?'Лови Кобилджона! Тимофей управляется тобой.':'Убегай! Тимофей анализирует расстояние и пытается перехватить тебя.';
+ const canvas=$('odintsovo-canvas'),ctx=canvas.getContext('2d');g.ctx=ctx;
+ const jump=()=>{if(!g.finished&&g.playerJump<=0){g.playerVy=580;g.playerJump=1;}};const dash=()=>{const n=performance.now();if(!g.finished&&n>=g.dashReadyAt){g.dashUntil=n+800;g.dashReadyAt=n+10000;}};
+ g.jump=jump;g.dash=dash;const key=e=>{if(e.code==='Space'||e.code==='ArrowUp'){e.preventDefault();jump();}if(e.code==='ShiftLeft'||e.code==='ShiftRight')dash();};window.addEventListener('keydown',key);g.cleanup=()=>window.removeEventListener('keydown',key);
+ const rr=(x,y,w,h,r,fill,stroke)=>{ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fillStyle=fill;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=3;ctx.stroke();}};
+ function person(x,y,name,color,height){ctx.save();ctx.translate(x,y-height);ctx.fillStyle='#222';ctx.lineWidth=8;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(-5,-28);ctx.lineTo(-12,-3);ctx.moveTo(5,-28);ctx.lineTo(12,-3);ctx.stroke();rr(-13,-64,26,38,7,color,'#fff');ctx.fillStyle='#edbd9e';ctx.beginPath();ctx.arc(0,-78,14,0,7);ctx.fill();ctx.fillStyle='#493124';ctx.beginPath();ctx.arc(0,-84,14,Math.PI,Math.PI*2);ctx.fill();ctx.fillStyle='#222';ctx.beginPath();ctx.arc(-5,-78,2,0,7);ctx.arc(5,-78,2,0,7);ctx.fill();ctx.fillStyle='#fff';ctx.font='bold 10px system-ui';ctx.textAlign='center';ctx.fillText(name,0,-103);ctx.restore();}
+ function draw(now){
+  const seg=Math.min(11,Math.floor(g.progress/480)),floor=Math.floor(seg/4)+1,kind=seg%4,names=['КЛАСС','КОРИДОР','СТОЛОВАЯ','ЛЕСТНИЦА'];ctx.clearRect(0,0,390,590);
+  const grad=ctx.createLinearGradient(0,0,0,430);grad.addColorStop(0,'#d7edff');grad.addColorStop(1,'#f1dfbf');ctx.fillStyle=grad;ctx.fillRect(0,0,390,450);ctx.fillStyle='#b9d8a4';ctx.fillRect(0,0,390,34);ctx.fillStyle='#304638';ctx.font='bold 14px system-ui';ctx.fillText('ШКОЛА · '+floor+' ЭТАЖ · '+names[kind],14,23);
+  if(kind===0){for(let i=0;i<3;i++){rr(24+i*116,105,90,58,4,'#a8d9ef','#fff');rr(18+i*120,300,94,17,3,'#a66c42');ctx.fillStyle='#755039';ctx.fillRect(25+i*120,317,7,90);ctx.fillRect(96+i*120,317,7,90);}}
+  else if(kind===1){for(let i=0;i<5;i++)rr(15+i*77,105,60,92,4,i%2?'#9fd8ee':'#b9e7fa','#fff');rr(275,220,88,180,4,'#9b6949','#5c3c2b');ctx.fillStyle='#fff';ctx.fillText('ВЫХОД',290,245);}
+  else if(kind===2){for(let i=0;i<3;i++){rr(24+i*120,255,90,15,4,'#d3d5d9','#fff');rr(39+i*120,220,58,32,5,'#d5a45d','#fff');}ctx.fillStyle='#754b2d';ctx.fillText('СТОЛОВАЯ',140,90);}
+  else{ctx.fillStyle='#7e8791';for(let i=0;i<7;i++)ctx.fillRect(i*62,400-i*34,64,34);ctx.strokeStyle='#394c5d';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(0,400);ctx.lineTo(390,160);ctx.stroke();ctx.fillStyle='#fff';ctx.fillText('ЛЕСТНИЦА',145,115);}
+  ctx.fillStyle=kind===2?'#c5aa83':'#b8b7a9';ctx.fillRect(0,430,390,160);ctx.fillStyle='#8c8b7f';ctx.fillRect(0,430,390,8);
+  for(const ob of g.obstacles){const d=ob.at-g.progress;if(ob.done||d< -45||d>430)continue;const x=390-d*.78;if(ob.type==='desk'){rr(x-19,385,42,12,3,'#a96e42');ctx.fillStyle='#745039';ctx.fillRect(x-16,397,5,34);ctx.fillRect(x+12,397,5,34);}else if(ob.type==='chair'){rr(x-13,365,26,28,5,'#d77b59');ctx.fillStyle='#65402d';ctx.fillRect(x-10,393,5,37);ctx.fillRect(x+6,393,5,37);}else if(ob.type==='box')rr(x-18,389,36,38,5,'#c68b4b');else{ctx.fillStyle='#5e9fe0aa';ctx.beginPath();ctx.ellipse(x,426,25,7,0,0,7);ctx.fill();}}
+  person(122,432,selected?'ТИМОФЕЙ':'КОБИЛДЖОН',selected?'#247cc5':'#e0a13d',g.playerJump*65);person(260,432,selected?'КОБИЛДЖОН':'ТИМОФЕЙ',selected?'#e0a13d':'#247cc5',g.botJump*65);
+  if(now<g.dashUntil){ctx.fillStyle='#ffffff88';ctx.fillRect(80,395,28,5);ctx.fillRect(70,407,38,4);}
+  if(g.progress>=g.routeLength-120){ctx.fillStyle='#3b8c4c';ctx.fillRect(0,0,390,430);ctx.fillStyle='#fff';ctx.font='bold 22px system-ui';ctx.fillText('ВЫХОД ИЗ ШКОЛЫ',72,110);rr(145,260,100,170,6,'#875a3c','#fff');}
+ }
+ function finish(won,reason){
+  if(g.finished)return;g.finished=true;if(g.raf)cancelAnimationFrame(g.raf);const elapsed=Math.max(1,Math.round((performance.now()-g.startedAt)/1000)),points=won?1200+elapsed*8:Math.max(1,Math.round(g.progress/g.routeLength*1000));void saveGameBest('chase',points);
+  $('odintsovo-play').hidden=true;$('odintsovo-result').hidden=false;$('odintsovo-result-emoji').textContent=won?'🏆':'💀';
+  $('odintsovo-result-title').textContent=won?(selected?'ТИМОФЕЙ ПОЙМАЛ!':'КОБИЛДЖОН СБЕЖАЛ!'):(selected?'КОБИЛДЖОН СБЕЖАЛ!':'ГОЛДА😂');
+  $('odintsovo-result-text').textContent=reason+' Результат: '+points+' очков.';
+  if(!selected&&won){$('odintsovo-result-emoji').textContent='🏫💨';$('odintsovo-result-text').textContent='Снаружи школы Тимофей стоит у входа, а Кобилджон уже убегает по улице! Рекорд: '+points+' очков.';}
+  if(!selected&&!won)$('odintsovo-result-title').textContent='ГОЛДА😂';
+ }
+ function tick(now){
+  if(g.finished)return;const dt=Math.min(.04,(now-g.lastAt)/1000||.016);g.lastAt=now;const runnerHuman=!selected,active=now<g.dashUntil;
+  const humanSpeed=(selected?218:205)*(active?1.85:1);let aiSpeed=selected?Math.max(175,196-Math.max(0,80-Math.abs(g.progress-g.botProgress)*.22)):Math.min(275,214+Math.max(0,105-Math.abs(g.progress-g.botProgress)*.28));
+  g.progress+=humanSpeed*dt;g.botProgress+=aiSpeed*dt;
+  g.playerVy-=1500*dt;g.playerJump=Math.max(0,g.playerJump+g.playerVy*dt/580);if(!g.playerJump)g.playerVy=0;g.botVy-=1500*dt;g.botJump=Math.max(0,g.botJump+g.botVy*dt/580);if(!g.botJump)g.botVy=0;
+  const near=world=>g.obstacles.find(o=>!o.done&&o.at-world>0&&o.at-world<90);const po=near(g.progress),bo=near(g.botProgress);
+  if(po&&po.at-g.progress<52&&g.playerJump===0){g.playerVy=560;g.playerJump=.96;}if(bo&&bo.at-g.botProgress<75&&g.botJump===0){g.botVy=560;g.botJump=.96;}
+  for(const ob of g.obstacles){if(ob.done)continue;if(Math.abs(ob.at-g.progress)<16&&g.playerJump<.38){g.progress-=48;ob.done=true;}if(Math.abs(ob.at-g.botProgress)<16&&g.botJump<.38){g.botProgress-=48;ob.done=true;}}
+  const rp=runnerHuman?g.progress:g.botProgress,cp=runnerHuman?g.botProgress:g.progress,gap=rp-cp;
+  if(gap<=24&&rp>100){finish(false,runnerHuman?'Тимофей догнал Кобилджона.':'Кобилджон увернулся и добежал дальше.');return;}
+  if(rp>=g.routeLength){finish(runnerHuman,true,runnerHuman?'Кобилджон вырвался из школы!':'Кобилджон добежал до выхода.');return;}
+  const seg=Math.min(11,Math.floor(g.progress/480));$('odintsovo-level').textContent=(Math.floor(seg/4)+1)+' ЭТАЖ · '+ODINTSOVO_ROUTE[seg];
+  $('odintsovo-gap').textContent='ДИСТАНЦИЯ: '+Math.round(Math.abs(gap))+' м';$('odintsovo-timer').textContent=Math.floor((now-g.startedAt)/60000)+':'+String(Math.floor((now-g.startedAt)/1000)%60).padStart(2,'0');
+  $('odintsovo-progress-fill').style.width=Math.min(100,g.progress/g.routeLength*100)+'%';$('odintsovo-dash-time').textContent=now>=g.dashReadyAt?'ГОТОВ':Math.ceil((g.dashReadyAt-now)/1000)+' СЕК';$('odintsovo-dash').disabled=now<g.dashReadyAt;draw(now);g.raf=requestAnimationFrame(tick);
+ }
+ g.raf=requestAnimationFrame(tick);
+}
+function odintsovoJump(){odintsovoGame?.jump?.();}function odintsovoDash(){odintsovoGame?.dash?.();}
+
 function finishYellowClicker(){if(!yellowClickerState||yellowClickerState.finished)return;yellowClickerState.finished=true;clearInterval(yellowClickerState.timer);yellowClickerState.timer=null;let best=yellowClickerState.score;try{const oldBest=Number(localStorage.getItem('onet_yellow_clicker_best')||0);best=Math.max(best,oldBest);localStorage.setItem('onet_yellow_clicker_last',String(yellowClickerState.score));localStorage.setItem('onet_yellow_clicker_best',String(best));}catch(e){}void saveGameBest('clicker', yellowClickerState.score);const t=document.getElementById('yellow-clicker-hit');if(t){t.disabled=true;t.classList.add('is-finished');}const face=document.getElementById('yellow-clicker-face');if(face)face.className='yellow-clicker-head emotion-dead';const h=document.getElementById('yellow-clicker-hint');if(h)h.textContent='РЕЗУЛЬТАТ СОХРАНЁН · '+yellowClickerState.score+' ОЧКОВ · РЕКОРД '+best;const r=document.getElementById('yellow-clicker-reaction');if(r)r.textContent='💀 ФИНИШ!';document.getElementById('yellow-clicker-again')?.setAttribute('hidden','');if(yellowClickerState.gameId){const gameId=yellowClickerState.gameId,score=yellowClickerState.score;sendYellowEvent({type:'result',gameId,playerId:String(myProfile.id),score}).catch(e=>console.error('Сохранение результата кликера:',e));}yellowClickerState.closeTimer=setTimeout(()=>closeYellowClicker(),2400);}
