@@ -6151,53 +6151,87 @@ function startOdintsovoRound(selected){
     for(let i=0;i<3;i++){const x=18+i*126;rect(x,258,94,16,4,'#d1d6dc','#fff');rect(x+13,221,68,35,5,'#d9a85e','#fff');}
     ctx.fillStyle='#805b3d';ctx.font='bold 16px system-ui';ctx.fillText('СТОЛОВАЯ',140,195);
    }else{
-    // Continuous descending stairwell: the flight scrolls downward with the runners.
-    const t=local;
-    const wall=ctx.createLinearGradient(0,45,0,440);
-    wall.addColorStop(0,'#dce4e5');wall.addColorStop(1,'#aeb9bd');
-    ctx.fillStyle=wall;ctx.fillRect(0,45,390,395);
-    // Upper-floor opening recedes above while the lower-floor landing grows into view.
-    ctx.fillStyle='#879398';ctx.fillRect(0,45,390,24);
-    ctx.fillStyle='#f0eee6';ctx.fillRect(0,69,390,7);
-    ctx.fillStyle='#d4d0c4';ctx.fillRect(0,76,390,26);
-    // Stairwell side walls and deep central shaft.
-    ctx.fillStyle='#c2cbcd';ctx.beginPath();ctx.moveTo(0,95);ctx.lineTo(95,150);ctx.lineTo(95,440);ctx.lineTo(0,440);ctx.closePath();ctx.fill();
-    ctx.fillStyle='#c2cbcd';ctx.beginPath();ctx.moveTo(390,95);ctx.lineTo(295,150);ctx.lineTo(295,440);ctx.lineTo(390,440);ctx.closePath();ctx.fill();
-    ctx.fillStyle='#68777d';ctx.beginPath();ctx.moveTo(95,150);ctx.lineTo(295,150);ctx.lineTo(390,440);ctx.lineTo(0,440);ctx.closePath();ctx.fill();
-    // Perspective treads visibly travel toward the lower landing as the player descends.
-    const phase=t*12;
-    for(let i=0;i<13;i++){
-      const q=(i+phase)%13;
-      const y=145+q*24;
-      const width=86+q*16;
-      const x=(390-width)/2;
-      ctx.fillStyle=i%2?'#b8c2c5':'#d4dadd';
-      ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+width,y);ctx.lineTo(x+width+8,y+8);ctx.lineTo(x-8,y+8);ctx.closePath();ctx.fill();
-      ctx.strokeStyle='#7c898e';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x-8,y+8);ctx.lineTo(x+width+8,y+8);ctx.stroke();
-      ctx.fillStyle='rgba(255,255,255,.2)';ctx.fillRect(x+5,y+2,width-10,2);
+    // A real stairwell between floors: upper landing behind, a long descending
+    // flight in the foreground, and the lower-floor landing below it.
+    const t=Math.max(0,Math.min(1,local));
+    const sky=ctx.createLinearGradient(0,0,0,590);
+    sky.addColorStop(0,'#d7e3e7');sky.addColorStop(.58,'#b8c5c8');sky.addColorStop(1,'#89989d');
+    ctx.fillStyle=sky;ctx.fillRect(0,0,390,590);
+    // Upper-floor doorway and corridor, visibly higher than the stair flight.
+    ctx.fillStyle='#8c999d';ctx.fillRect(0,0,390,112);
+    ctx.fillStyle='#e8e4d9';ctx.fillRect(0,105,390,12);
+    ctx.fillStyle='#9a7658';ctx.fillRect(145,18,100,94);
+    ctx.fillStyle='#c2dce3';ctx.fillRect(153,25,84,82);
+    ctx.fillStyle='#f0eee7';ctx.fillRect(0,112,390,7);
+    // Tall stairwell walls and vertical shaft, with depth and wall details.
+    ctx.fillStyle='#d5d9d5';ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(112,82);ctx.lineTo(112,590);ctx.lineTo(0,590);ctx.closePath();ctx.fill();
+    ctx.fillStyle='#c5cece';ctx.beginPath();ctx.moveTo(390,0);ctx.lineTo(278,82);ctx.lineTo(278,590);ctx.lineTo(390,590);ctx.closePath();ctx.fill();
+    ctx.fillStyle='#9aa8ab';ctx.beginPath();ctx.moveTo(112,82);ctx.lineTo(278,82);ctx.lineTo(390,590);ctx.lineTo(0,590);ctx.closePath();ctx.fill();
+    // Wall-mounted lights, framed noticeboard and floor-number plaque.
+    for(const side of [0,1]){
+      const x=side?315:35;
+      ctx.fillStyle='#f6e8b8';ctx.beginPath();ctx.roundRect(x,155,side?42:42,12,5);ctx.fill();
+      ctx.fillStyle='rgba(255,244,190,.18)';ctx.beginPath();ctx.ellipse(x+21,176,35,18,0,0,Math.PI*2);ctx.fill();
     }
-    // Handrails follow the descending flight, not a static stairway illustration.
-    ctx.strokeStyle='#586b73';ctx.lineWidth=9;ctx.lineCap='round';
-    ctx.beginPath();ctx.moveTo(18,115);ctx.lineTo(18+72*t,435);ctx.stroke();
-    ctx.beginPath();ctx.moveTo(372,115);ctx.lineTo(372-72*t,435);ctx.stroke();
-    ctx.strokeStyle='#e8edef';ctx.lineWidth=3;
-    ctx.beginPath();ctx.moveTo(18,110);ctx.lineTo(18+72*t,430);ctx.stroke();
-    ctx.beginPath();ctx.moveTo(372,110);ctx.lineTo(372-72*t,430);ctx.stroke();
-    // Lower floor landing and doorway become visible near the end of the descent.
-    const landing=Math.max(0,(t-.58)/.42);
-    ctx.globalAlpha=landing;
-    ctx.fillStyle='#e7e3d8';ctx.fillRect(0,400,390,40);
-    ctx.fillStyle='#9b7958';ctx.fillRect(137,282,116,132);
-    ctx.fillStyle='#b8d7e2';ctx.fillRect(147,292,96,112);
-    ctx.fillStyle='#f5f0e5';ctx.fillRect(0,438,390,8);
-    ctx.globalAlpha=1;
-    ctx.fillStyle='#f7f4e9';ctx.font='bold 13px system-ui';ctx.textAlign='center';ctx.fillText('СПУСК НА '+(level+1)+' ЭТАЖ',195,118);ctx.textAlign='left';
+    ctx.fillStyle='#eee8d8';ctx.fillRect(18,225,65,84);ctx.strokeStyle='#8e9b9e';ctx.lineWidth=4;ctx.strokeRect(18,225,65,84);
+    ctx.fillStyle='#52646a';ctx.font='bold 11px system-ui';ctx.textAlign='center';ctx.fillText('ЭТАЖ '+level,50,245);ctx.fillText('ЛЕСТНИЦА',50,265);
+    // Descending steps: broad, individually shaded treads move upward as the
+    // camera and runners travel down the flight toward the lower landing.
+    const shift=t*148;
+    for(let i=0;i<17;i++){
+      const base=130+i*31-shift;
+      const y=base;
+      if(y<-36||y>560)continue;
+      const spread=48+i*7.2;
+      const left=195-spread,right=195+spread;
+      const rise=15;
+      ctx.fillStyle='#65767c';ctx.beginPath();ctx.moveTo(left,y);ctx.lineTo(right,y);ctx.lineTo(right+8,y+rise);ctx.lineTo(left-8,y+rise);ctx.closePath();ctx.fill();
+      ctx.fillStyle=i%2?'#d9ddda':'#c3cccb';ctx.beginPath();ctx.moveTo(left-8,y+rise);ctx.lineTo(right+8,y+rise);ctx.lineTo(right+12,y+rise+8);ctx.lineTo(left-12,y+rise+8);ctx.closePath();ctx.fill();
+      ctx.strokeStyle='rgba(255,255,255,.55)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(left-7,y+rise+1);ctx.lineTo(right+7,y+rise+1);ctx.stroke();
+      ctx.fillStyle='rgba(38,52,57,.22)';ctx.fillRect(left-7,y+rise+8,right-left+14,4);
+    }
+    // Solid side stringers and metal handrails run down both sides of the flight.
+    ctx.fillStyle='#7d8c90';ctx.beginPath();ctx.moveTo(100,112);ctx.lineTo(34,590);ctx.lineTo(75,590);ctx.lineTo(137,112);ctx.closePath();ctx.fill();
+    ctx.fillStyle='#7d8c90';ctx.beginPath();ctx.moveTo(290,112);ctx.lineTo(315,590);ctx.lineTo(356,590);ctx.lineTo(253,112);ctx.closePath();ctx.fill();
+    ctx.strokeStyle='#465960';ctx.lineWidth=11;ctx.lineCap='round';
+    ctx.beginPath();ctx.moveTo(105,105);ctx.lineTo(48,590);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(285,105);ctx.lineTo(342,590);ctx.stroke();
+    ctx.strokeStyle='#e4eaeb';ctx.lineWidth=3;
+    ctx.beginPath();ctx.moveTo(105,101);ctx.lineTo(48,586);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(285,101);ctx.lineTo(342,586);ctx.stroke();
+    // Lower floor is physically below the stairs; its landing and doorway
+    // rise into view only as the runners approach the bottom of the flight.
+    const reveal=Math.max(0,Math.min(1,(t-.68)/.32));
+    ctx.save();ctx.globalAlpha=reveal;
+    ctx.fillStyle='#e8e3d7';ctx.fillRect(0,445,390,145);
+    ctx.fillStyle='#9c7858';ctx.fillRect(133,350,124,112);
+    ctx.fillStyle='#c5e0e7';ctx.fillRect(143,360,104,102);
+    ctx.fillStyle='#f6f1e7';ctx.fillRect(0,445,390,9);
+    ctx.fillStyle='#b9a98e';ctx.fillRect(0,454,390,136);
+    ctx.fillStyle='#8f8b7e';ctx.fillRect(0,454,390,7);
+    ctx.restore();
+    // Ceiling/floor edge of the upper level remains clearly above the steps.
+    ctx.fillStyle='#f5f0e5';ctx.fillRect(0,110,390,7);
+    ctx.fillStyle='#52646a';ctx.font='bold 14px system-ui';ctx.textAlign='center';
+    ctx.fillText('СПУСК С '+level+' НА '+(level+1)+' ЭТАЖ',195,135);
+    ctx.textAlign='left';
    }
-   ctx.fillStyle=type===2?'#b8a88f':'#a8a99f';ctx.fillRect(0,440,390,150);ctx.fillStyle='#8c8b7f';ctx.fillRect(0,440,390,8);ctx.restore();
+   }
+   if(type!==3){ctx.fillStyle=type===2?'#b8a88f':'#a8a99f';ctx.fillRect(0,440,390,150);ctx.fillStyle='#8c8b7f';ctx.fillRect(0,440,390,8);}
+   ctx.restore();
   }
-  room(kind,floor,-local*390);
-  if(seg<11)room((seg+1)%4,Math.floor((seg+1)/4)+1,(1-local)*390);
-  const pose=world=>{const s=Math.floor(world/480)%4,l=(world%480)/480;return s===3?340+l*88:432;};
+  if(kind===3){
+    room(kind,floor,0);
+    // The next floor emerges from below only at the end of the descent.
+    if(local>.82){
+      ctx.save();ctx.beginPath();ctx.rect(0,500,390,90);ctx.clip();
+      room(1,floor+1,0);ctx.restore();
+    }
+  }else{
+    room(kind,floor,-local*390);
+    if(seg<11)room((seg+1)%4,Math.floor((seg+1)/4)+1,(1-local)*390);
+  }
+  const pose=world=>{const s=Math.floor(world/480)%4,l=(world%480)/480;return s===3?292+l*174:432;};
   const otherX=Math.max(42,Math.min(348,180+(g.botProgress-g.progress)*.38));
   person(180,pose(g.progress),g.selected?'ТИМОФЕЙ':'КОБИЛДЖОН',g.selected?'#247cc5':'#e0a13d',g.playerJump*70);
   person(otherX,pose(g.botProgress),g.selected?'КОБИЛДЖОН':'ТИМОФЕЙ',g.selected?'#e0a13d':'#247cc5',g.botJump*70);
