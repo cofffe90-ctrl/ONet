@@ -6228,3 +6228,26 @@ body.dark-theme .screen > .header::after {
 @media(max-height:700px){.yellow-clicker-shell{padding:11px}.yellow-clicker-room{height:42vh;min-height:240px}.yellow-clicker-scorebar{margin:9px 0;padding:7px 12px}}
 
 .yellow-clicker-nickname{position:absolute;z-index:6;left:50%;top:16%;transform:translateX(-50%);padding:5px 13px;border:1px solid #ffffff65;border-radius:8px;background:linear-gradient(180deg,#f9f9ff,#cbd3e0);color:#242938;font-size:12px;font-weight:950;letter-spacing:.03em;box-shadow:0 3px 0 #778296,0 5px 14px #0005;text-shadow:0 1px #fff}
+
+/* In-chat entry and more detailed illustrated character / room */
+.yellow-clicker-nickname{top:12%;font-size:13px;padding:6px 16px;box-shadow:0 2px 0 #737f92,0 6px 18px #0008}
+.yellow-clicker-room{background:linear-gradient(180deg,#403653 0%,#28273e 52%,#1b2432 53%,#18202c 100%);box-shadow:inset 0 0 55px #090d18aa}
+.yellow-clicker-room:before{content:"";position:absolute;left:5%;top:12%;width:30%;height:28%;border:7px solid #252b3b;border-radius:5px;background:linear-gradient(135deg,#40526c,#1a2941 60%,#6a4b70);box-shadow:0 0 0 2px #8992a2,0 12px 25px #0006}
+.yellow-clicker-room:after{content:"";position:absolute;left:0;right:0;bottom:0;height:22%;background:repeating-linear-gradient(90deg,#27232b 0 18%,#39303a 18% 19%,#24232e 19% 38%);border-top:5px solid #59443d;opacity:.8}
+.yellow-clicker-monitor{right:5%;top:6%;width:34%;height:30%;filter:drop-shadow(0 10px 10px #0008)}
+.yellow-clicker-monitor-screen{border-width:7px;border-color:#171e2b;background:radial-gradient(ellipse at 50% 35%,#215d68,#081722 72%);box-shadow:inset 0 0 16px #2ce3ff33,0 0 0 2px #687184,0 0 24px #42d8ed44}
+.yellow-clicker-desk{top:39%;height:12%;background:linear-gradient(180deg,#9a6b52 0 10%,#583c36 11% 25%,#30262e 26%);border-top:4px solid #bd8a68;box-shadow:0 10px 22px #0009}
+.yellow-clicker-character{width:65%;height:79%;bottom:0}
+.yellow-clicker-hair-back{left:5%;top:0;width:90%;height:73%;border-radius:49% 49% 37% 37%;background:radial-gradient(ellipse at 42% 15%,#d17b4c 0 5%,transparent 35%),linear-gradient(90deg,#4c1d1b 0%,#8c3526 17%,#c16b43 34%,#76291f 53%,#b85c38 74%,#42191a 100%);box-shadow:inset 11px 0 0 #d58a59,inset -12px 0 0 #42191a,0 10px 14px #0005}
+.yellow-clicker-hair-back:before,.yellow-clicker-hair-back:after{content:"";position:absolute;top:24%;width:24%;height:75%;border-radius:45% 45% 60% 60%;background:repeating-linear-gradient(100deg,#54201d 0 5px,#a94c31 6px 10px,#d17b4d 11px 13px,#6b2720 14px 18px);filter:drop-shadow(2px 4px 3px #0005)}
+.yellow-clicker-hair-back:before{left:-2%;transform:rotate(7deg)}.yellow-clicker-hair-back:after{right:-2%;transform:rotate(-8deg)}
+.yellow-clicker-head{left:22%;top:6%;width:56%;height:47%;border-radius:46% 46% 48% 48%;background:radial-gradient(ellipse at 35% 24%,#ffddc6 0,#f1bea4 43%,#d88f7c 100%);box-shadow:inset -9px -8px 0 #c87f73,inset 5px 3px 10px #fff8,0 5px 12px #29151d55}
+.yellow-clicker-hair-front{left:-6%;top:-7%;height:39%;width:112%;background:linear-gradient(110deg,#63231d,#b85a38 35%,#d17a4d 52%,#8c3528 75%,#4c1b1b);clip-path:polygon(0 0,100% 0,96% 60%,86% 100%,74% 54%,63% 84%,50% 48%,38% 88%,25% 52%,13% 92%,4% 64%)}
+.yellow-clicker-hair-front:after{content:"";position:absolute;left:37%;top:0;width:25%;height:100%;background:linear-gradient(90deg,#6e2820,#d98a57,#76271f);clip-path:polygon(0 0,100% 0,68% 100%,35% 58%)}
+.yellow-clicker-face-state{position:absolute;z-index:5;left:50%;top:51%;transform:translate(-50%,-50%);font-family:system-ui,sans-serif;font-size:clamp(34px,10vw,54px);line-height:1;filter:drop-shadow(0 3px 2px #6e3444);pointer-events:none}
+.yellow-eye,.yellow-brow,.yellow-nose,.yellow-mouth{opacity:.22}
+.yellow-clicker-body{background:linear-gradient(105deg,#0d111b,#303143 45%,#111522);box-shadow:inset 10px 0 0 #ffffff13,inset -10px 0 0 #0005,0 -5px 20px #0005}
+.yellow-clicker-body b{padding:9px 10px;border-radius:6px;background:linear-gradient(110deg,#14141b,#34303a);box-shadow:0 2px 0 #0008;color:#f8eeee;font-size:clamp(10px,2.7vw,15px);text-shadow:1px 2px #d13c3c,0 0 8px #f44}
+.yellow-clicker-arm{background:linear-gradient(90deg,#c77e70,#f3c0a7 45%,#d18c7c);box-shadow:inset -5px 0 7px #9a5c5b55}
+.yellow-clicker-character.is-hit .yellow-clicker-face-state{animation:yellowFacePop .22s ease-out}
+@keyframes yellowFacePop{0%{transform:translate(-50%,-50%) scale(.75) rotate(-8deg)}55%{transform:translate(-50%,-50%) scale(1.22) rotate(7deg)}100%{transform:translate(-50%,-50%) scale(1) rotate(0)}}
