@@ -3779,7 +3779,7 @@ window.onload = () => {
     closeSoloGames();
     if(game==='golf') startGolfChallenge();
     else if(game==='race') startRaceChallenge();
-    else if(game==='beat') openBeatGame('solo-built-in-'+Date.now(),{soloMode:true,notes:beatChart(Date.now()),audioUrl:BEAT_AUDIO_URL,title:'МУЗЫКАЛЬНЫЕ ПЯТКИ · NOT THE ONE'});
+    else if(game==='beat') startBeatChallenge();
     else if(game==='clicker-yellow') startYellowChallenge();
     else if(game==='odintsovo-chase') startOdintsovoChallenge();
     else if(game==='beat-custom') chooseBeatSong();
