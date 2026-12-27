@@ -6,7 +6,7 @@ if (typeof supabase === 'undefined') {
 }
 const db = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-let myProfile = JSON.parse(localStorage.getItem('airnet_profile_v1'));
+let myProfile = (() => { try { return JSON.parse(localStorage.getItem('airnet_profile_v1')); } catch (error) { console.warn('Повреждён локальный профиль ONet:', error); return null; } })();
 let currentChatId = 'global';
 let currentPartnerId = null;
 let currentPartnerName = '';
@@ -3660,14 +3660,44 @@ document.addEventListener('visibilitychange', () => {
 });
 
 // ================= ЗАПУСК =================
-window.onload = () => {
+window.onload = async () => {
   // Register the offline shell before any authentication/network-dependent startup.
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('/sw.js')
       .catch(err => console.log('SW reg failed:', err));
   }
 
-  if (localStorage.getItem('onet_authenticated') !== '1' || !myProfile) {
+  // Recover the existing account from the persisted Supabase session if the
+  // small local UI marker/profile was lost. This does not create or alter accounts.
+  if (localStorage.getItem('onet_authenticated') !== '1' || !myProfile?.id) {
+    try {
+      const { data: sessionData, error: sessionError } = await db.auth.getSession();
+      if (sessionError) throw sessionError;
+      const userId = sessionData?.session?.user?.id;
+      if (userId) {
+        const { data: accountProfile, error: profileError } = await db
+          .from('profiles')
+          .select('short_id, username')
+          .eq('user_id', userId)
+          .maybeSingle();
+        if (profileError) throw profileError;
+        if (accountProfile?.short_id != null) {
+          myProfile = {
+            ...(myProfile && typeof myProfile === 'object' ? myProfile : {}),
+            id: String(accountProfile.short_id),
+            name: accountProfile.username || myProfile?.name || 'Пользователь',
+            user_id: userId
+          };
+          localStorage.setItem('airnet_profile_v1', JSON.stringify(myProfile));
+          localStorage.setItem('onet_authenticated', '1');
+        }
+      }
+    } catch (error) {
+      console.warn('Не удалось восстановить сохранённую сессию ONet:', error);
+    }
+  }
+
+  if (localStorage.getItem('onet_authenticated') !== '1' || !myProfile?.id) {
     document.getElementById('auth-screen').style.display = 'flex';
     document.getElementById('app').style.display = 'none';
     return;
