@@ -5892,8 +5892,8 @@ function drawRace(){
     ctx.strokeStyle='#555e63';ctx.lineWidth=38;ctx.stroke();
     ctx.strokeStyle='#9da6aa';ctx.lineWidth=30;ctx.stroke();
     ctx.strokeStyle='#c1c7c9';ctx.lineWidth=4;ctx.stroke();
-    ctx.strokeStyle='#424a4e';ctx.lineWidth=5;ctx.beginPath();
-    for(let i=0;i<pts.length;i++){const progress=i/pts.length;if(progress<standStart||progress>standEnd)continue;const q=standPoint(pts[i],offset+17);if(i===0)ctx.moveTo(q.x,q.y);else ctx.lineTo(q.x,q.y);}
+    ctx.strokeStyle='#424a4e';ctx.lineWidth=5;ctx.beginPath();let railStarted=false;
+    for(let i=0;i<pts.length;i++){const progress=i/pts.length;if(progress<standStart||progress>standEnd)continue;const q=standPoint(pts[i],offset+17);if(!railStarted){ctx.moveTo(q.x,q.y);railStarted=true;}else ctx.lineTo(q.x,q.y);}
     ctx.stroke();
   }
   // Individually drawn spectators fill the full length of the stand, tier by tier.
