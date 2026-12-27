@@ -5673,7 +5673,7 @@ function openCrusherGame(){
  const el=document.createElement('div');el.id='onet-crusher-overlay';el.className='crusher-overlay';
  el.innerHTML='<div class="crusher-shell"><header><button class="crusher-close" type="button">×</button><div><b>🚜 КРУШИТЬ ВСЁ</b><small>ГОРОДСКОЙ ЗАЕЗД · 60 СЕКУНД</small></div><strong id="crusher-time">60</strong></header><div class="crusher-stats"><span>РАЗРУШЕНО <b id="crusher-count">0</b></span><span>ОЧКИ <b id="crusher-score">0</b></span><span>СКОРОСТЬ <b id="crusher-speed">0</b></span></div><canvas id="crusher-canvas" width="420" height="560"></canvas><div class="crusher-controls"><div class="crusher-pedals"><button data-k="gas" type="button">▲<small>ВПЕРЁД</small></button><button data-k="reverse" type="button">▼<small>НАЗАД</small></button></div><div class="crusher-wheel-wrap"><div class="crusher-wheel" id="crusher-wheel"><i></i><i></i><i></i><b></b></div><small>РУЛЬ</small></div></div><p>Крути руль и дави на газ. Чтобы снести дом, въедь в него и проедь сквозь стены!</p><div id="crusher-end" hidden><b>ВРЕМЯ ВЫШЛО!</b><strong id="crusher-final"></strong><button id="crusher-again" type="button">ЕЩЁ РАЗ</button></div></div>';
  document.body.appendChild(el);
- const c=el.querySelector('canvas'),x=c.getContext('2d'),build=[],people=[],cars=[],decor=[],particles=[],dust=[];
+ const c=el.querySelector('canvas'),x=c.getContext('2d'),build=[],people=[],cars=[],decor=[],particles=[],dust=[],blood=[];
  let seed=9341;const rand=()=>((seed=(seed*1664525+1013904223)>>>0)/4294967296);
  const pick=a=>a[Math.floor(rand()*a.length)];
  const colors=['#c9b99f','#9fb0b6','#c6a18b','#b8b4a8','#d3c18d','#a9b5a0','#b68e82','#c4cbd0','#d6aa69','#8fa4a8'];
@@ -5715,9 +5715,11 @@ function openCrusherGame(){
  const spawnPerson=p=>{const vertical=rand()<.5;p.x=vertical?Math.round(rand()*7)*440+(rand()-.5)*88:rand()*3080;p.y=vertical?rand()*3080:Math.round(rand()*7)*440+(rand()-.5)*88;p.a=rand()*6.28;p.v=13+rand()*28;};
  const burst=(bx,by,n,color)=>{for(let q=0;q<n;q++){const a=rand()*Math.PI*2,s=35+rand()*210;particles.push({x:bx,y:by,vx:Math.cos(a)*s,vy:Math.sin(a)*s-35,life:.45+rand()*.8,max:1.25,r:2+rand()*7,color,rot:rand()*6});}};
  function draw(){
-  x.clearRect(0,0,420,560);x.save();x.translate(210-g.x,280-g.y);x.fillStyle='#84966e';x.fillRect(-120,-120,3320,3320);
-  // city blocks, road asphalt and lane markings
-  for(let n=0;n<=3080;n+=440){x.fillStyle='#555d60';x.fillRect(n-72,0,144,3080);x.fillRect(0,n-72,3080,144);x.fillStyle='#d5d0b6';for(let z=0;z<3080;z+=92){x.fillRect(n-2,z,4,34);x.fillRect(z,n-2,34,4);}x.fillStyle='#c2b9a2';x.fillRect(n-77,0,5,3080);x.fillRect(n+72,0,5,3080);x.fillRect(0,n-77,3080,5);x.fillRect(0,n+72,3080,5);}
+  x.clearRect(0,0,420,560);x.save();x.translate(210,280);x.rotate(-g.a);x.translate(-g.x,-g.y);x.fillStyle='#84966e';x.fillRect(g.x-2600,g.y-2600,5200,5200);
+  // The camera follows the bulldozer and rotates with its heading; the road grid continues beyond the old map edge.
+  const roadMinX=Math.floor((g.x-620)/440)*440,roadMaxX=g.x+620,roadMinY=Math.floor((g.y-620)/440)*440,roadMaxY=g.y+620;
+  for(let n=roadMinX;n<=roadMaxX;n+=440){x.fillStyle='#555d60';x.fillRect(n-72,roadMinY-80,144,roadMaxY-roadMinY+160);x.fillStyle='#d5d0b6';for(let z=roadMinY-80;z<roadMaxY+80;z+=92)x.fillRect(n-2,z,4,34);x.fillStyle='#c2b9a2';x.fillRect(n-77,roadMinY-80,5,roadMaxY-roadMinY+160);x.fillRect(n+72,roadMinY-80,5,roadMaxY-roadMinY+160);}
+  for(let n=roadMinY;n<=roadMaxY;n+=440){x.fillStyle='#555d60';x.fillRect(roadMinX-80,n-72,roadMaxX-roadMinX+160,144);x.fillStyle='#d5d0b6';for(let z=roadMinX-80;z<roadMaxX+80;z+=92)x.fillRect(z,n-2,34,4);x.fillStyle='#c2b9a2';x.fillRect(roadMinX-80,n-77,roadMaxX-roadMinX+160,5);x.fillRect(roadMinX-80,n+72,roadMaxX-roadMinX+160,5);}
   // parks and street furniture
   for(const d of decor){x.save();x.translate(d.x,d.y);x.scale(d.scale,d.scale);if(d.type==='tree'){x.fillStyle='#65523c';x.fillRect(-3,0,6,13);x.fillStyle='#315f3d';x.beginPath();x.arc(0,-5,13,0,7);x.fill();x.fillStyle='#4e8650';x.beginPath();x.arc(-5,-10,7,0,7);x.fill();}else if(d.type==='lamp'){x.fillStyle='#3c4240';x.fillRect(-2,-16,4,32);x.fillStyle='#f7e6a5';x.beginPath();x.arc(0,-18,4,0,7);x.fill();}else if(d.type==='bench'){x.fillStyle='#684d37';x.fillRect(-11,-3,22,6);x.fillStyle='#4c5550';x.fillRect(-9,3,3,7);x.fillRect(6,3,3,7);}else if(d.type==='hydrant'){x.fillStyle='#d5b45b';x.beginPath();x.roundRect(-4,-7,8,14,3);x.fill();x.fillRect(-6,-3,12,4);x.fillStyle='#f0d98a';x.fillRect(-2,-9,4,3);}else{x.fillStyle='#39494a';x.beginPath();x.roundRect(-5,-7,10,14,2);x.fill();}x.restore();}
   for(const b of build){
@@ -5738,10 +5740,11 @@ function openCrusherGame(){
   }
   for(const car of cars){x.save();x.translate(car.x,car.y);x.rotate(car.a);x.fillStyle='#252b2d';x.fillRect(-car.w/2-3,-car.h/2+5,car.w+6,car.h-10);x.fillStyle=car.color;x.fillRect(-car.w/2,-car.h/2,car.w,car.h);x.fillStyle='#9bb7c0';x.fillRect(-car.w/2+4,-car.h/2+8,car.w-8,11);x.fillRect(-car.w/2+4,4,car.w-8,10);x.fillStyle='#f7e7b5';x.fillRect(-car.w/2+3,-car.h/2,5,4);x.fillRect(car.w/2-8,-car.h/2,5,4);x.restore();}
   for(const p of people){x.save();x.translate(p.x,p.y);x.rotate(p.a);x.fillStyle='#d6a98a';x.beginPath();x.arc(0,-6,4,0,7);x.fill();x.fillStyle=p.shirt;x.fillRect(-4,-2,8,11);x.strokeStyle='#252b30';x.lineWidth=2;x.beginPath();x.moveTo(-2,8);x.lineTo(-5,14);x.moveTo(2,8);x.lineTo(5,14);x.stroke();x.restore();}
+  for(const s of blood){x.globalAlpha=Math.max(0,s.life/s.max)*.72;x.fillStyle='#8f171b';x.beginPath();x.ellipse(s.x,s.y,s.r*1.35,s.r*.72,s.a,0,Math.PI*2);x.fill();for(const dot of s.dots){x.beginPath();x.arc(s.x+dot.dx,s.y+dot.dy,dot.r,0,Math.PI*2);x.fill();}x.globalAlpha=1;}
   for(const p of particles){x.globalAlpha=Math.max(0,p.life/p.max);x.fillStyle=p.color;x.save();x.translate(p.x,p.y);x.rotate(p.rot);x.fillRect(-p.r/2,-p.r/2,p.r,p.r*.7);x.restore();x.globalAlpha=1;}
   for(const p of dust){x.globalAlpha=Math.max(0,p.life);x.fillStyle='#c9bca1';x.beginPath();x.arc(p.x,p.y,p.r*(1.4-p.life*.4),0,7);x.fill();x.globalAlpha=1;}
   // tracked bulldozer with visible blade and cabin
-  x.save();x.translate(g.x,g.y);x.rotate(g.a);x.fillStyle='#20272a';x.fillRect(-25,-27,11,56);x.fillRect(14,-27,11,56);x.fillStyle='#b87918';x.fillRect(-17,-31,34,62);x.fillStyle='#e7b22f';x.fillRect(-14,-27,28,52);x.fillStyle='#34484d';x.fillRect(-11,-18,22,18);x.fillStyle='#a8c7ce';x.fillRect(-9,-16,18,6);x.fillStyle='#20272a';x.fillRect(-31,27,62,9);x.fillStyle='#d9dce0';x.fillRect(-34,29,68,5);x.fillStyle='#fff0a5';x.fillRect(-12,20,7,4);x.fillRect(5,20,7,4);x.restore();
+  x.save();x.translate(g.x,g.y);x.fillStyle='#20272a';x.fillRect(-25,-27,11,56);x.fillRect(14,-27,11,56);x.fillStyle='#b87918';x.fillRect(-17,-31,34,62);x.fillStyle='#e7b22f';x.fillRect(-14,-27,28,52);x.fillStyle='#34484d';x.fillRect(-11,-18,22,18);x.fillStyle='#a8c7ce';x.fillRect(-9,-16,18,6);x.fillStyle='#20272a';x.fillRect(-31,27,62,9);x.fillStyle='#d9dce0';x.fillRect(-34,29,68,5);x.fillStyle='#fff0a5';x.fillRect(-12,20,7,4);x.fillRect(5,20,7,4);x.restore();
   x.restore();
  }
  function tick(now){
@@ -5762,11 +5765,12 @@ function openCrusherGame(){
    g.x=nx;g.y=ny;g.v*=.985;
    if(touching.hp<=0){touching.dead=true;g.count++;g.score+=touching.score;touching.rubble=[];for(let q=0;q<26;q++)touching.rubble.push({x:touching.x+rand()*touching.w,y:touching.y+rand()*touching.h,s:5+rand()*19,a:rand()*6.28,color:pick(['#b8aa91','#8b8980','#d2c3a9','#686b68','#a57d60'])});burst(nx,ny,54,'#c7b49a');burst(nx,ny,22,'#77736d');g.shake=.55;}
   }else{g.x=nx;g.y=ny;}
-  g.x=Math.max(28,Math.min(3052,g.x));g.y=Math.max(28,Math.min(3052,g.y));
+  // No invisible perimeter wall: the player can drive past the original city bounds.
   // Traffic keeps circulating on city avenues.
   for(const car of cars){if(car.vertical){car.y+=car.v*dt;if(car.y>3120)car.y=-40;}else{car.x+=car.v*dt;if(car.x>3120)car.x=-40;}if(Math.hypot(car.x-g.x,car.y-g.y)<36&&g.hitCooldown<=0){g.v*=.82;g.hitCooldown=.45;burst(car.x,car.y,10,'#c8d0d2');}}
   g.hitCooldown=Math.max(0,g.hitCooldown-dt);
-  for(const p of people){p.x+=Math.cos(p.a)*p.v*dt;p.y+=Math.sin(p.a)*p.v*dt;if(rand()<dt*.75)p.a+=(rand()-.5)*2.1;if(Math.hypot(p.x-g.x,p.y-g.y)<35&&Math.abs(g.v)>24){burst(p.x,p.y,9,'#f3d7ae');spawnPerson(p);}}
+  for(const p of people){p.x+=Math.cos(p.a)*p.v*dt;p.y+=Math.sin(p.a)*p.v*dt;if(rand()<dt*.75)p.a+=(rand()-.5)*2.1;if(Math.hypot(p.x-g.x,p.y-g.y)<35&&Math.abs(g.v)>24){burst(p.x,p.y,13,pick(['#a71920','#c52b2e','#8f171b']));const stain={x:p.x,y:p.y,r:5+rand()*5,a:rand()*Math.PI,max:7,life:7,dots:[]};for(let z=0;z<5;z++)stain.dots.push({dx:(rand()-.5)*23,dy:(rand()-.5)*19,r:1+rand()*2.2});blood.push(stain);if(blood.length>45)blood.shift();spawnPerson(p);}}
+  for(let i=blood.length-1;i>=0;i--){blood[i].life-=dt;if(blood[i].life<=0)blood.splice(i,1);}
   for(let i=particles.length-1;i>=0;i--){const p=particles[i];p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=210*dt;p.vx*=.985;p.life-=dt;if(p.life<=0)particles.splice(i,1);}
   for(let i=dust.length-1;i>=0;i--){const p=dust[i];p.y-=18*dt;p.life-=dt*1.25;if(p.life<=0)dust.splice(i,1);}
   if(Math.abs(g.v)>35&&rand()<dt*15)dust.push({x:g.x+(rand()-.5)*40,y:g.y+(rand()-.5)*40,r:5+rand()*8,life:.5});
