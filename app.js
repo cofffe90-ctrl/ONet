@@ -3735,7 +3735,7 @@ window.onload = () => {
     if(game==='golf') startGolfChallenge();
     else if(game==='race') startRaceChallenge();
     else if(game==='beat') openBeatGame('solo-built-in-'+Date.now(),{soloMode:true,notes:beatChart(Date.now()),audioUrl:BEAT_AUDIO_URL,title:'МУЗЫКАЛЬНЫЕ ПЯТКИ · NOT THE ONE'});
-    else if(game==='clicker-yellow') openYellowClicker();
+    else if(game==='clicker-yellow') startYellowChallenge();
     else if(game==='beat-custom') chooseBeatSong();
     else if(game==='beat-camera') openBeatGame('solo-camera-'+Date.now(),{soloMode:true,cameraMode:true,notes:beatChart(Date.now()),audioUrl:BEAT_AUDIO_URL,title:'МУЗЫКАЛЬНЫЕ ПЯТКИ · КАМЕРА'});
   }));
