@@ -5522,11 +5522,13 @@ function raceTrack(seed){
   const rnd=raceRandom(seed||1);
   // Smooth radial geometry prevents the road from crossing itself.
   const phaseA=rnd()*Math.PI*2,phaseB=rnd()*Math.PI*2,phaseC=rnd()*Math.PI*2;
-  const points=[],count=420;
+  const points=[],count=840;
+  // Wider overall circuit: approximately twice the driving distance.
+  // More frequent but shallow bends; radial construction keeps the road from crossing itself.
   for(let i=0;i<count;i++){
     const angle=-Math.PI/2+i/count*Math.PI*2;
-    const radius=1030+Math.sin(angle*2+phaseA)*105+Math.sin(angle*3+phaseB)*48+Math.sin(angle*5+phaseC)*22;
-    points.push({x:1150+Math.cos(angle)*radius*1.34,y:1150+Math.sin(angle)*radius*1.62});
+    const radius=2060+Math.sin(angle*3+phaseA)*170+Math.sin(angle*5+phaseB)*82+Math.sin(angle*7+phaseC)*38;
+    points.push({x:2300+Math.cos(angle)*radius*1.34,y:2300+Math.sin(angle)*radius*1.62});
   }
   let length=0;
   for(let i=0;i<points.length;i++){
