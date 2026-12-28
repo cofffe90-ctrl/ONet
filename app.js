@@ -5712,7 +5712,7 @@ function beatPress(lane){
   target.done=true;
   const accuracy=Math.abs(elapsed-target.time);
   const grade=accuracy<=.025?'IDEAL':accuracy<=.06?'VERY_COLD':accuracy<=.12?'COLD':accuracy<=.18?'WARM':'HOT';
-  beatUpdateScore(g,lane,true,grade);
+  beatUpdateScore(g,lane,grade!=='WARM'&&grade!=='HOT',grade);
 }
 function beatRelease(lane){
   const g=activeBeatGame;if(!g)return;
