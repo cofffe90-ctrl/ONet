@@ -389,10 +389,20 @@ function normalizeAvatarFrame(frame) {
 function applyAvatarFrame(element, frame) {
   if (!element) return;
   const selected = normalizeAvatarFrame(frame);
+  const isChatAvatar = element.classList.contains('chat-avatar');
+  const alreadyApplied = element.classList.contains('onet-avatar-frame') &&
+    element.classList.contains('frame-' + selected) &&
+    (selected === 'orbit' && isChatAvatar
+      ? !!element.querySelector(':scope > .avatar-frame-orbits > .orbit-inner') && !!element.querySelector(':scope > .avatar-frame-orbits > .orbit-outer')
+      : selected === 'leaves_gold'
+        ? !!element.querySelector(':scope > .avatar-frame-art')
+        : true);
+  // Keep existing frame nodes in place: rebuilding them restarts both CSS animations.
+  if (alreadyApplied) return;
+
   element.classList.remove('frame-orbit', 'frame-leaves-green', 'frame-leaves-gold');
   element.classList.add('onet-avatar-frame', 'frame-' + selected);
 
-  // Remove both previous frame layers before applying the selected one.
   element.querySelector(':scope > .avatar-frame-orbits')?.remove();
   element.querySelector(':scope > .avatar-frame-art')?.remove();
 
@@ -1142,8 +1152,13 @@ async function loadChatList() {
       }
       const avatarEl = chatEl.querySelector('.chat-avatar');
       if (avatarEl) {
-        if (partnerProfile?.avatar_url) avatarEl.innerHTML = '';
-        else avatarEl.innerHTML = avatarPlaceholderSvg('person');
+        if (partnerProfile?.avatar_url) {
+          // Remove only the placeholder; preserve the frame wrapper and its running orbit tracks.
+          avatarEl.querySelector(':scope > .avatar-placeholder-icon')?.remove();
+        } else if (!avatarEl.querySelector(':scope > .avatar-placeholder-icon')) {
+          avatarEl.querySelector(':scope > .avatar-frame-orbits')?.remove();
+          avatarEl.insertAdjacentHTML('afterbegin', avatarPlaceholderSvg('person'));
+        }
         avatarEl.style.backgroundImage = partnerProfile?.avatar_url ? 'url("' + partnerProfile.avatar_url.replace(/"/g, '%22') + '")' : '';
         avatarEl.classList.toggle('has-photo', !!partnerProfile?.avatar_url);
         applyAvatarFrame(avatarEl, partnerProfile?.avatar_frame || 'orbit');
