@@ -384,7 +384,7 @@ function avatarPlaceholderSvg(kind = 'person') {
 }
 
 function normalizeAvatarFrame(frame) {
-  return ['orbit', 'leaves_green', 'leaves_gold'].includes(frame) ? frame : 'orbit';
+  return ['orbit', 'leaves_gold'].includes(frame) ? frame : 'orbit';
 }
 function applyAvatarFrame(element, frame) {
   if (!element) return;
@@ -396,13 +396,11 @@ function applyAvatarFrame(element, frame) {
   element.querySelector(':scope > .avatar-frame-orbits')?.remove();
   element.querySelector(':scope > .avatar-frame-art')?.remove();
 
-  if (selected === 'leaves_green' || selected === 'leaves_gold') {
+  if (selected === 'leaves_gold') {
     const art = document.createElement('span');
     art.className = 'avatar-frame-art';
     art.setAttribute('aria-hidden', 'true');
-    const palette = selected === 'leaves_gold'
-      ? { stem:'#9a6b1d', light:'#f3d77a', dark:'#bd8427', vein:'#805515' }
-      : { stem:'#39794a', light:'#8acb82', dark:'#3f9855', vein:'#28663c' };
+    const palette = { stem:'#b87519', light:'#ffe29a', dark:'#d99025', vein:'#986016' };
     const leaf = (d, fill, vein) => '<path d="' + d + '" fill="' + fill + '" stroke="' + vein + '" stroke-width="1.5" stroke-linejoin="round"/>';
     const left = [
       leaf('M54 190 C28 190 17 174 19 157 C42 157 57 170 54 190Z',palette.light,palette.vein),
