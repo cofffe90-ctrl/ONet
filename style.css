@@ -7179,3 +7179,43 @@ body.dark-theme .screen > .header::after {
   background:transparent !important;
   box-shadow:none !important;
 }
+
+
+/* ONet quality pass: consistent tactile feedback, keyboard focus and mobile viewport behavior. */
+:root { color-scheme: light; }
+html { min-height:100%; -webkit-text-size-adjust:100%; text-size-adjust:100%; }
+body { min-height:100%; min-height:100dvh; overscroll-behavior:none; -webkit-tap-highlight-color:transparent; }
+#app { height:100vh; height:100dvh; min-height:0; }
+button, [role="button"], .nav-btn, .theme-item, .appearance-choice {
+  -webkit-tap-highlight-color:transparent;
+  touch-action:manipulation;
+}
+button:focus-visible, [role="button"]:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible {
+  outline:2px solid var(--accent) !important;
+  outline-offset:3px !important;
+}
+button:disabled, button[aria-disabled="true"] {
+  cursor:not-allowed !important;
+  opacity:.58;
+  transform:none !important;
+}
+@media (hover:hover) and (pointer:fine) {
+  button:not(:disabled):hover { filter:brightness(1.045); }
+  .nav-btn:hover { color:var(--accent); }
+}
+@media (prefers-reduced-motion:reduce) {
+  html:focus-within { scroll-behavior:auto !important; }
+  *, *::before, *::after {
+    animation-duration:.01ms !important;
+    animation-iteration-count:1 !important;
+    transition-duration:.01ms !important;
+    scroll-behavior:auto !important;
+  }
+}
+/* Canvas-driven games should not spend frames animating unrelated CSS properties. */
+#onet-beat-overlay, #onet-race-overlay, #onet-crusher-overlay, #onet-odintsovo-overlay {
+  overscroll-behavior:contain;
+  -webkit-user-select:none;
+  user-select:none;
+  -webkit-touch-callout:none;
+}
