@@ -396,10 +396,20 @@ function applyAvatarFrame(element, frame) {
       art = document.createElement('span');
       art.className = 'avatar-frame-art';
       art.setAttribute('aria-hidden', 'true');
-      art.innerHTML = '<i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>';
+      art.innerHTML = '<svg viewBox="0 0 160 160" focusable="false"><path class="wreath-stem" d="M80 151 C48 148 20 118 18 76 C17 55 21 36 29 18 M80 151 C112 148 140 118 142 76 C143 55 139 36 131 18"/><g class="wreath-leaves"><path d="M27 120 C8 113 8 99 10 92 C27 94 35 106 27 120Z"/><path d="M19 93 C3 84 7 70 11 64 C27 70 30 82 19 93Z"/><path d="M20 64 C8 51 15 39 21 34 C34 46 32 57 20 64Z"/><path d="M31 39 C23 23 33 13 40 10 C48 25 43 35 31 39Z"/><path d="M43 132 C24 131 18 119 18 111 C35 108 46 118 43 132Z"/><path d="M49 145 C33 151 22 143 18 136 C33 126 45 132 49 145Z"/><path d="M133 120 C152 113 152 99 150 92 C133 94 125 106 133 120Z"/><path d="M141 93 C157 84 153 70 149 64 C133 70 130 82 141 93Z"/><path d="M140 64 C152 51 145 39 139 34 C126 46 128 57 140 64Z"/><path d="M129 39 C137 23 127 13 120 10 C112 25 117 35 129 39Z"/><path d="M117 132 C136 131 142 119 142 111 C125 108 114 118 117 132Z"/><path d="M111 145 C127 151 138 143 142 136 C127 126 115 132 111 145Z"/></g></svg>';
       element.appendChild(art);
     }
   } else if (art) art.remove();
+  let orbit = element.querySelector(':scope > .avatar-frame-orbits');
+  if (selected === 'orbit' && element.classList.contains('chat-avatar')) {
+    if (!orbit) {
+      orbit = document.createElement('span');
+      orbit.className = 'avatar-frame-orbits';
+      orbit.setAttribute('aria-hidden', 'true');
+      orbit.innerHTML = '<i class="profile-avatar-orbit-track orbit-inner"></i><i class="profile-avatar-orbit-track orbit-outer"></i>';
+      element.appendChild(orbit);
+    }
+  } else if (orbit) orbit.remove();
 }
 function renderProfileAvatar(url) {
   const avatar = document.getElementById('profile-avatar-button');
@@ -748,7 +758,7 @@ function renderMessengerTime(container, seconds) {
   const hours = Math.floor(totalMinutes / 60);
   const remainder = totalMinutes % 60;
   const progress = (totalMinutes % 60) / 60 * 100;
-  container.innerHTML = '<div class="messenger-time-ring" style="--time-progress:' + progress + '%"><div><strong>' + (hours ? hours : totalMinutes) + '</strong><span>' + (hours ? 'часов' : 'минут') + '</span></div><span class="messenger-time-total">' + formatMessengerDuration(seconds) + ' всего</span></div><div class="messenger-time-caption">Проведено в ONet</div>';
+  container.innerHTML = '<div class="messenger-time-ring" style="--time-progress:' + progress + '%"><div><strong>' + (hours ? hours : totalMinutes) + '</strong><span>' + (hours ? 'часов' : 'минут') + '</span></div></div><div class="messenger-time-caption">Проведено в ONet</div><div class="messenger-time-detail">' + formatMessengerDuration(seconds) + ' всего</div>';
 }
 let onetMessengerTickAt = 0;
 let onetMessengerPendingSeconds = 0;
@@ -5691,11 +5701,15 @@ function beatUpdateScore(g,lane,good,grade){
     const bucket=grade==='IDEAL'?'perfect':grade==='VERY_COLD'?'great':'good';
     g.judgements[bucket]++;g.points+=score+Math.min(50,g.streak*2);
     feedback.textContent=labels[grade]||grade;feedback.dataset.grade=grade.toLowerCase().replace('_','-');
+    feedback.classList.remove('beat-feedback-pop');void feedback.offsetWidth;feedback.classList.add('beat-feedback-pop');
   }else{
     g.misses++;g.points=Math.max(0,g.points-15);g.streak=0;
     g.footFlash[lane]={until:Infinity,good:false};g.footMood[lane]='cry';setBeatFootState(g,lane,false,'cry');
     feedback.textContent=labels[grade]||'ЖАРКО 🥵';feedback.dataset.grade='miss';
   }
+  if(!g.beatParticles)g.beatParticles=[];
+  const particleColor=lane===0?'#ff8bc8':'#7ce6ff';
+  for(let i=0;i<18;i++){const angle=(Math.PI*2*i/18)+Math.random()*.22,speed=0.45+Math.random()*1.25;g.beatParticles.push({time:g.audio.currentTime,x:lane===0?90:270,y:520,vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed,size:2+Math.random()*3,color:good?particleColor:'#ff6b78'});}
   g.overlay.querySelector('#beat-score').textContent=g.points.toLocaleString('ru-RU');
   g.overlay.querySelector('#beat-streak').textContent=g.streak;
   const judged=g.hits+g.misses;g.overlay.querySelector('#beat-accuracy').textContent=judged?Math.round(g.hits/judged*100)+'%':'—';
@@ -5741,6 +5755,13 @@ function beatDraw(g,elapsed){
     ctx.save();ctx.shadowColor=on?(flash.good?'#42ff91':'#ff354d'):accent;ctx.shadowBlur=on?30:10;
     ctx.strokeStyle=on?(flash.good?'#59ffa0':'#ff5267'):accent+'aa';ctx.lineWidth=on?5:2;
     ctx.beginPath();ctx.moveTo(x+10,hitY);ctx.lineTo(x+laneW-10,hitY);ctx.stroke();ctx.restore();
+  }
+  if(!g.beatParticles)g.beatParticles=[];
+  g.beatParticles=g.beatParticles.filter(p=>elapsed-p.time<.72);
+  for(const p of g.beatParticles){
+    const age=elapsed-p.time,life=Math.max(0,1-age/.72);
+    ctx.save();ctx.globalAlpha=life;ctx.shadowColor=p.color;ctx.shadowBlur=14;
+    ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(p.x+p.vx*age*42,p.y+p.vy*age*42,Math.max(1,p.size*(.45+life*.55)),0,Math.PI*2);ctx.fill();ctx.restore();
   }
   for(const n of g.notes){if(n.done)continue;const y=hitY-(n.time-elapsed)*300;if(y<top-35||y>hitY+40)continue;const x=laneX[n.lane],color=n.lane?'#39caff':'#ff72b9';
     ctx.save();ctx.translate(x,y);ctx.rotate(Math.PI/4);ctx.shadowColor=color;ctx.shadowBlur=24;
