@@ -6712,9 +6712,9 @@ body.dark-theme .screen > .header::after {
 
 /* Chat-list orbit spacing and smoother continuous rotation. */
 #screen-chats .chat-avatar .profile-avatar-orbit-track.orbit-inner {
-  width:72px !important;
-  height:72px !important;
-  margin:-36px 0 0 -36px !important;
+  width:66px !important;
+  height:66px !important;
+  margin:-33px 0 0 -33px !important;
   animation:onetChatOrbitSmoothClockwise 9s linear infinite !important;
   animation-fill-mode:both !important;
   transform-origin:50% 50% !important;
