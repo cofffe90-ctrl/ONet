@@ -559,8 +559,7 @@ window.closeAppearanceSettings = function() {
 
 // ================= ИГРОВЫЕ РЕКОРДЫ =================
 const GAME_RECORD_LABELS = [
-  ['golf', 'Гольф'], ['race', 'Гонки'],
-  ['beat', 'Музыкальные пятки'], ['clicker', 'Кликер'], ['chase', 'Догонялки в Одинцово']
+  ['golf', 'Гольф'], ['race', 'Гонки'], ['beat', 'Музыкальные пятки']
 ];
 function renderGameRecords(container, records) {
   if (!container) return;
