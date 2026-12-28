@@ -5757,8 +5757,8 @@ function updateBeatThermometer(g){
   const gauge=g.overlay.querySelector('#beat-thermometer');
   const level=Math.max(0,Math.min(1,temperature/42));
   if(value)value.textContent=temperature+'°';
-  if(fill)fill.style.height=(level*100)+'%';
-  if(pointer)pointer.style.top=((1-level)*100)+'%';
+  if(fill)fill.style.width=(level*100)+'%';
+  if(pointer)pointer.style.left=((1-level)*100)+'%';
   if(state)state.textContent=temperature<=2?'ЛЕДЯНО':temperature<=8?'ОЧЕНЬ ХОЛОДНО':temperature<=16?'ХОЛОДНО':temperature<=27?'ТЕПЛЕЕТ':'ЖАРКО';
   if(gauge){
     gauge.dataset.temperature=temperature<=8?'freezing':temperature<=16?'cold':temperature<=27?'warm':'hot';
