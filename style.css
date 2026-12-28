@@ -6585,3 +6585,20 @@ body.dark-theme .screen > .header::after {
 /* In chat list show only the two profile-style orbit tracks, not the older conic pseudo-rings. */
 #screen-chats .chat-avatar.frame-orbit::before,
 #screen-chats .chat-avatar.frame-orbit::after { content:none !important; display:none !important; }
+
+/* Chat-list orbit frame: exactly two fine rotating tracks, matching the profile. */
+#screen-chats .chat-avatar.onet-avatar-frame.frame-orbit::before,
+#screen-chats .chat-avatar.onet-avatar-frame.frame-orbit::after { content:none !important; display:none !important; }
+#screen-chats .chat-avatar .avatar-frame-orbits { position:absolute !important; inset:-10px !important; width:auto !important; height:auto !important; z-index:6 !important; pointer-events:none !important; }
+#screen-chats .chat-avatar .profile-avatar-orbit-track.orbit-inner { width:68px !important; height:68px !important; margin:-34px 0 0 -34px !important; border:0 !important; animation:onetAvatarOrbitClockwise 7s linear infinite !important; }
+#screen-chats .chat-avatar .profile-avatar-orbit-track.orbit-outer { width:60px !important; height:60px !important; margin:-30px 0 0 -30px !important; border:0 !important; animation:onetAvatarOrbitCounter 10s linear infinite !important; }
+#screen-chats .chat-avatar.onet-avatar-frame { overflow:visible !important; }
+.onet-avatar-frame.frame-leaves-green::before,.onet-avatar-frame.frame-leaves-gold::before { content:none !important; display:none !important; }
+.onet-avatar-frame.frame-leaves-green,.onet-avatar-frame.frame-leaves-gold { overflow:visible !important; }
+.onet-avatar-frame .avatar-frame-art { position:absolute !important; left:-20% !important; top:-20% !important; right:auto !important; bottom:auto !important; width:140% !important; height:140% !important; inset:auto !important; z-index:9 !important; overflow:visible !important; pointer-events:none !important; }
+.onet-avatar-frame .avatar-frame-art svg { display:block !important; width:100% !important; height:100% !important; overflow:visible !important; }
+.onet-avatar-frame .avatar-frame-art .wreath-stem { fill:none !important; stroke:var(--leaf-a) !important; stroke-width:4 !important; stroke-linecap:round !important; }
+.onet-avatar-frame .avatar-frame-art .wreath-leaves { fill:var(--leaf-b) !important; stroke:var(--leaf-a) !important; stroke-width:1.6 !important; stroke-linejoin:round !important; }
+.onet-avatar-frame.frame-leaves-green { --leaf-a:#176b36 !important; --leaf-b:#45a95b !important; }
+.onet-avatar-frame.frame-leaves-gold { --leaf-a:#986515 !important; --leaf-b:#e4bd55 !important; }
+#screen-chats .chat-avatar .avatar-frame-art { left:-20% !important; top:-20% !important; width:140% !important; height:140% !important; }
