@@ -6775,3 +6775,59 @@ body.dark-theme .screen > .header::after {
   font-size:17px !important;line-height:1.1 !important;font-weight:550 !important;
 }
 .messenger-time-caption { margin-top:1px !important;font-size:14px !important;font-weight:600 !important; }
+
+
+/* Musical Heels: one live performance thermometer replaces the three old stat tiles. */
+.beat-thermometer{
+  min-height:78px;width:min(100%,390px);align-self:center;display:grid;
+  grid-template-columns:1fr 24px;grid-template-rows:1fr auto;column-gap:13px;
+  align-items:center;padding:8px 15px;border:1px solid #ffffff20;border-radius:17px;
+  background:linear-gradient(110deg,#ffffff12,#ffffff06);box-shadow:inset 0 1px 0 #ffffff12,0 7px 18px #0002;
+}
+.beat-thermo-copy{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:0}
+.beat-thermo-copy strong{font-size:9px;letter-spacing:1.5px;color:#d7d0e4}
+.beat-thermo-copy span{font-size:9px;font-weight:850;letter-spacing:1px;color:#a8eaff}
+.beat-thermo-copy b{font-size:25px;line-height:1.05;font-weight:950;font-variant-numeric:tabular-nums;color:#d8f6ff;text-shadow:0 0 14px #83ddff66}
+.beat-thermometer>small{grid-column:1/-1;text-align:center;color:#c4c6df;font-size:9px;letter-spacing:.25px;margin-top:3px}
+.beat-thermo-track{position:relative;grid-column:2;grid-row:1;width:13px;height:53px;margin:0 auto 6px;border:2px solid #cceeffaa;border-radius:12px 12px 9px 9px;background:#d9f6ff1b;box-shadow:0 0 12px #80dfff33,inset 0 0 5px #0005}
+.beat-thermo-track:before{content:"";position:absolute;left:2px;right:2px;top:3px;bottom:5px;border-radius:8px;background:#ffffff10}
+.beat-thermo-track>i{position:absolute;z-index:1;left:2px;right:2px;bottom:3px;height:46%;border-radius:8px;background:linear-gradient(0deg,#ff765f,#ffbf69);box-shadow:0 0 9px #ff9a6655;transition:height .35s cubic-bezier(.2,.8,.2,1),background .35s}
+.beat-thermo-bulb{position:absolute;z-index:2;left:50%;bottom:-7px;width:19px;height:19px;transform:translateX(-50%);border:2px solid #d5f3ff;border-radius:50%;background:#ff986b;box-shadow:0 0 12px #ff986b77;transition:background .35s,box-shadow .35s}
+.beat-thermometer[data-temperature="cold"] .beat-thermo-copy span{color:#8ceaff}
+.beat-thermometer[data-temperature="cold"] .beat-thermo-track>i,.beat-thermometer[data-temperature="cold"] .beat-thermo-bulb{background:linear-gradient(0deg,#35bfff,#c8f6ff);box-shadow:0 0 13px #67dcff99}
+.beat-thermometer[data-temperature="freezing"] .beat-thermo-copy span{color:#d8fbff;text-shadow:0 0 10px #7ce8ff}
+.beat-thermometer[data-temperature="freezing"] .beat-thermo-track>i,.beat-thermometer[data-temperature="freezing"] .beat-thermo-bulb{background:linear-gradient(0deg,#69dfff,#f2ffff);box-shadow:0 0 18px #8cecff}
+.beat-thermometer[data-temperature="warm"] .beat-thermo-copy span{color:#ffd18b}
+.beat-thermometer[data-temperature="hot"] .beat-thermo-copy span{color:#ff9b91}
+.beat-thermometer[data-temperature="warm"] .beat-thermo-track>i,.beat-thermometer[data-temperature="hot"] .beat-thermo-track>i,.beat-thermometer[data-temperature="warm"] .beat-thermo-bulb,.beat-thermometer[data-temperature="hot"] .beat-thermo-bulb{background:linear-gradient(0deg,#ff684f,#ffd16e);box-shadow:0 0 14px #ff775e88}
+.beat-thermo-track>i{height:46%}
+.beat-thermometer[data-temperature="freezing"] .beat-thermo-track>i{height:4%!important}
+.beat-thermometer[data-temperature="cold"] .beat-thermo-track>i{height:18%!important}
+.beat-thermometer[data-temperature="warm"] .beat-thermo-track>i{height:48%!important}
+.beat-thermometer[data-temperature="hot"] .beat-thermo-track>i{height:88%!important}
+@media(max-height:730px){.beat-thermometer{min-height:66px;padding:5px 12px}.beat-thermo-track{height:44px}.beat-thermo-copy b{font-size:22px}}
+
+/* Big end-of-round deep-freeze burst for strong performances. */
+.beat-freeze-effect{position:absolute;z-index:30;inset:0;overflow:hidden;pointer-events:none;isolation:isolate;border-radius:inherit}
+.beat-freeze-flash{position:absolute;inset:-20%;background:#e8fbff;opacity:0;animation:beat-freeze-flash .9s ease-out both}
+.beat-frost-wash{position:absolute;inset:0;background:linear-gradient(145deg,#b9efff55,#e7fbff32 48%,#77d7ff55);opacity:0;animation:beat-frost-cover 1.15s ease-out .12s forwards}
+.beat-frost-corner{position:absolute;z-index:2;top:-3%;width:48%;height:65%;opacity:0;filter:drop-shadow(0 0 13px #c5f5ff);animation:beat-frost-grow 1.2s ease-out .18s forwards}
+.beat-frost-corner:before,.beat-frost-corner:after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 0 0,#f5ffff 0 2%,#c9f5ffb8 7%,#dffaff55 22%,transparent 68%);clip-path:polygon(0 0,100% 0,65% 12%,43% 26%,28% 48%,13% 72%,0 100%)}
+.frost-left{left:0}.frost-right{right:0;transform:scaleX(-1)}
+.beat-freeze-snow{position:absolute;z-index:3;inset:-10% 0;overflow:hidden}
+.beat-freeze-flake{position:absolute;top:-8%;left:var(--x);width:var(--size);height:var(--size);border-radius:50%;background:#f4ffff;box-shadow:0 0 8px 2px #c6f5ff;opacity:0;animation:beat-freeze-fall 2.8s linear var(--delay) infinite}
+.beat-icicles{position:absolute;z-index:4;left:0;right:0;top:0;height:100px}
+.beat-icicle{position:absolute;left:var(--ice-x);top:-2px;width:clamp(7px,2.4vw,14px);height:var(--ice-h);transform:translateX(-50%);transform-origin:top;background:linear-gradient(90deg,#83d9f6aa,#f3ffff 48%,#83d9f6aa);clip-path:polygon(0 0,100% 0,75% 82%,50% 100%,25% 82%);filter:drop-shadow(0 3px 5px #a5edff);opacity:0;animation:beat-icicle-form .75s cubic-bezier(.16,.8,.3,1) var(--ice-delay) forwards}
+.beat-freeze-label{position:absolute;z-index:5;top:23%;left:8%;right:8%;text-align:center;color:#f2fdff;font-size:clamp(16px,4.7vw,23px);font-weight:1000;letter-spacing:2px;text-shadow:0 2px 4px #398eb4,0 0 18px #baf2ff;opacity:0;transform:scale(.75);animation:beat-freeze-title .65s cubic-bezier(.15,.9,.2,1) .38s forwards}
+.beat-freeze-deep .beat-frost-wash,.beat-freeze-epic .beat-frost-wash{background:linear-gradient(145deg,#9ce8ff88,#e7fbff66 48%,#5bcaff88)}
+.beat-freeze-epic .beat-frost-wash{background:linear-gradient(145deg,#8fe4ffbb,#f2ffff99 48%,#56caffaa)}
+.beat-freeze-epic .beat-freeze-flash{animation-duration:1.25s}
+.beat-freeze-epic .beat-icicle{height:calc(var(--ice-h) * 1.28)}
+.has-beat-freeze .beat-result-stamp{z-index:8}
+@keyframes beat-freeze-flash{0%{opacity:0}13%{opacity:.98}42%{opacity:.62}100%{opacity:0}}
+@keyframes beat-frost-cover{0%{opacity:0}100%{opacity:1}}
+@keyframes beat-frost-grow{0%{opacity:0;transform:scale(.5)}100%{opacity:.9;transform:scale(1)}}
+@keyframes beat-freeze-fall{0%{opacity:0;transform:translate3d(0,0,0) scale(.5)}12%{opacity:.95}100%{opacity:.15;transform:translate3d(var(--drift),115vh,0) scale(1.25)}}
+@keyframes beat-icicle-form{0%{opacity:0;transform:translateX(-50%) scaleY(0)}100%{opacity:.96;transform:translateX(-50%) scaleY(1)}}
+@keyframes beat-freeze-title{0%{opacity:0;transform:scale(.75)}75%{opacity:1;transform:scale(1.06)}100%{opacity:1;transform:scale(1)}}
+@media(prefers-reduced-motion:reduce){.beat-freeze-effect *{animation-duration:.01ms!important;animation-delay:0ms!important}}
