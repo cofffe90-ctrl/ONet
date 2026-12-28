@@ -7030,3 +7030,48 @@ body.dark-theme .screen > .header::after {
  #onet-beat-overlay .beat-pad-row{height:clamp(78px,14vh,100px);min-height:78px;flex-basis:clamp(78px,14vh,100px)}
  #onet-beat-overlay .beat-foot svg{max-height:78px}
 }
+
+
+/* Musical Heels: compact landscape layout (especially iPhone landscape).
+   Keep the playfield, thermometer, both foot pads and actions inside the viewport. */
+@media (max-height: 600px) {
+  #onet-beat-overlay { height:100dvh; min-height:0; overflow:hidden; }
+  #onet-beat-overlay .onet-beat-shell {
+    box-sizing:border-box; height:100dvh; min-height:0; gap:4px;
+    padding:calc(5px + env(safe-area-inset-top)) 9px calc(5px + env(safe-area-inset-bottom));
+  }
+  #onet-beat-overlay .onet-beat-top { flex:0 0 32px; min-height:32px; gap:8px; }
+  #onet-beat-overlay .onet-beat-close { width:32px; height:32px; min-height:32px; flex:0 0 32px; font-size:23px; }
+  #onet-beat-overlay .onet-beat-top strong { font-size:14px; }
+  #onet-beat-overlay .onet-beat-top small { font-size:8px; }
+  #onet-beat-overlay .beat-progress { flex:0 0 6px; height:6px; gap:4px; }
+  #onet-beat-overlay .beat-playfield-row {
+    flex:1 1 0; min-height:0; max-height:none; height:auto; gap:5px;
+  }
+  #onet-beat-overlay .beat-playfield-row .beat-thermometer {
+    box-sizing:border-box; flex:0 0 48px; width:100%; height:48px; min-height:48px;
+    padding:4px 10px; gap:3px;
+  }
+  #onet-beat-overlay .beat-thermo-body { height:23px; }
+  #onet-beat-overlay .beat-thermo-bulb { flex-basis:21px; width:21px; height:21px; }
+  #onet-beat-overlay .beat-thermo-readout { font-size:14px; line-height:16px; }
+  #onet-beat-overlay .beat-playfield-row .beat-board {
+    flex:1 1 0; min-height:72px; max-height:none; height:auto;
+  }
+  #onet-beat-overlay .beat-pad-row {
+    flex:0 0 70px; height:70px; min-height:70px; gap:9px;
+  }
+  #onet-beat-overlay .beat-pad.beat-foot {
+    height:70px; min-height:70px; padding:2px; gap:1px; border-radius:14px;
+  }
+  #onet-beat-overlay .beat-foot svg { height:52px; width:auto; max-height:52px; }
+  #onet-beat-overlay .beat-foot > span {
+    font-size:7px; line-height:8px; letter-spacing:1px;
+  }
+  #onet-beat-overlay .beat-start-button {
+    flex:0 0 34px; min-height:34px; width:min(100%,360px); font-size:12px;
+  }
+  #onet-beat-overlay .beat-instruction {
+    flex:0 0 auto; font-size:8px; line-height:1.15; max-width:100%;
+  }
+}
