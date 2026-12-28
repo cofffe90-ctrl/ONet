@@ -6701,3 +6701,10 @@ body.dark-theme .screen > .header::after {
   display:block !important;width:100% !important;height:100% !important;overflow:visible !important;
 }
 
+
+/* Move only the inner-near chat orbit slightly farther from the avatar. */
+#screen-chats .chat-avatar .profile-avatar-orbit-track.orbit-outer {
+  width:60px !important;
+  height:60px !important;
+  margin:-30px 0 0 -30px !important;
+}
