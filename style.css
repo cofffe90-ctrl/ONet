@@ -6857,3 +6857,23 @@ body.dark-theme .screen > .header::after {
 .beat-thermometer[data-temperature="hot"] .beat-thermo-state{color:#ff9b91}
 @media(max-height:730px){.beat-playfield-row{max-height:calc(100dvh - 220px)}.beat-playfield-row .beat-thermometer{padding:7px 4px}.beat-thermo-heading{font-size:9px}.beat-thermo-value{font-size:15px}}
 @media(max-width:360px){.beat-playfield-row{gap:5px}.beat-playfield-row .beat-thermometer{flex-basis:40px;width:40px}.beat-thermo-mark{left:16px;font-size:7px}}
+
+
+/* User correction: thermometer runs horizontally across the game width. */
+.beat-playfield-row{position:relative;display:flex;flex-direction:column;align-items:stretch;gap:8px;max-height:calc(100dvh - 245px)}
+.beat-playfield-row .beat-thermometer{order:0;position:relative;flex:0 0 52px;width:100%;height:52px;min-height:52px;align-self:stretch;display:grid;grid-template-columns:30px minmax(0,1fr) 48px;grid-template-rows:1fr;align-items:center;gap:9px;padding:7px 12px;border:1px solid #ffffff27;border-radius:16px;background:linear-gradient(90deg,#ffffff16,#ffffff08);overflow:hidden}
+.beat-thermo-heading{grid-column:1;grid-row:1;font-size:11px;font-weight:1000;color:#e5f7ff}
+.beat-thermo-scale{grid-column:2;grid-row:1;position:relative;width:100%;height:13px;min-height:0;min-width:0;margin:0;border:2px solid #d5f5ff9c;border-radius:12px;background:linear-gradient(90deg,#8ceaff22,#ffe6a022 48%,#ff795d22);box-shadow:0 0 14px #9deaff25,inset 0 0 7px #0005}
+.beat-thermo-scale:before{content:"";position:absolute;inset:2px;border-radius:8px;background:linear-gradient(90deg,#7ce4ff66 0%,#ffcf6a33 52%,#ff765f55 100%)}
+.beat-thermo-fill{position:absolute;z-index:1;left:0;bottom:2px;top:2px;width:50%;height:auto;border-radius:8px;background:linear-gradient(90deg,#67ddff,#d9fbff 35%,#ffd16e 72%,#ff725f);box-shadow:0 0 12px #9cecff88;transition:width .45s cubic-bezier(.2,.8,.2,1),filter .3s}
+.beat-thermo-pointer{position:absolute;z-index:4;left:50%;top:50%;width:0;height:0;border-left:7px solid transparent;border-right:7px solid transparent;border-top:12px solid #f4fdff;border-bottom:0;filter:drop-shadow(0 0 4px #a5edff) drop-shadow(0 1px 2px #0008);transform:translate(-50%,-1px);transition:left .45s cubic-bezier(.2,.8,.2,1)}
+.beat-thermo-mark{position:absolute;top:17px;font-size:7px;font-weight:900;color:#e4faff;text-shadow:0 1px 4px #000;white-space:nowrap}
+.beat-thermo-mark.mark-cold{left:0;color:#8ceaff}.beat-thermo-mark.mark-mid{left:48%;color:#ffe0a2}.beat-thermo-mark.mark-hot{right:0;color:#ff9d8e}
+.beat-thermo-value{grid-column:3;grid-row:1;font-size:17px;line-height:1;font-weight:1000;text-align:right;color:#f1fbff;text-shadow:0 0 12px #8ceaff88;font-variant-numeric:tabular-nums}
+.beat-thermo-state{display:none}
+.beat-thermometer[data-temperature="cold"] .beat-thermo-fill,.beat-thermometer[data-temperature="freezing"] .beat-thermo-fill{filter:hue-rotate(35deg) saturate(1.25)}
+.beat-thermometer[data-temperature="cold"] .beat-thermo-value{color:#8ceaff}
+.beat-thermometer[data-temperature="freezing"] .beat-thermo-value{color:#e8fdff;text-shadow:0 0 9px #8cecff}
+.beat-thermometer[data-temperature="hot"] .beat-thermo-value{color:#ff9b91}
+.beat-playfield-row .beat-board{order:1;flex:1 1 auto;width:100%;min-height:0;max-height:none}
+@media(max-height:730px){.beat-playfield-row{max-height:calc(100dvh - 220px)}.beat-playfield-row .beat-thermometer{flex-basis:46px;height:46px;min-height:46px;padding:5px 10px}.beat-thermo-scale{height:11px}.beat-thermo-mark{top:14px}}
