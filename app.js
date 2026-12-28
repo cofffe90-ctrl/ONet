@@ -781,10 +781,23 @@ function formatMessengerDuration(seconds) {
 function renderMessengerTime(container, seconds) {
   if (!container) return;
   const totalMinutes = Math.floor(Math.max(0, Number(seconds) || 0) / 60);
-  const hours = Math.floor(totalMinutes / 60);
-  const remainder = totalMinutes % 60;
-  const progress = (totalMinutes % 60) / 60 * 100;
-  container.innerHTML = '<div class="messenger-time-ring" style="--time-progress:' + progress + '%"><div><strong>' + (hours ? hours : totalMinutes) + '</strong><span>' + (hours ? 'часов' : 'минут') + '</span></div></div><div class="messenger-time-caption">Проведено в ONet</div><div class="messenger-time-detail">' + formatMessengerDuration(seconds) + ' всего</div>';
+  const minuteWord = totalMinutes % 10 === 1 && totalMinutes % 100 !== 11
+    ? 'минута'
+    : ([2, 3, 4].includes(totalMinutes % 10) && ![12, 13, 14].includes(totalMinutes % 100) ? 'минуты' : 'минут');
+  const gradientId = 'messenger-time-gradient-' + (container.id || 'ring').replace(/[^a-z0-9_-]/gi, '');
+  container.innerHTML =
+    '<div class="messenger-time-ring" role="img" aria-label="' + totalMinutes + ' ' + minuteWord + '">' +
+      '<svg class="messenger-time-svg" viewBox="0 0 148 148" aria-hidden="true" focusable="false">' +
+        '<defs><linearGradient id="' + gradientId + '" x1="0%" y1="0%" x2="100%" y2="100%">' +
+          '<stop offset="0%" stop-color="var(--accent)" stop-opacity=".38"/>' +
+          '<stop offset="48%" stop-color="var(--accent)" stop-opacity=".96"/>' +
+          '<stop offset="100%" stop-color="var(--accent)" stop-opacity=".48"/>' +
+        '</linearGradient></defs>' +
+        '<circle cx="74" cy="74" r="61" fill="none" stroke="url(#' + gradientId + ')" stroke-width="9" stroke-linecap="round" stroke-dasharray="333 383" transform="rotate(-43 74 74)"/>' +
+      '</svg>' +
+      '<div><strong>' + totalMinutes + '</strong><span>' + minuteWord + '</span></div>' +
+    '</div>' +
+    '<div class="messenger-time-caption">Проведено в ONet</div>';
 }
 let onetMessengerTickAt = 0;
 let onetMessengerPendingSeconds = 0;
