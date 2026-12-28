@@ -320,7 +320,7 @@ window.openAvatarFramePicker = function() {
   const rank = Math.floor(Math.max(0, Number(myProfile?.messenger_seconds) || 0) / 600);
   modal.querySelectorAll('[data-avatar-frame]').forEach(button => {
     const frame = button.dataset.avatarFrame;
-    const required = Number(button.dataset.requiredRank || 0);
+    const required = 0;
     const locked = rank < required;
     button.classList.toggle('is-selected', frame === normalizeAvatarFrame(myProfile?.avatar_frame));
     button.classList.toggle('is-locked', locked);
@@ -335,7 +335,7 @@ window.closeAvatarFramePicker = function() {
 };
 window.chooseAvatarFrame = async function(frame) {
   const selected = normalizeAvatarFrame(frame);
-  const required = selected === 'leaves_green' ? 3 : selected === 'leaves_gold' ? 5 : 0;
+  const required = 0;
   const rank = Math.floor(Math.max(0, Number(myProfile?.messenger_seconds) || 0) / 600);
   if (rank < required) return;
   try {
