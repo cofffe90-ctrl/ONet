@@ -5921,10 +5921,10 @@ function showBeatFreezeEffect(g,accuracy){
   const effect=document.createElement('div');
   effect.className='beat-freeze-effect '+level;
   effect.setAttribute('aria-hidden','true');
-  const snow=Array.from({length:epic?150:deep?112:76},(_,i)=>'<i class="beat-freeze-flake" style="--x:'+((i*47)%101)+'%;--delay:'+((i%19)*-.16)+'s;--size:'+(3+(i%7)*1.8)+'px;--drift:'+(((i*29)%120)-60)+'px;--fall:'+(1.8+(i%7)*.3)+'s"></i>').join('');
-  const icicles=Array.from({length:epic?34:deep?27:18},(_,i)=>'<i class="beat-icicle" style="--ice-x:'+((i*41)%101)+'%;--ice-h:'+(42+(i*23)%130)+'px;--ice-delay:'+((i%10)*.075)+'s"></i>').join('');
-  const shards=Array.from({length:epic?30:deep?22:14},(_,i)=>'<i class="beat-ice-shard" style="--shard-x:'+((i*61)%101)+'%;--shard-y:'+((i*37)%101)+'%;--shard-r:'+((i*47)%360)+'deg;--shard-delay:'+((i%8)*.055)+'s;--shard-size:'+(24+(i%6)*16)+'px"></i>').join('');
-  const cracks=Array.from({length:18},(_,i)=>'<i class="beat-ice-crack" style="--crack-angle:'+(i*20)+'deg;--crack-delay:'+(i*.035)+'s"></i>').join('');
+  const snow=Array.from({length:epic?48:deep?36:24},(_,i)=>'<i class="beat-freeze-flake" style="--x:'+((i*47)%101)+'%;--delay:'+((i%19)*-.16)+'s;--size:'+(3+(i%7)*1.8)+'px;--drift:'+(((i*29)%120)-60)+'px;--fall:'+(1.8+(i%7)*.3)+'s"></i>').join('');
+  const icicles=Array.from({length:epic?15:deep?11:8},(_,i)=>'<i class="beat-icicle" style="--ice-x:'+((i*41)%101)+'%;--ice-h:'+(42+(i*23)%130)+'px;--ice-delay:'+((i%10)*.075)+'s"></i>').join('');
+  const shards=Array.from({length:epic?12:deep?9:6},(_,i)=>'<i class="beat-ice-shard" style="--shard-x:'+((i*61)%101)+'%;--shard-y:'+((i*37)%101)+'%;--shard-r:'+((i*47)%360)+'deg;--shard-delay:'+((i%8)*.055)+'s;--shard-size:'+(24+(i%6)*16)+'px"></i>').join('');
+  const cracks=Array.from({length:8},(_,i)=>'<i class="beat-ice-crack" style="--crack-angle:'+(i*20)+'deg;--crack-delay:'+(i*.035)+'s"></i>').join('');
   effect.innerHTML='<div class="beat-freeze-flash"></div><div class="beat-freeze-shockwave"></div><div class="beat-freeze-wash"></div><div class="beat-frost-glass"></div><div class="beat-frost-corner frost-left"></div><div class="beat-frost-corner frost-right"></div><div class="beat-ice-cracks">'+cracks+'</div><div class="beat-ice-shards">'+shards+'</div><div class="beat-freeze-snow">'+snow+'</div><div class="beat-icicles">'+icicles+'</div>';
   g.overlay.appendChild(effect);
   g.overlay.classList.add('has-beat-freeze');
