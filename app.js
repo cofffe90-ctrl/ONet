@@ -623,7 +623,8 @@ function ensureProfileFrameControls() {
       frameButton.textContent = '✧ Выбрать рамку профиля';
       frameButton.addEventListener('click', () => window.openAvatarFramePicker?.());
     }
-    if (frameButton.previousElementSibling !== saveButton) saveButton.insertAdjacentElement('afterend', frameButton);
+    frameButton.textContent = 'Выбрать рамку профиля';
+  if (frameButton.previousElementSibling !== saveButton) saveButton.insertAdjacentElement('afterend', frameButton);
     frameButton.hidden = false;
     frameButton.style.display = 'flex';
   }
@@ -747,7 +748,7 @@ function renderMessengerTime(container, seconds) {
   const hours = Math.floor(totalMinutes / 60);
   const remainder = totalMinutes % 60;
   const progress = (totalMinutes % 60) / 60 * 100;
-  container.innerHTML = '<div class="messenger-time-ring" style="--time-progress:' + progress + '%"><div><strong>' + (hours ? hours : totalMinutes) + '</strong><span>' + (hours ? 'часов' : 'минут') + '</span></div></div><div class="messenger-time-caption">Проведено в ONet</div>' + (hours ? '<div class="messenger-time-detail">' + remainder + ' мин. в текущем часу</div>' : '');
+  container.innerHTML = '<div class="messenger-time-ring" style="--time-progress:' + progress + '%"><div><strong>' + (hours ? hours : totalMinutes) + '</strong><span>' + (hours ? 'часов' : 'минут') + '</span></div><span class="messenger-time-total">' + formatMessengerDuration(seconds) + ' всего</span></div><div class="messenger-time-caption">Проведено в ONet</div>';
 }
 let onetMessengerTickAt = 0;
 let onetMessengerPendingSeconds = 0;
@@ -755,7 +756,6 @@ let onetMessengerFlushBusy = false;
 function onetMessengerIsActive() {
   if (document.visibilityState !== 'visible') return false;
   if (!document.querySelector('#screen-chats.active, #screen-chat-room.active, #screen-profile.active, #screen-appearance.active, #screen-privacy.active, #screen-testing.active')) return false;
-  if (document.querySelector('.crusher-overlay, .onet-race-overlay, .onet-beat-overlay, .onet-golf-overlay, .onet-clicker-overlay, .odintsovo-overlay')) return false;
   return true;
 }
 async function flushMessengerTime() {
@@ -786,14 +786,20 @@ function startMessengerTimeTracking() {
   onetMessengerTickAt = Date.now();
   const tick = () => {
     const now = Date.now();
-    const elapsed = Math.max(0, Math.min(45, (now - onetMessengerTickAt) / 1000));
+    const elapsed = Math.max(0, Math.min(20, (now - onetMessengerTickAt) / 1000));
     onetMessengerTickAt = now;
     if (onetMessengerIsActive()) {
       onetMessengerPendingSeconds += elapsed;
+      const visibleSeconds = Math.max(0, Number(myProfile?.messenger_seconds) || 0) + onetMessengerPendingSeconds;
+      const rankEl = document.getElementById('profile-rank-value');
+      if (rankEl) rankEl.textContent = String(Math.floor(visibleSeconds / 600));
+      renderMessengerTime(document.getElementById('profile-messenger-time'), visibleSeconds);
+      const partnerRing = document.getElementById('partner-profile-messenger-time');
+      if (partnerRing && document.getElementById('partner-profile-id')?.textContent === String(myProfile?.id)) renderMessengerTime(partnerRing, visibleSeconds);
       if (onetMessengerPendingSeconds >= 30) void flushMessengerTime();
     }
   };
-  setInterval(tick, 30000);
+  setInterval(tick, 5000);
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState !== 'visible') void flushMessengerTime();
     onetMessengerTickAt = Date.now();
@@ -5422,11 +5428,11 @@ async function chooseBeatSong(){
       for(let i=2;i<samples;i++){flux[i]=Math.max(0,bands[0][i]-bands[0][i-2])*1.15+Math.max(0,bands[1][i]-bands[1][i-2])*.8+Math.max(0,bands[2][i]-bands[2][i-2])*.45;mean+=flux[i];}
       mean/=Math.max(1,samples-2);
       let variance=0;for(let i=2;i<samples;i++)variance+=(flux[i]-mean)**2;
-      const threshold=mean+Math.sqrt(variance/Math.max(1,samples-2))*.30;
+      const threshold=mean+Math.sqrt(variance/Math.max(1,samples-2))*.48;
       const raw=[];let last=-20;
       for(let i=3;i<samples-3;i++){
         const local=Math.max(flux[i-2],flux[i-1],flux[i+1],flux[i+2]);
-        if(flux[i]>threshold&&flux[i]>=local&&flux[i]>flux[i-1]&&flux[i]>flux[i+1]&&i-last>=6){raw.push({time:i*step,strength:flux[i],low:bands[0][i],high:bands[1][i]+bands[2][i]});last=i;}
+        if(flux[i]>threshold&&flux[i]>=local&&flux[i]>flux[i-1]&&flux[i]>flux[i+1]&&i-last>=9){raw.push({time:i*step,strength:flux[i],low:bands[0][i],high:bands[1][i]+bands[2][i]});last=i;}
       }
       // Add rhythmic subdivisions where the recording has clear energy, rather than a mechanical every-other-foot sequence.
       const peaks=raw.filter(p=>p.time>.08&&p.time<buffer.duration-.08);
@@ -5443,18 +5449,18 @@ async function chooseBeatSong(){
         const time=p.time+1.67,strength=p.strength/(median||1);
         notes.push({time,lane,id:i,duration:.08,done:false,holding:false});
         // Strong accents sometimes become a two-foot hit; softer syncopations add an off-beat note.
-        if(strength>1.55&&random()<.24&&time+.09<buffer.duration+1.67){
+        if(strength>1.8&&random()<.08&&time+.09<buffer.duration+1.67){
           notes.push({time:time+.055,lane:1-lane,id:10000+i,duration:.07,done:false,holding:false});
         }else if(i<peaks.length-1){
           const gap=peaks[i+1].time-p.time;
-          if(gap>.34&&gap<.9&&strength>.9&&random()<.22){
+          if(gap>.42&&gap<.9&&strength>1.05&&random()<.08){
             notes.push({time:time+gap*.5,lane:random()<.5?lane:1-lane,id:20000+i,duration:.07,done:false,holding:false});
           }
         }
       });
       notes.sort((a,b)=>a.time-b.time);
       objectUrl=URL.createObjectURL(file);
-      openBeatGame('solo-song-'+Date.now(),{soloMode:true,notes,audioUrl:objectUrl,objectUrl,startDelay:1670,title:'СВОЯ ПЕСНЯ'});objectUrl=null;
+      openBeatGame('solo-song-'+Date.now(),{soloMode:true,notes,audioUrl:objectUrl,objectUrl,startDelay:1670,fadeIn:false,title:'СВОЯ ПЕСНЯ'});objectUrl=null;
     }catch(error){if(objectUrl)URL.revokeObjectURL(objectUrl);console.error('Beat song analysis:',error);showOnetToast('Не удалось обработать песню',error.message||'Попробуй другой аудиофайл.');}
     finally{if(context)context.close().catch(()=>{});}
   },{once:true});picker.click();
@@ -5462,7 +5468,15 @@ async function chooseBeatSong(){
 function startBeatAudio(g,start,overlay){
   g.audio.currentTime=0;
   if(g.audioContext?.state==='suspended')g.audioContext.resume().catch(()=>{});
-  if(g.audioGain&&g.audioContext)g.audioGain.gain.setValueAtTime(1,g.audioContext.currentTime);
+  const audioNow=g.audioContext?.currentTime||0;
+  if(g.audioGain&&g.audioContext){
+    g.audioGain.gain.cancelScheduledValues(audioNow);
+    g.audioGain.gain.setValueAtTime(g.fadeIn?0:1,audioNow);
+    if(g.fadeIn)g.audioGain.gain.linearRampToValueAtTime(1,audioNow+2);
+  }else{
+    g.audio.volume=g.fadeIn?0:1;
+    if(g.fadeIn){const startedAt=performance.now();const ramp=()=>{if(activeBeatGame!==g||g.finished||!g.started)return;const p=Math.min(1,(performance.now()-startedAt)/2000);g.audio.volume=p;if(p<1)requestAnimationFrame(ramp);};g.audio._onetFadeRaf=requestAnimationFrame(ramp);}
+  }
   const playPromise=g.audio.play();
   if(playPromise&&typeof playPromise.catch==='function')playPromise.catch(error=>{
     console.error('Музыкальные пятки audio:',error);
@@ -5629,7 +5643,7 @@ function openBeatGame(gameId,soloConfig=null){
   const overlay=document.createElement('div');overlay.id='onet-beat-overlay';overlay.className='onet-beat-overlay';
   overlay.innerHTML='<div class="onet-beat-shell"><header class="onet-beat-top"><button type="button" class="onet-beat-close" aria-label="Закрыть">×</button><div><strong>МУЗЫКАЛЬНЫЕ ПЯТКИ</strong><small>DJ HAI CENA · NOT THE ONE</small></div><span class="beat-score-pill" id="beat-score">0</span></header><div class="beat-camera-view" hidden><video autoplay muted playsinline></video><span>Ожидание камеры…</span></div><div class="beat-progress" aria-label="Прогресс раунда"><i class="active"></i><i></i><i></i><i></i><i></i><i></i></div><div class="beat-meta"><span>ТОЧНОСТЬ <b id="beat-accuracy">—</b></span><span>СЕРИЯ <b id="beat-streak">0</b></span><span>ОСТАЛОСЬ <b id="beat-left">—</b></span></div><div class="beat-board"><canvas id="beat-canvas" width="360" height="650"></canvas><div class="beat-feedback" id="beat-feedback">ГОТОВ?</div></div><div class="beat-pad-row"><button type="button" class="beat-pad beat-left beat-foot" id="beat-left-pad" aria-label="Левая пятка"><svg viewBox="0 0 120 150" aria-hidden="true"><defs><linearGradient id="sole-left" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f0e9ff"/><stop offset=".48" stop-color="#b99ce9"/><stop offset="1" stop-color="#7759b7"/></linearGradient></defs><g class="foot-shape"><ellipse cx="22" cy="24" rx="11" ry="16"/><ellipse cx="43" cy="15" rx="10" ry="16"/><ellipse cx="63" cy="13" rx="10" ry="16"/><ellipse cx="82" cy="20" rx="9" ry="15"/><ellipse cx="99" cy="34" rx="8" ry="13"/><path d="M22 43C7 54 8 85 17 111c8 24 26 31 47 28 24-3 40-20 42-45 2-23-8-45-24-54-17-10-44-9-60 3Z"/></g><g class="foot-face"><ellipse class="eye" cx="43" cy="77" rx="5" ry="8"/><ellipse class="eye" cx="77" cy="77" rx="5" ry="8"/><circle class="cheek" cx="27" cy="94" r="6"/><circle class="cheek" cx="93" cy="94" r="6"/><path class="mouth" d="M49 103Q60 114 72 103"/></g><path class="foot-sole-line" d="M25 119Q59 139 88 112"/></svg><span>LEFT</span></button><button type="button" class="beat-pad beat-right beat-foot" id="beat-right-pad" aria-label="Правая пятка"><svg viewBox="0 0 120 150" aria-hidden="true"><defs><linearGradient id="sole-right" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f0e9ff"/><stop offset=".48" stop-color="#b99ce9"/><stop offset="1" stop-color="#7759b7"/></linearGradient></defs><g class="foot-shape"><ellipse cx="22" cy="24" rx="11" ry="16"/><ellipse cx="43" cy="15" rx="10" ry="16"/><ellipse cx="63" cy="13" rx="10" ry="16"/><ellipse cx="82" cy="20" rx="9" ry="15"/><ellipse cx="99" cy="34" rx="8" ry="13"/><path d="M22 43C7 54 8 85 17 111c8 24 26 31 47 28 24-3 40-20 42-45 2-23-8-45-24-54-17-10-44-9-60 3Z"/></g><g class="foot-face"><ellipse class="eye" cx="43" cy="77" rx="5" ry="8"/><ellipse class="eye" cx="77" cy="77" rx="5" ry="8"/><circle class="cheek" cx="27" cy="94" r="6"/><circle class="cheek" cx="93" cy="94" r="6"/><path class="mouth" d="M49 103Q60 114 72 103"/></g><path class="foot-sole-line" d="M25 119Q59 139 88 112"/></svg><span>RIGHT</span></button></div><button type="button" class="beat-start-button" id="beat-start">НАЧАТЬ</button><p class="beat-instruction">Нажимай нужную пятку, когда ромбик достигает линии.</p></div>';
   document.body.appendChild(overlay);
-  const g=activeBeatGame={gameId:String(gameId),overlay,canvas:overlay.querySelector('#beat-canvas'),ctx:overlay.querySelector('#beat-canvas').getContext('2d'),notes:soloConfig?.notes||beatChart(state.chartSeed),started:false,finished:false,soloMode:!!soloConfig?.soloMode,cameraMode:!!soloConfig?.cameraMode,startDelay:soloConfig?.startDelay||0,startAt:0,raf:0,startDelayTimer:0,index:0,points:0,hits:0,misses:0,streak:0,bestStreak:0,judgements:{perfect:0,great:0,good:0},footFlash:[null,null],footMood:['normal','normal'],heldLanes:[false,false],activeHold:[null,null],audio:new Audio(soloConfig?.audioUrl||BEAT_AUDIO_URL),objectUrl:soloConfig?.objectUrl||null,cameraStream:null,cameraRaf:0,cameraCleanup:null};
+  const g=activeBeatGame={gameId:String(gameId),overlay,canvas:overlay.querySelector('#beat-canvas'),ctx:overlay.querySelector('#beat-canvas').getContext('2d'),notes:soloConfig?.notes||beatChart(state.chartSeed),started:false,finished:false,soloMode:!!soloConfig?.soloMode,cameraMode:!!soloConfig?.cameraMode,fadeIn:soloConfig?.fadeIn!==false,startDelay:soloConfig?.startDelay||0,startAt:0,raf:0,startDelayTimer:0,index:0,points:0,hits:0,misses:0,streak:0,bestStreak:0,judgements:{perfect:0,great:0,good:0},footFlash:[null,null],footMood:['normal','normal'],heldLanes:[false,false],activeHold:[null,null],audio:new Audio(soloConfig?.audioUrl||BEAT_AUDIO_URL),objectUrl:soloConfig?.objectUrl||null,cameraStream:null,cameraRaf:0,cameraCleanup:null};
   g.audio.preload='auto';g.audio.loop=false;g.audio.volume=1;
   try{const AudioCtx=window.AudioContext||window.webkitAudioContext;if(AudioCtx){g.audioContext=new AudioCtx();g.audioSource=g.audioContext.createMediaElementSource(g.audio);g.audioGain=g.audioContext.createGain();g.audioGain.gain.value=1;g.audioSource.connect(g.audioGain);g.audioGain.connect(g.audioContext.destination);}}catch(error){console.warn('Beat audio fade context unavailable:',error);}
   overlay.querySelector('#beat-left').textContent=String(g.notes.length);
@@ -5666,19 +5680,21 @@ function openBeatGame(gameId,soloConfig=null){
   g.keyboardCleanup=()=>{window.removeEventListener('keydown',beatKeyDown);window.removeEventListener('keyup',beatKeyUp);window.removeEventListener('blur',beatBlur);};
   beatDraw(g,0);
 }
-function closeBeatGame(){const g=activeBeatGame;if(!g)return;g.finished=true;g.keyboardCleanup?.();if(g.raf)cancelAnimationFrame(g.raf);if(g.startDelayTimer)clearTimeout(g.startDelayTimer);g.cameraCleanup?.();if(g.audio){g.audio.pause();g.audio.currentTime=0;}if(g.objectUrl)URL.revokeObjectURL(g.objectUrl);g.overlay.remove();activeBeatGame=null;}
+function closeBeatGame(){const g=activeBeatGame;if(!g)return;g.finished=true;g.keyboardCleanup?.();if(g.audio?._onetFadeRaf)cancelAnimationFrame(g.audio._onetFadeRaf);if(g.raf)cancelAnimationFrame(g.raf);if(g.startDelayTimer)clearTimeout(g.startDelayTimer);g.cameraCleanup?.();if(g.audio){g.audio.pause();g.audio.currentTime=0;}if(g.objectUrl)URL.revokeObjectURL(g.objectUrl);g.overlay.remove();activeBeatGame=null;}
 function beatUpdateScore(g,lane,good,grade){
   const feedback=g.overlay.querySelector('#beat-feedback');
+  const labels={IDEAL:'ХОЛОДЭО-ДУБЭО 🥶',VERY_COLD:'ОЧЕНЬ ХОЛОДНО 🥶',COLD:'ХОЛОДНО 😄',WARM:'ТЕПЛО 🥵',HOT:'ЖАРКО 🥵'};
   if(good){
     g.hits++;g.streak++;g.bestStreak=Math.max(g.bestStreak,g.streak);
-    g.footFlash[lane]={until:Infinity,good:true};g.footMood[lane]='happy';setBeatFootState(g,lane,true,'happy');
-    const score=grade==='PERFECT'?120:grade==='GREAT'?85:50;
-    g.judgements[grade.toLowerCase()]++;g.points+=score+Math.min(50,g.streak*2);
-    feedback.textContent=grade;feedback.dataset.grade=grade.toLowerCase();
+    g.footFlash[lane]={until:Infinity,good:grade!=='HOT'&&grade!=='WARM'};g.footMood[lane]=grade==='HOT'?'cry':grade==='WARM'?'normal':'happy';setBeatFootState(g,lane,grade!=='HOT'&&grade!=='WARM',g.footMood[lane]);
+    const score=grade==='IDEAL'?120:grade==='VERY_COLD'?100:grade==='COLD'?75:grade==='WARM'?25:5;
+    const bucket=grade==='IDEAL'?'perfect':grade==='VERY_COLD'?'great':'good';
+    g.judgements[bucket]++;g.points+=score+Math.min(50,g.streak*2);
+    feedback.textContent=labels[grade]||grade;feedback.dataset.grade=grade.toLowerCase().replace('_','-');
   }else{
     g.misses++;g.points=Math.max(0,g.points-15);g.streak=0;
     g.footFlash[lane]={until:Infinity,good:false};g.footMood[lane]='cry';setBeatFootState(g,lane,false,'cry');
-    feedback.textContent='MISS';feedback.dataset.grade='miss';
+    feedback.textContent=labels[grade]||'ЖАРКО 🥵';feedback.dataset.grade='miss';
   }
   g.overlay.querySelector('#beat-score').textContent=g.points.toLocaleString('ru-RU');
   g.overlay.querySelector('#beat-streak').textContent=g.streak;
@@ -5689,13 +5705,14 @@ function beatPress(lane){
   const pad=g.overlay.querySelector(lane===0?'#beat-left-pad':'#beat-right-pad');
   if(pad){pad.classList.remove('is-pressed');void pad.offsetWidth;pad.classList.add('is-pressed');setTimeout(()=>pad.classList.remove('is-pressed'),190);}
   const elapsed=g.audio.currentTime;
-  const target=g.notes.filter(n=>!n.done&&n.lane===lane&&n.time>=elapsed-.16&&n.time<=elapsed+.18)
+  const target=g.notes.filter(n=>!n.done&&n.lane===lane&&n.time>=elapsed-.22&&n.time<=elapsed+.22)
     .sort((x,y)=>Math.abs(x.time-elapsed)-Math.abs(y.time-elapsed))[0];
   g.heldLanes[lane]=true;
   if(!target){beatUpdateScore(g,lane,false,'MISS');return;}
   target.done=true;
   const accuracy=Math.abs(elapsed-target.time);
-  beatUpdateScore(g,lane,accuracy<=.16,accuracy<=.045?'PERFECT':accuracy<=.09?'GREAT':'GOOD');
+  const grade=accuracy<=.025?'IDEAL':accuracy<=.06?'VERY_COLD':accuracy<=.12?'COLD':accuracy<=.18?'WARM':'HOT';
+  beatUpdateScore(g,lane,true,grade);
 }
 function beatRelease(lane){
   const g=activeBeatGame;if(!g)return;
@@ -5712,7 +5729,7 @@ function beatDraw(g,elapsed){
   const bg=ctx.createLinearGradient(0,0,0,h);bg.addColorStop(0,'#100d1c');bg.addColorStop(.55,'#1b1630');bg.addColorStop(1,'#100d1b');ctx.fillStyle=bg;ctx.fillRect(0,0,w,h);
   // Subtle stage lights and beat grid.
   for(let i=0;i<2;i++){const x=i?270:90,c=i?'#3ccfff':'#ff70b8';const halo=ctx.createRadialGradient(x,230,4,x,230,175);halo.addColorStop(0,c+'22');halo.addColorStop(1,c+'00');ctx.fillStyle=halo;ctx.fillRect(x-175,55,350,350);}
-  const laneX=[90,270],laneW=146,top=20,bottom=470,hitY=400;
+  const laneX=[90,270],laneW=146,top=20,bottom=592,hitY=520;
   for(let i=0;i<2;i++){
     const x=laneX[i]-laneW/2,accent=i?'#39c9ff':'#ff68b5';
     ctx.save();ctx.shadowColor=accent;ctx.shadowBlur=18;ctx.fillStyle='#171426';ctx.strokeStyle=accent+'88';ctx.lineWidth=2;
@@ -5778,7 +5795,7 @@ function drawBeatFoot(ctx,x,y,main,light,label,g,lane,elapsed){
 function beatAnimate(){
   const g=activeBeatGame;if(!g||g.finished||!g.started)return;
   const elapsed=g.audio.currentTime;
-  for(const n of g.notes){if(n.done)continue;if(n.holding&&elapsed>=n.time+n.duration){n.done=true;n.holding=false;g.activeHold[n.lane]=null;g.heldLanes[n.lane]=false;g.overlay.querySelector(n.lane===0?'#beat-left-pad':'#beat-right-pad')?.classList.remove('is-holding');beatUpdateScore(g,n.lane,true,'PERFECT');}else if(!n.holding&&elapsed>n.time+.18){n.done=true;beatUpdateScore(g,n.lane,false,'MISS');}}
+  for(const n of g.notes){if(n.done)continue;if(n.holding&&elapsed>=n.time+n.duration){n.done=true;n.holding=false;g.activeHold[n.lane]=null;g.heldLanes[n.lane]=false;g.overlay.querySelector(n.lane===0?'#beat-left-pad':'#beat-right-pad')?.classList.remove('is-holding');beatUpdateScore(g,n.lane,true,'PERFECT');}else if(!n.holding&&elapsed>n.time+.22){n.done=true;beatUpdateScore(g,n.lane,false,'HOT');}}
   const left=g.notes.filter(n=>!n.done).length;g.overlay.querySelector('#beat-left').textContent=left;
   g.overlay.querySelector('#beat-score').textContent=g.points.toLocaleString('ru-RU');
   beatDraw(g,elapsed);
@@ -5802,8 +5819,10 @@ async function finishBeatGame(){
   const g=activeBeatGame;if(!g||g.finished)return;g.finished=true;if(g.raf)cancelAnimationFrame(g.raf);if(g.startDelayTimer)clearTimeout(g.startDelayTimer);g.cameraCleanup?.();if(g.audio){if(g.audioGain&&g.audioContext)g.audioGain.gain.setValueAtTime(0,g.audioContext.currentTime);else g.audio.volume=0;g.audio.pause();}
   const accuracy=g.hits+g.misses?Math.round(g.hits/(g.hits+g.misses)*100):0;
   const result={points:g.points,accuracy,bestStreak:g.bestStreak,hits:g.hits,misses:g.misses,perfect:g.judgements.perfect,great:g.judgements.great,good:g.judgements.good};
-  g.overlay.querySelector('#beat-feedback').textContent='РАУНД ЗАВЕРШЁН';
+  const rating=accuracy>=97?{text:'ХОЛОДЭО-ДУБЭО 🥶',kind:'ideal'}:accuracy>=88?{text:'ОЧЕНЬ ХОЛОДНО 🥶',kind:'very-cold'}:accuracy>=72?{text:'ХОЛОДНО 😄',kind:'cold'}:accuracy>=52?{text:'ТЕПЛО 🥵',kind:'warm'}:{text:'ЖАРКО 🥵',kind:'hot'};
+  g.overlay.querySelector('#beat-feedback').textContent=rating.text;
   g.overlay.querySelector('#beat-start').hidden=true;
+  const stamp=document.createElement('div');stamp.className='beat-result-stamp '+rating.kind;stamp.textContent=rating.text;g.overlay.querySelector('.beat-board').appendChild(stamp);
   const button=document.createElement('button');button.className='beat-start-button';button.textContent='Сохраняем результат…';button.disabled=true;g.overlay.querySelector('.onet-beat-shell').appendChild(button);
   if(g.soloMode){
     void saveGameBest('beat', result.points);
