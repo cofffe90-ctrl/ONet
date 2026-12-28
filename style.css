@@ -6836,3 +6836,24 @@ body.dark-theme .screen > .header::after {
 /* The gold wreath replaces the profile orbit frame completely. */
 .profile-avatar-orbit.has-leaves-frame > .profile-avatar-orbit-track { display:none !important; }
 .profile-avatar-orbit.has-leaves-frame { isolation:isolate; }
+
+
+/* Musical Heels: tall full-playfield thermometer with a moving triangular pointer. */
+.beat-playfield-row{display:flex;align-items:stretch;gap:8px;flex:1;min-height:0;width:100%;max-height:calc(100dvh - 245px)}
+.beat-playfield-row .beat-board{flex:1 1 auto;width:auto;max-width:none;max-height:none;min-width:0;margin:0}
+.beat-playfield-row .beat-thermometer{position:relative;flex:0 0 46px;width:46px;min-height:0;align-self:stretch;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:7px;padding:10px 5px 12px;border:1px solid #ffffff27;border-radius:18px;background:linear-gradient(180deg,#ffffff16,#ffffff08);box-shadow:inset 0 1px 0 #ffffff18,0 8px 20px #0004;overflow:visible}
+.beat-thermo-heading{font-size:11px;font-weight:1000;color:#e5f7ff;letter-spacing:.5px}
+.beat-thermo-scale{position:relative;flex:1;width:13px;min-height:100px;margin:5px 0;border:2px solid #d5f5ff9c;border-radius:12px;background:linear-gradient(180deg,#ff795d22,#ffe6a022 48%,#8ceaff22);box-shadow:0 0 14px #9deaff25,inset 0 0 7px #0005}
+.beat-thermo-scale:before{content:"";position:absolute;inset:4px;border-radius:8px;background:linear-gradient(180deg,#ff765f55 0%,#ffcf6a33 48%,#7ce4ff66 100%)}
+.beat-thermo-fill{position:absolute;z-index:1;left:2px;right:2px;bottom:2px;height:50%;border-radius:8px;background:linear-gradient(0deg,#67ddff,#d9fbff 35%,#ffd16e 72%,#ff725f);box-shadow:0 0 12px #9cecff88;transition:height .45s cubic-bezier(.2,.8,.2,1),filter .3s}
+.beat-thermo-pointer{position:absolute;z-index:4;left:50%;top:50%;width:0;height:0;border-top:7px solid transparent;border-bottom:7px solid transparent;border-left:12px solid #f4fdff;filter:drop-shadow(0 0 4px #a5edff) drop-shadow(0 1px 2px #0008);transform:translate(-1px,-50%);transition:top .45s cubic-bezier(.2,.8,.2,1)}
+.beat-thermo-mark{position:absolute;left:19px;font-size:8px;font-weight:900;color:#e4faff;text-shadow:0 1px 4px #000;white-space:nowrap}
+.beat-thermo-mark.mark-cold{bottom:0;color:#8ceaff}.beat-thermo-mark.mark-mid{top:48%;color:#ffe0a2}.beat-thermo-mark.mark-hot{top:0;color:#ff9d8e}
+.beat-thermo-value{font-size:17px;line-height:1;font-weight:1000;color:#f1fbff;text-shadow:0 0 12px #8ceaff88;font-variant-numeric:tabular-nums}
+.beat-thermo-state{font-size:7px;line-height:1.15;text-align:center;font-weight:950;letter-spacing:.4px;color:#ffd18b;overflow-wrap:anywhere}
+.beat-thermometer[data-temperature="cold"] .beat-thermo-fill,.beat-thermometer[data-temperature="freezing"] .beat-thermo-fill{filter:hue-rotate(35deg) saturate(1.25)}
+.beat-thermometer[data-temperature="cold"] .beat-thermo-state{color:#8ceaff}
+.beat-thermometer[data-temperature="freezing"] .beat-thermo-state{color:#e8fdff;text-shadow:0 0 9px #8cecff}
+.beat-thermometer[data-temperature="hot"] .beat-thermo-state{color:#ff9b91}
+@media(max-height:730px){.beat-playfield-row{max-height:calc(100dvh - 220px)}.beat-playfield-row .beat-thermometer{padding:7px 4px}.beat-thermo-heading{font-size:9px}.beat-thermo-value{font-size:15px}}
+@media(max-width:360px){.beat-playfield-row{gap:5px}.beat-playfield-row .beat-thermometer{flex-basis:40px;width:40px}.beat-thermo-mark{left:16px;font-size:7px}}
