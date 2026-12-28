@@ -392,39 +392,54 @@ function applyAvatarFrame(element, frame) {
   element.classList.remove('frame-orbit', 'frame-leaves-green', 'frame-leaves-gold');
   element.classList.add('onet-avatar-frame', 'frame-' + selected);
 
-  // Remove both previous frame layers before applying the selected one.
-  element.querySelector(':scope > .avatar-frame-orbits')?.remove();
-  element.querySelector(':scope > .avatar-frame-art')?.remove();
+  // Keep the active layer in place: rebuilding it on every chat-list refresh
+  // restarted its CSS animation and made the orbit appear to jump.
+  const orbitLayer = element.querySelector(':scope > .avatar-frame-orbits');
+  const artLayer = element.querySelector(':scope > .avatar-frame-art');
 
-  if (selected === 'leaves_gold') {
-    const art = document.createElement('span');
-    art.className = 'avatar-frame-art';
-    art.setAttribute('aria-hidden', 'true');
-    const palette = { stem:'#b87519', light:'#ffe29a', dark:'#d99025', vein:'#986016' };
-    const leaf = (d, fill, vein) => '<path d="' + d + '" fill="' + fill + '" stroke="' + vein + '" stroke-width="1.5" stroke-linejoin="round"/>';
-    const left = [
-      leaf('M54 190 C28 190 17 174 19 157 C42 157 57 170 54 190Z',palette.light,palette.vein),
-      leaf('M43 166 C17 159 12 141 20 126 C42 133 53 148 43 166Z',palette.dark,palette.vein),
-      leaf('M34 140 C12 128 14 108 25 96 C45 111 48 127 34 140Z',palette.light,palette.vein),
-      leaf('M36 112 C18 92 26 74 41 66 C55 88 51 102 36 112Z',palette.dark,palette.vein),
-      leaf('M49 88 C38 66 50 50 67 47 C75 68 66 82 49 88Z',palette.light,palette.vein)
-    ].join('');
-    const right = [
-      leaf('M166 190 C192 190 203 174 201 157 C178 157 163 170 166 190Z',palette.dark,palette.vein),
-      leaf('M177 166 C203 159 208 141 200 126 C178 133 167 148 177 166Z',palette.light,palette.vein),
-      leaf('M186 140 C208 128 206 108 195 96 C175 111 172 127 186 140Z',palette.dark,palette.vein),
-      leaf('M184 112 C202 92 194 74 179 66 C165 88 169 102 184 112Z',palette.light,palette.vein),
-      leaf('M171 88 C182 66 170 50 153 47 C145 68 154 82 171 88Z',palette.dark,palette.vein)
-    ].join('');
-    art.innerHTML = '<svg viewBox="0 0 220 220" focusable="false" aria-hidden="true"><path d="M108 211 C83 194 58 166 45 137 C33 111 38 91 61 76 M112 211 C137 194 162 166 175 137 C187 111 182 91 159 76" fill="none" stroke="' + palette.stem + '" stroke-width="5" stroke-linecap="round"/>' + left + right + '<path d="M108 207 C84 188 63 164 49 137 M112 207 C136 188 157 164 171 137" fill="none" stroke="' + palette.vein + '" stroke-width="1.4" opacity=".8"/></svg>';
-    element.appendChild(art);
-  } else if (selected === 'orbit' && element.classList.contains('chat-avatar')) {
-    const orbit = document.createElement('span');
-    orbit.className = 'avatar-frame-orbits';
-    orbit.setAttribute('aria-hidden', 'true');
-    orbit.innerHTML = '<i class="profile-avatar-orbit-track orbit-inner"></i><i class="profile-avatar-orbit-track orbit-outer"></i>';
-    element.appendChild(orbit);
+  if (selected === 'orbit') {
+    artLayer?.remove();
+    if (element.classList.contains('chat-avatar') && !orbitLayer) {
+      const orbit = document.createElement('span');
+      orbit.className = 'avatar-frame-orbits';
+      orbit.setAttribute('aria-hidden', 'true');
+      orbit.innerHTML = '<i class="profile-avatar-orbit-track orbit-inner"></i><i class="profile-avatar-orbit-track orbit-outer"></i>';
+      element.appendChild(orbit);
+    }
+    return;
   }
+
+  orbitLayer?.remove();
+  if (selected !== 'leaves_gold') {
+    artLayer?.remove();
+    return;
+  }
+  if (artLayer) return;
+
+  const art = document.createElement('span');
+  art.className = 'avatar-frame-art';
+  art.setAttribute('aria-hidden', 'true');
+  const leaf = (d, fill) => '<path d="' + d + '" fill="' + fill + '" stroke="#986016" stroke-width="1.15" stroke-linejoin="round"/>';
+  const leftLeaves = [
+    leaf('M105 198 C82 193 67 178 65 159 C88 160 105 174 105 198Z','#ffe7ad'),
+    leaf('M91 177 C67 169 57 151 61 133 C84 138 98 154 91 177Z','#d99127'),
+    leaf('M78 151 C55 138 52 119 61 103 C82 114 89 132 78 151Z','#ffe7ad'),
+    leaf('M70 124 C50 107 52 88 64 74 C82 91 85 108 70 124Z','#d99127'),
+    leaf('M70 96 C57 76 64 58 80 49 C92 69 88 85 70 96Z','#ffe7ad'),
+    leaf('M82 72 C75 50 88 35 106 32 C111 53 101 67 82 72Z','#d99127'),
+    leaf('M97 52 C97 31 113 20 130 23 C128 43 116 54 97 52Z','#ffe7ad')
+  ].join('');
+  const rightLeaves = [
+    leaf('M115 198 C138 193 153 178 155 159 C132 160 115 174 115 198Z','#d99127'),
+    leaf('M129 177 C153 169 163 151 159 133 C136 138 122 154 129 177Z','#ffe7ad'),
+    leaf('M142 151 C165 138 168 119 159 103 C138 114 131 132 142 151Z','#d99127'),
+    leaf('M150 124 C170 107 168 88 156 74 C138 91 135 108 150 124Z','#ffe7ad'),
+    leaf('M150 96 C163 76 156 58 140 49 C128 69 132 85 150 96Z','#d99127'),
+    leaf('M138 72 C145 50 132 35 114 32 C109 53 119 67 138 72Z','#ffe7ad'),
+    leaf('M123 52 C123 31 107 20 90 23 C92 43 104 54 123 52Z','#d99127')
+  ].join('');
+  art.innerHTML = '<svg viewBox="0 0 220 220" focusable="false" aria-hidden="true"><path d="M108 207 C82 190 58 163 48 132 C39 105 49 76 76 53 M112 207 C138 190 162 163 172 132 C181 105 171 76 144 53" fill="none" stroke="#b87519" stroke-width="4.2" stroke-linecap="round"/><path d="M108 207 C82 190 58 163 48 132 M112 207 C138 190 162 163 172 132" fill="none" stroke="#f4c96e" stroke-width="1.5" stroke-linecap="round"/>' + leftLeaves + rightLeaves + '</svg>';
+  element.appendChild(art);
 }
 function renderProfileAvatar(url) {
   const avatar = document.getElementById('profile-avatar-button');
