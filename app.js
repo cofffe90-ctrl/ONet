@@ -5756,7 +5756,7 @@ function updateBeatThermometer(g){
   const state=g.overlay.querySelector('#beat-temp-state');
   const gauge=g.overlay.querySelector('#beat-thermometer');
   const position=Math.max(0,Math.min(100,50+(temperature/1488)*50));
-  if(readout)readout.textContent=(temperature>0?'+':temperature<0?'−':'')+Math.abs(temperature)+'°';
+  if(readout){readout.textContent=(temperature>0?'+':temperature<0?'−':'')+Math.abs(temperature)+'°';readout.style.left=Math.max(7,Math.min(93,position))+'%';}
   if(pointer)pointer.style.left=position+'%';
   if(state)state.textContent=temperature>=1200?'ЛЕДЯНОЙ ПРЕДЕЛ':temperature>=500?'СИЛЬНЫЙ МОРОЗ':temperature>0?'ОХЛАЖДЕНИЕ':temperature<=-1200?'ЖАРКИЙ ПЕРЕГРЕВ':temperature<=-500?'СИЛЬНЫЙ ЖАР':temperature<0?'НАГРЕВ':'НОРМА';
   if(gauge){
