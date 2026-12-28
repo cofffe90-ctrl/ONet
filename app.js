@@ -344,6 +344,7 @@ window.chooseAvatarFrame = async function(frame) {
     const { error } = await db.from('profiles').update({ avatar_frame: selected }).eq('user_id', authData.user.id);
     if (error) throw error;
     myProfile.avatar_frame = selected;
+    localStorage.setItem('onet_avatar_frame_v1', selected);
     localStorage.setItem('airnet_profile_v1', JSON.stringify(myProfile));
     renderProfileAvatar(myProfile.avatar_url || '');
     document.querySelectorAll('.chat-avatar[data-frame-owner="' + String(myProfile.id) + '"]').forEach(el => applyAvatarFrame(el, selected));
@@ -390,28 +391,42 @@ function applyAvatarFrame(element, frame) {
   const selected = normalizeAvatarFrame(frame);
   element.classList.remove('frame-orbit', 'frame-leaves-green', 'frame-leaves-gold');
   element.classList.add('onet-avatar-frame', 'frame-' + selected);
-  let art = element.querySelector(':scope > .avatar-frame-art');
+
+  // Remove both previous frame layers before applying the selected one.
+  element.querySelector(':scope > .avatar-frame-orbits')?.remove();
+  element.querySelector(':scope > .avatar-frame-art')?.remove();
+
   if (selected === 'leaves_green' || selected === 'leaves_gold') {
-    if (!art) {
-      art = document.createElement('span');
-      art.className = 'avatar-frame-art';
-      art.setAttribute('aria-hidden', 'true');
-      art.innerHTML = '<svg viewBox="0 0 220 220" focusable="false" aria-hidden="true"><g fill="' + (selected === 'leaves_gold' ? '#e2b84f' : '#3e9b55') + '" stroke="' + (selected === 'leaves_gold' ? '#916315' : '#185d31') + '" stroke-width="1.8" stroke-linejoin="round"><path d="M83 205 C57 184 40 158 31 129 C22 98 30 58 61 19 M137 205 C163 184 180 158 189 129 C198 98 190 58 159 19" fill="none" stroke-width="5" stroke-linecap="round"/><path d="M43 158 C17 160 8 143 11 130 C31 129 45 140 43 158Z"/><path d="M32 132 C8 125 6 105 13 94 C34 101 42 116 32 132Z"/><path d="M29 101 C9 88 14 68 23 60 C42 77 41 91 29 101Z"/><path d="M39 71 C24 52 35 35 47 30 C59 50 54 63 39 71Z"/><path d="M58 43 C49 21 65 10 78 11 C82 31 72 42 58 43Z"/><path d="M177 158 C203 160 212 143 209 130 C189 129 175 140 177 158Z"/><path d="M188 132 C212 125 214 105 207 94 C186 101 178 116 188 132Z"/><path d="M191 101 C211 88 206 68 197 60 C178 77 179 91 191 101Z"/><path d="M181 71 C196 52 185 35 173 30 C161 50 166 63 181 71Z"/><path d="M162 43 C171 21 155 10 142 11 C138 31 148 42 162 43Z"/></g></svg>';
-      element.appendChild(art);
-    } else {
-      art.innerHTML = '<svg viewBox="0 0 220 220" focusable="false" aria-hidden="true"><g fill="' + (selected === 'leaves_gold' ? '#e2b84f' : '#3e9b55') + '" stroke="' + (selected === 'leaves_gold' ? '#916315' : '#185d31') + '" stroke-width="1.8" stroke-linejoin="round"><path d="M83 205 C57 184 40 158 31 129 C22 98 30 58 61 19 M137 205 C163 184 180 158 189 129 C198 98 190 58 159 19" fill="none" stroke-width="5" stroke-linecap="round"/><path d="M43 158 C17 160 8 143 11 130 C31 129 45 140 43 158Z"/><path d="M32 132 C8 125 6 105 13 94 C34 101 42 116 32 132Z"/><path d="M29 101 C9 88 14 68 23 60 C42 77 41 91 29 101Z"/><path d="M39 71 C24 52 35 35 47 30 C59 50 54 63 39 71Z"/><path d="M58 43 C49 21 65 10 78 11 C82 31 72 42 58 43Z"/><path d="M177 158 C203 160 212 143 209 130 C189 129 175 140 177 158Z"/><path d="M188 132 C212 125 214 105 207 94 C186 101 178 116 188 132Z"/><path d="M191 101 C211 88 206 68 197 60 C178 77 179 91 191 101Z"/><path d="M181 71 C196 52 185 35 173 30 C161 50 166 63 181 71Z"/><path d="M162 43 C171 21 155 10 142 11 C138 31 148 42 162 43Z"/></g></svg>';
-    }
-  } else if (art) art.remove();
-  let orbit = element.querySelector(':scope > .avatar-frame-orbits');
-  if (selected === 'orbit' && element.classList.contains('chat-avatar')) {
-    if (!orbit) {
-      orbit = document.createElement('span');
-      orbit.className = 'avatar-frame-orbits';
-      orbit.setAttribute('aria-hidden', 'true');
-      orbit.innerHTML = '<i class="profile-avatar-orbit-track orbit-inner"></i><i class="profile-avatar-orbit-track orbit-outer"></i>';
-      element.appendChild(orbit);
-    }
-  } else if (orbit) orbit.remove();
+    const art = document.createElement('span');
+    art.className = 'avatar-frame-art';
+    art.setAttribute('aria-hidden', 'true');
+    const palette = selected === 'leaves_gold'
+      ? { stem:'#9a6b1d', light:'#f3d77a', dark:'#bd8427', vein:'#805515' }
+      : { stem:'#39794a', light:'#8acb82', dark:'#3f9855', vein:'#28663c' };
+    const leaf = (d, fill, vein) => '<path d="' + d + '" fill="' + fill + '" stroke="' + vein + '" stroke-width="1.5" stroke-linejoin="round"/>';
+    const left = [
+      leaf('M54 190 C28 190 17 174 19 157 C42 157 57 170 54 190Z',palette.light,palette.vein),
+      leaf('M43 166 C17 159 12 141 20 126 C42 133 53 148 43 166Z',palette.dark,palette.vein),
+      leaf('M34 140 C12 128 14 108 25 96 C45 111 48 127 34 140Z',palette.light,palette.vein),
+      leaf('M36 112 C18 92 26 74 41 66 C55 88 51 102 36 112Z',palette.dark,palette.vein),
+      leaf('M49 88 C38 66 50 50 67 47 C75 68 66 82 49 88Z',palette.light,palette.vein)
+    ].join('');
+    const right = [
+      leaf('M166 190 C192 190 203 174 201 157 C178 157 163 170 166 190Z',palette.dark,palette.vein),
+      leaf('M177 166 C203 159 208 141 200 126 C178 133 167 148 177 166Z',palette.light,palette.vein),
+      leaf('M186 140 C208 128 206 108 195 96 C175 111 172 127 186 140Z',palette.dark,palette.vein),
+      leaf('M184 112 C202 92 194 74 179 66 C165 88 169 102 184 112Z',palette.light,palette.vein),
+      leaf('M171 88 C182 66 170 50 153 47 C145 68 154 82 171 88Z',palette.dark,palette.vein)
+    ].join('');
+    art.innerHTML = '<svg viewBox="0 0 220 220" focusable="false" aria-hidden="true"><path d="M108 211 C83 194 58 166 45 137 C33 111 38 91 61 76 M112 211 C137 194 162 166 175 137 C187 111 182 91 159 76" fill="none" stroke="' + palette.stem + '" stroke-width="5" stroke-linecap="round"/>' + left + right + '<path d="M108 207 C84 188 63 164 49 137 M112 207 C136 188 157 164 171 137" fill="none" stroke="' + palette.vein + '" stroke-width="1.4" opacity=".8"/></svg>';
+    element.appendChild(art);
+  } else if (selected === 'orbit' && element.classList.contains('chat-avatar')) {
+    const orbit = document.createElement('span');
+    orbit.className = 'avatar-frame-orbits';
+    orbit.setAttribute('aria-hidden', 'true');
+    orbit.innerHTML = '<i class="profile-avatar-orbit-track orbit-inner"></i><i class="profile-avatar-orbit-track orbit-outer"></i>';
+    element.appendChild(orbit);
+  }
 }
 function renderProfileAvatar(url) {
   const avatar = document.getElementById('profile-avatar-button');
@@ -721,8 +736,9 @@ async function initProfile() {
     if (profile) {
       bindPublicProfileSwitch(profile.is_public === true);
       myProfile.avatar_url = profile.avatar_url || '';
-      myProfile.avatar_frame = normalizeAvatarFrame(profile.avatar_frame);
+      myProfile.avatar_frame = normalizeAvatarFrame(profile.avatar_frame || localStorage.getItem('onet_avatar_frame_v1') || myProfile.avatar_frame);
       myProfile.messenger_seconds = Math.max(0, Number(profile.messenger_seconds) || 0);
+      localStorage.setItem('onet_avatar_frame_v1', myProfile.avatar_frame);
       localStorage.setItem('airnet_profile_v1', JSON.stringify(myProfile));
     } else {
       bindPublicProfileSwitch(false);
