@@ -609,24 +609,39 @@ function bindPublicProfileSwitch(initialValue) {
 }
 function ensureProfileFrameControls() {
   const profile = document.querySelector('#screen-profile .profile-content');
-  const saveButton = document.getElementById('save-name-btn');
-  const avatarRow = profile?.querySelector('.avatar-action-row');
-  if (saveButton && avatarRow && !profile.querySelector('.change-avatar-frame-button')) {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = 'change-avatar-frame-button';
-    button.textContent = '✧ Выбрать рамку профиля';
-    button.addEventListener('click', () => window.openAvatarFramePicker?.());
-    saveButton.insertAdjacentElement('afterend', button);
+  if (!profile) return;
+
+  // Restore the frame picker immediately after the save-name button.
+  const saveButton = profile.querySelector('#save-name-btn');
+  const avatarRow = profile.querySelector('.avatar-action-row');
+  if (saveButton && avatarRow) {
+    let frameButton = profile.querySelector('.change-avatar-frame-button');
+    if (!frameButton) {
+      frameButton = document.createElement('button');
+      frameButton.type = 'button';
+      frameButton.className = 'change-avatar-frame-button';
+      frameButton.textContent = '✧ Выбрать рамку профиля';
+      frameButton.addEventListener('click', () => window.openAvatarFramePicker?.());
+    }
+    if (frameButton.previousElementSibling !== saveButton) saveButton.insertAdjacentElement('afterend', frameButton);
+    frameButton.hidden = false;
+    frameButton.style.display = 'flex';
   }
-  const records = profile?.querySelector('.profile-game-records-section');
-  if (records && !document.getElementById('profile-messenger-time')) {
-    const ring = document.createElement('div');
-    ring.id = 'profile-messenger-time';
-    ring.className = 'profile-messenger-time';
-    ring.setAttribute('aria-label', 'Время, проведённое в ONet');
-    ring.innerHTML = '<div class="messenger-time-ring"><div><strong>0</strong><span>минут</span></div></div><div class="messenger-time-caption">Проведено в ONet</div>';
-    records.insertAdjacentElement('afterend', ring);
+
+  // Keep the messenger-time ring directly after the game records.
+  const records = profile.querySelector('.profile-game-records-section');
+  if (records) {
+    let ring = profile.querySelector('#profile-messenger-time');
+    if (!ring) {
+      ring = document.createElement('div');
+      ring.id = 'profile-messenger-time';
+      ring.className = 'profile-messenger-time';
+      ring.setAttribute('aria-label', 'Время, проведённое в ONet');
+      ring.innerHTML = '<div class="messenger-time-ring"><div><strong>0</strong><span>минут</span></div></div><div class="messenger-time-caption">Проведено в ONet</div>';
+    }
+    if (records.nextElementSibling !== ring) records.insertAdjacentElement('afterend', ring);
+    ring.hidden = false;
+    ring.style.display = 'flex';
   }
 }
 async function initProfile() {
@@ -841,6 +856,7 @@ window.switchTab = function(tab) {
   ['screen-chat-room','screen-appearance','screen-privacy','screen-testing','screen-live-hub'].forEach(id=>document.getElementById(id)?.classList.remove('active','enter-from-left','enter-from-right'));
   document.querySelectorAll('.screen').forEach(screen=>{if(screen!==target)screen.classList.remove('active','enter-from-left','enter-from-right');});
   target.classList.remove('enter-from-left','enter-from-right');target.classList.add('active');
+  if(tab==='profile') ensureProfileFrameControls();
   document.querySelectorAll('.nav-btn').forEach(btn=>{const active=btn.id===(tab==='chats'?'nav-chats':'nav-profile');btn.classList.toggle('active',active);btn.disabled=false;});
   if(tab==='chats')loadChatList();
   const nav=document.getElementById('bottom-nav');if(nav){nav.style.display='flex';nav.style.pointerEvents='auto';}
