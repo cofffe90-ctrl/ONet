@@ -6664,3 +6664,40 @@ body.dark-theme .screen > .header::after {
 #screen-profile .profile-messenger-time .messenger-time-ring span { font-size:12px !important; font-weight:600 !important; letter-spacing:.3px !important; }
 #screen-profile .profile-messenger-time .messenger-time-caption { font-size:15px !important; font-weight:600 !important; }
 #screen-profile .profile-messenger-time .messenger-time-detail { font-size:12px !important; opacity:.75 !important; }
+
+
+/* Stable, seamless chat-list orbit rotation: explicit endpoints avoid transform resets. */
+#screen-chats .chat-avatar .profile-avatar-orbit-track.orbit-inner {
+  width:64px !important;height:64px !important;margin:-32px 0 0 -32px !important;
+  animation:onetChatOrbitClockwise 8s linear infinite !important;
+  transform-origin:50% 50% !important;will-change:transform;
+}
+#screen-chats .chat-avatar .profile-avatar-orbit-track.orbit-outer {
+  width:56px !important;height:56px !important;margin:-28px 0 0 -28px !important;
+  animation:onetChatOrbitCounter 11s linear infinite !important;
+  transform-origin:50% 50% !important;will-change:transform;
+}
+#screen-chats .chat-avatar .profile-avatar-orbit-track::after {
+  -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 2.4px),#000 calc(100% - 1.8px)) !important;
+  mask:radial-gradient(farthest-side,transparent calc(100% - 2.4px),#000 calc(100% - 1.8px)) !important;
+}
+@keyframes onetChatOrbitClockwise {
+  0% { transform:rotate(0turn); }
+  100% { transform:rotate(1turn); }
+}
+@keyframes onetChatOrbitCounter {
+  0% { transform:rotate(0turn); }
+  100% { transform:rotate(-1turn); }
+}
+/* Laurel frame: a closed lower-side wreath, ending around the avatar's midpoint. */
+.onet-avatar-frame.frame-leaves-green .avatar-frame-art,
+.onet-avatar-frame.frame-leaves-gold .avatar-frame-art {
+  position:absolute !important;left:-18% !important;top:-16% !important;
+  width:136% !important;height:136% !important;inset:auto !important;
+  z-index:9 !important;overflow:visible !important;pointer-events:none !important;
+}
+.onet-avatar-frame.frame-leaves-green .avatar-frame-art svg,
+.onet-avatar-frame.frame-leaves-gold .avatar-frame-art svg {
+  display:block !important;width:100% !important;height:100% !important;overflow:visible !important;
+}
+
