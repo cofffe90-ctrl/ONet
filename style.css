@@ -6960,3 +6960,51 @@ body.dark-theme .screen > .header::after {
 @keyframes beat-icicle-form{0%{opacity:0;transform:translateX(-50%) scaleY(0)}100%{opacity:.98;transform:translateX(-50%) scaleY(1)}}
 @media(max-height:730px){.beat-playfield-row .beat-thermometer{flex-basis:88px;height:88px;min-height:88px}.beat-thermo-body{height:32px}}
 @media(prefers-reduced-motion:reduce){.beat-freeze-effect *{animation-duration:.01ms!important;animation-delay:0ms!important}}
+
+
+/* Minimal thermometer scale requested: red on the left, white zero, blue on the right. */
+.beat-playfield-row .beat-thermometer{
+  order:0;position:relative;display:flex;flex-direction:column;justify-content:flex-end;align-items:stretch;
+  flex:0 0 72px;width:100%;height:72px;min-height:72px;padding:24px 12px 8px;gap:3px;
+  border:1px solid #dff7ff30;border-radius:17px;
+  background:linear-gradient(180deg,#ffffff12,#ffffff04);
+  box-shadow:inset 0 1px 0 #ffffff20,0 6px 18px #0003;overflow:visible
+}
+.beat-thermo-readout{position:absolute;z-index:5;left:50%;top:1px;transform:translateX(-50%);min-width:52px;text-align:center;color:#fff;font-size:17px;font-weight:1000;line-height:20px;font-variant-numeric:tabular-nums;text-shadow:0 1px 5px #000,0 0 12px #fff8;transition:left .35s,color .3s}
+.beat-thermo-track{position:relative;width:100%;height:16px;border-radius:12px;overflow:visible}
+.beat-thermo-gradient{position:absolute;inset:2px 0;border-radius:10px;background:linear-gradient(90deg,#ff2525 0%,#ff6868 18%,#ffb4b4 37%,#fff 50%,#b5efff 65%,#58c9ff 82%,#0879ee 100%);box-shadow:0 0 12px #bdefff44,inset 0 1px 3px #0005;border:1px solid #ffffffa8}
+.beat-thermo-center-mark{position:absolute;z-index:3;left:50%;top:-4px;bottom:-4px;width:2px;background:#fff;box-shadow:0 0 4px #fff,0 0 8px #fff}
+.beat-thermo-pointer{position:absolute;z-index:4;left:50%;top:-14px;width:0;height:0;border-left:7px solid transparent;border-right:7px solid transparent;border-top:10px solid #fff;filter:drop-shadow(0 1px 3px #000) drop-shadow(0 0 5px #fff);transform:translateX(-50%);transition:left .35s cubic-bezier(.2,.8,.2,1)}
+.beat-thermo-ticks{position:absolute;z-index:2;left:0;right:0;top:2px;height:12px;display:flex;justify-content:space-between;pointer-events:none}
+.beat-thermo-ticks i{height:5px;width:1px;background:#ffffffc9}
+.beat-thermo-ticks i:nth-child(2n){height:9px}
+.beat-thermo-zero{position:absolute;top:19px;left:50%;transform:translateX(-50%);font-size:8px;line-height:9px;font-weight:950;color:#fff;text-shadow:0 1px 3px #000;letter-spacing:.4px}
+.beat-thermo-state{align-self:center;min-height:9px;font-size:7px;line-height:1;font-weight:950;letter-spacing:1.6px;color:#d9efff;opacity:.82}
+.beat-thermometer[data-temperature="cold"] .beat-thermo-readout,.beat-thermometer[data-temperature="deep-freeze"] .beat-thermo-readout{color:#8ee7ff;text-shadow:0 0 12px #36baff,0 1px 3px #000}
+.beat-thermometer[data-temperature="hot"] .beat-thermo-readout{color:#ff8585;text-shadow:0 0 12px #ff3030,0 1px 3px #000}
+
+/* Boost visibility and contrast of the full-screen freeze finale. */
+.beat-freeze-effect{position:absolute;z-index:80;inset:0;overflow:hidden;pointer-events:none;isolation:isolate;border-radius:inherit;background:linear-gradient(145deg,#8feaff55,#eaffff44 48%,#43bfff66);box-shadow:inset 0 0 0 3px #eaffffcc,inset 0 0 70px #e8ffff}
+.beat-freeze-flash{position:absolute;z-index:2;inset:-20%;background:#fff;opacity:0;animation:beat-freeze-flash 1.25s ease-out both}
+.beat-freeze-shockwave{position:absolute;z-index:3;left:50%;top:46%;width:7vmin;height:7vmin;border:5px solid #fff;border-radius:50%;transform:translate(-50%,-50%);box-shadow:0 0 30px 12px #d9fbff,0 0 80px #6ddcff;animation:beat-shockwave 1.2s cubic-bezier(.1,.65,.25,1) .04s both}
+.beat-freeze-wash{position:absolute;z-index:1;inset:0;background:linear-gradient(145deg,#70dfffdd,#f3ffffee 46%,#4bbcffdd);opacity:0;animation:beat-frost-cover 1.2s ease-out .12s forwards}
+.beat-frost-glass{z-index:4;opacity:0;background:radial-gradient(ellipse at 0 0,#fff 0,transparent 42%),radial-gradient(ellipse at 100% 0,#fff 0,transparent 42%),radial-gradient(ellipse at 0 100%,#fff 0,transparent 38%),radial-gradient(ellipse at 100% 100%,#fff 0,transparent 38%),linear-gradient(110deg,transparent 18%,#fff9 48%,transparent 78%);filter:blur(1px);animation:beat-glass-frost 1.6s ease-out .12s forwards}
+.beat-frost-corner{z-index:5;width:65%;height:90%;filter:drop-shadow(0 0 18px #fff) drop-shadow(0 0 30px #71dfff)}
+.beat-frost-corner:before,.beat-frost-corner:after{background:radial-gradient(ellipse at 0 0,#fff 0 3%,#eaffff 12%,#b4efffdd 32%,#8cddff88 50%,transparent 75%)}
+.beat-ice-cracks{z-index:8}
+.beat-ice-crack{height:3px;background:linear-gradient(90deg,transparent,#fff 30%,#fff 50%,#baf3ff 70%,transparent);box-shadow:0 0 8px 2px #fff,0 0 18px #69d7ff}
+.beat-ice-shards{z-index:9}
+.beat-ice-shard{filter:drop-shadow(0 0 12px #fff) drop-shadow(0 0 20px #4bcaff)}
+.beat-freeze-snow{z-index:10}
+.beat-freeze-flake{background:#fff;box-shadow:0 0 12px 3px #fff,0 0 20px #8ee8ff}
+.beat-icicles{z-index:11}
+.beat-icicle{filter:drop-shadow(0 0 8px #fff) drop-shadow(0 0 14px #51caff)}
+.beat-freeze-title-wrap{z-index:15;top:34%;padding:16px 10px;border:1px solid #fff9;border-radius:18px;background:linear-gradient(135deg,#145b8b88,#e8fbff55,#145b8b88);box-shadow:0 12px 45px #12618c66,inset 0 0 24px #fff5;backdrop-filter:blur(5px)}
+.beat-freeze-kicker{color:#fff;font-size:clamp(11px,3vw,15px);text-shadow:0 2px 7px #03436f,0 0 15px #fff}
+.beat-freeze-label{color:#fff;font-size:clamp(23px,7vw,39px);text-shadow:0 3px 6px #06456e,0 0 20px #fff,0 0 38px #54cfff}
+.beat-freeze-subtitle{color:#fff;font-size:clamp(10px,3vw,14px);text-shadow:0 2px 6px #03436f}
+.beat-freeze-epic .beat-freeze-wash{background:linear-gradient(145deg,#3ecaffee,#fff 44%,#3ab8ffee)}
+.beat-freeze-epic .beat-frost-glass{opacity:1}
+.beat-freeze-epic .beat-icicle{height:calc(var(--ice-h) * 1.5)}
+.beat-freeze-epic .beat-freeze-title-wrap{top:31%;transform:scale(1.05);border-width:2px;box-shadow:0 0 55px #fff,inset 0 0 30px #fff}
+@media(max-height:730px){.beat-playfield-row .beat-thermometer{flex-basis:68px;height:68px;min-height:68px;padding-top:22px}}
