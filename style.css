@@ -7075,3 +7075,51 @@ body.dark-theme .screen > .header::after {
     flex:0 0 auto; font-size:8px; line-height:1.15; max-width:100%;
   }
 }
+
+
+/* Keep the freeze finale dramatic without obscuring the game result. */
+.beat-freeze-effect{
+  background:transparent !important;
+  box-shadow:inset 0 0 0 2px #eaffff66,inset 0 0 38px #e8ffff22 !important;
+}
+.beat-freeze-wash{
+  background:radial-gradient(ellipse at center,transparent 28%,#7bdcff12 62%,#8feaff55 100%) !important;
+  opacity:0 !important;
+  animation:beat-frost-cover-soft 1.15s ease-out .12s forwards !important;
+}
+.beat-freeze-deep .beat-freeze-wash,
+.beat-freeze-epic .beat-freeze-wash{
+  background:radial-gradient(ellipse at center,transparent 25%,#8feaff18 60%,#70dfff66 100%) !important;
+}
+.beat-frost-glass{
+  background:
+    radial-gradient(ellipse at 0 0,#f4ffff 0,transparent 24%),
+    radial-gradient(ellipse at 100% 0,#f4ffff 0,transparent 24%),
+    radial-gradient(ellipse at 0 100%,#e6fbff 0,transparent 22%),
+    radial-gradient(ellipse at 100% 100%,#e6fbff 0,transparent 22%) !important;
+  animation:beat-glass-frost-soft 1.5s ease-out .2s forwards !important;
+}
+.beat-freeze-epic .beat-frost-glass{opacity:0 !important;animation:beat-glass-frost-soft 1.5s ease-out .2s forwards !important}
+.beat-frost-corner{
+  width:30% !important;height:48% !important;
+  filter:drop-shadow(0 0 9px #c5f5ff88) !important;
+  animation:beat-frost-grow-soft 1.2s ease-out .18s forwards !important;
+}
+.beat-frost-corner:before,.beat-frost-corner:after{
+  background:radial-gradient(ellipse at 0 0,#f5ffff 0 2%,#c9f5ff88 8%,#dffaff35 25%,transparent 68%) !important;
+}
+.beat-ice-shards{
+  mask-image:radial-gradient(ellipse at center,transparent 35%,#000 78%);
+  -webkit-mask-image:radial-gradient(ellipse at center,transparent 35%,#000 78%);
+}
+.beat-ice-shard{opacity:.42 !important;filter:drop-shadow(0 0 6px #fff8) !important}
+.beat-ice-cracks{
+  mask-image:radial-gradient(ellipse at center,transparent 38%,#000 78%);
+  -webkit-mask-image:radial-gradient(ellipse at center,transparent 38%,#000 78%);
+}
+.beat-ice-crack{opacity:.35 !important;box-shadow:0 0 4px #d9fbff88 !important}
+.beat-freeze-flake{opacity:0;box-shadow:0 0 7px 1px #fff9 !important}
+.beat-icicle{opacity:.62 !important;filter:drop-shadow(0 2px 5px #a5edff88) !important}
+@keyframes beat-frost-cover-soft{0%{opacity:0}100%{opacity:.24}}
+@keyframes beat-glass-frost-soft{0%{opacity:0;filter:blur(8px)}100%{opacity:.32;filter:blur(1px)}}
+@keyframes beat-frost-grow-soft{0%{opacity:0;transform:scale(.5)}100%{opacity:.58;transform:scale(1)}}
