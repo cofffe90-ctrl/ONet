@@ -6649,7 +6649,7 @@ body.dark-theme .screen > .header::after {
 #screen-profile .profile-messenger-time .messenger-time-ring {
   width:148px !important; height:148px !important; flex:0 0 148px !important;
   border-radius:50% !important; position:relative !important; display:grid !important; place-items:center !important;
-  background:conic-gradient(from -90deg,var(--accent) 0 max(0%,calc(var(--time-progress,0%) - 5%)),color-mix(in srgb,var(--accent) 55%,transparent) max(0%,calc(var(--time-progress,0%) - 2%)),transparent var(--time-progress,0%),#e9e4ef var(--time-progress,0%) 100%) !important;
+  background:conic-gradient(from -90deg,var(--accent) 0 var(--time-progress,0%),#e9e4ef var(--time-progress,0%) 100%) !important;
   box-shadow:0 8px 24px color-mix(in srgb,var(--accent) 15%,transparent),0 0 0 7px color-mix(in srgb,var(--accent) 7%,transparent) !important;
 }
 #screen-profile .profile-messenger-time .messenger-time-ring::before {
@@ -6667,23 +6667,15 @@ body.dark-theme .screen > .header::after {
 
 
 /* Stable, seamless chat-list orbit rotation: explicit endpoints avoid transform resets. */
-#screen-chats .chat-avatar .avatar-frame-orbits {
-  position:absolute !important;inset:50% auto auto 50% !important;
-  width:0 !important;height:0 !important;overflow:visible !important;
-  z-index:6 !important;pointer-events:none !important;
-}
-#screen-chats .chat-avatar .profile-avatar-orbit-track {
-  position:absolute !important;left:0 !important;top:0 !important;
-  display:block !important;border:0 !important;border-radius:50% !important;
+#screen-chats .chat-avatar .profile-avatar-orbit-track.orbit-inner {
+  width:64px !important;height:64px !important;margin:-32px 0 0 -32px !important;
+  animation:onetChatOrbitClockwise 8s linear infinite !important;
   transform-origin:50% 50% !important;will-change:transform;
 }
-#screen-chats .chat-avatar .profile-avatar-orbit-track.orbit-inner {
-  width:70px !important;height:70px !important;margin:-35px 0 0 -35px !important;
-  animation:onetChatOrbitClockwise 8s linear infinite !important;
-}
 #screen-chats .chat-avatar .profile-avatar-orbit-track.orbit-outer {
-  width:86px !important;height:86px !important;margin:-43px 0 0 -43px !important;
+  width:56px !important;height:56px !important;margin:-28px 0 0 -28px !important;
   animation:onetChatOrbitCounter 11s linear infinite !important;
+  transform-origin:50% 50% !important;will-change:transform;
 }
 #screen-chats .chat-avatar .profile-avatar-orbit-track::after {
   -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 2.4px),#000 calc(100% - 1.8px)) !important;
@@ -6709,20 +6701,3 @@ body.dark-theme .screen > .header::after {
   display:block !important;width:100% !important;height:100% !important;overflow:visible !important;
 }
 
-
-
-/* Final frame geometry: keep a visible breathing gap around chat avatars. */
-#screen-chats .chat-avatar.onet-avatar-frame.frame-orbit { overflow:visible !important; }
-#screen-chats .chat-avatar .profile-avatar-orbit-track::after {
-  -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 1.8px),#000 calc(100% - .8px)) !important;
-  mask:radial-gradient(farthest-side,transparent calc(100% - 1.8px),#000 calc(100% - .8px)) !important;
-}
-.onet-avatar-frame.frame-leaves-gold .avatar-frame-art {
-  position:absolute !important;left:-24% !important;top:-24% !important;
-  width:148% !important;height:148% !important;inset:auto !important;
-  z-index:20 !important;overflow:visible !important;pointer-events:none !important;
-}
-.onet-avatar-frame.frame-leaves-gold .avatar-frame-art svg {
-  display:block !important;width:100% !important;height:100% !important;overflow:visible !important;
-  filter:drop-shadow(0 1px 2px #0003) !important;
-}
