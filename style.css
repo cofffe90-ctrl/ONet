@@ -6581,3 +6581,7 @@ body.dark-theme .screen > .header::after {
 .messenger-time-detail { font-size:11px;color:var(--text-light);margin-top:-2px; }
 .beat-feedback-pop { animation:beatFeedbackPop .3s cubic-bezier(.2,.8,.2,1); }
 @keyframes beatFeedbackPop { 0%{transform:scale(.78);opacity:.4} 65%{transform:scale(1.12);opacity:1} 100%{transform:scale(1)} }
+
+/* In chat list show only the two profile-style orbit tracks, not the older conic pseudo-rings. */
+#screen-chats .chat-avatar.frame-orbit::before,
+#screen-chats .chat-avatar.frame-orbit::after { content:none !important; display:none !important; }
