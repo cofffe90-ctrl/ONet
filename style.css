@@ -6438,8 +6438,8 @@ body.dark-theme .screen > .header::after {
 .onet-avatar-frame .avatar-frame-art i:nth-child(7){right:25%;bottom:0;transform:rotate(17deg) scaleX(-1)}
 .onet-avatar-frame .avatar-frame-art i:nth-child(8){right:38%;bottom:8%;transform:rotate(7deg) scaleX(-1)}
 #screen-chats .chat-avatar.onet-avatar-frame { overflow:visible !important; }
-#screen-chats .chat-avatar.frame-orbit::before { inset:-3px; border-width:1.5px; }
-#screen-chats .chat-avatar.frame-orbit::after { inset:-5px; border-width:1px; }
+#screen-chats .chat-avatar.frame-orbit::before { inset:-7px; border-width:2px; }
+#screen-chats .chat-avatar.frame-orbit::after { inset:-11px; border-width:2px; }
 #screen-chats .chat-avatar.frame-leaves-green::before,#screen-chats .chat-avatar.frame-leaves-gold::before { height:54%; }
 .avatar-frame-picker-content { max-height:min(78dvh,620px); overflow-y:auto; }
 .avatar-frame-options { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:9px; margin-top:17px; }
@@ -6496,13 +6496,43 @@ body.dark-theme .screen > .header::after {
   visibility:visible !important; opacity:1 !important; position:relative !important;
   z-index:5 !important; width:100% !important; min-height:44px !important;
   margin:10px 0 !important; padding:10px 14px !important;
-  border:1px solid var(--border) !important; border-radius:12px !important;
-  background:var(--accent-light) !important; color:var(--text) !important;
-  font-size:14px !important; font-weight:650 !important; cursor:pointer !important;
+  border:1px solid var(--accent) !important; border-radius:12px !important;
+  background:var(--accent) !important; color:#fff !important;
+  font-size:14px !important; font-weight:700 !important; cursor:pointer !important;
 }
 #screen-profile .profile-messenger-time {
-  display:flex !important; width:100% !important; min-height:170px !important;
-  margin:24px auto 16px !important; padding:22px 0 16px !important;
+  display:flex !important; width:100% !important; min-height:190px !important;
+  margin:28px auto 20px !important; padding:26px 0 18px !important;
   align-items:center !important; justify-content:center !important;
   border-top:1px solid var(--border) !important;
 }
+
+/* Musical heels feedback and large angled final rating. */
+.beat-feedback[data-grade="ideal"] { color:#baffed; }
+.beat-feedback[data-grade="very-cold"] { color:#9ceeff; }
+.beat-feedback[data-grade="cold"] { color:#fff; }
+.beat-feedback[data-grade="warm"] { color:#ffb36b; }
+.beat-feedback[data-grade="hot"],.beat-feedback[data-grade="miss"] { color:#ff6969; }
+.beat-result-stamp {
+  position:absolute; z-index:8; left:50%; top:53%; width:150%; min-height:116px;
+  display:flex; align-items:center; justify-content:center; padding:20px 10px;
+  transform:translate(-50%,-50%) rotate(-45deg);
+  border:3px solid #ffffffd9; border-radius:18px;
+  background:linear-gradient(110deg,#17152eef,#4d3a6eee,#17152eef);
+  color:#fff; font-size:clamp(23px,6vw,42px); font-weight:1000;
+  letter-spacing:1px; text-align:center; text-shadow:0 4px 18px #000b;
+  box-shadow:0 12px 45px #0009,0 0 30px #ffffff38;
+  pointer-events:none; animation:beatStampIn .48s cubic-bezier(.2,.8,.2,1) both;
+}
+.beat-result-stamp.ideal { border-color:#baffed; box-shadow:0 12px 45px #0009,0 0 35px #66ffdc77; }
+.beat-result-stamp.very-cold,.beat-result-stamp.cold { border-color:#9ceeff; }
+.beat-result-stamp.warm,.beat-result-stamp.hot { border-color:#ff9b86; }
+@keyframes beatStampIn { from { opacity:0; transform:translate(-50%,-50%) rotate(-45deg) scale(.65); } to { opacity:1; transform:translate(-50%,-50%) rotate(-45deg) scale(1); } }
+.messenger-time-ring {
+  width:146px !important; height:146px !important; position:relative;
+  background:conic-gradient(from -90deg,var(--accent) 0 var(--time-progress,0%),color-mix(in srgb,var(--accent) 13%,var(--screen-bg)) var(--time-progress,0%) 100%) !important;
+  box-shadow:0 8px 26px color-mix(in srgb,var(--accent) 22%,transparent),inset 0 0 0 1px #ffffffaa;
+}
+.messenger-time-ring::before { inset:10px !important; box-shadow:inset 0 2px 12px #0000000b,0 0 0 1px color-mix(in srgb,var(--accent) 14%,transparent); }
+.messenger-time-ring::after { content:""; position:absolute; inset:-5px; border-radius:50%; border:1px solid color-mix(in srgb,var(--accent) 35%,transparent); box-shadow:0 0 18px color-mix(in srgb,var(--accent) 18%,transparent); pointer-events:none; }
+.messenger-time-ring .messenger-time-total { position:absolute; z-index:2; bottom:21px; font-size:9px; font-weight:700; letter-spacing:.2px; color:var(--text-light); white-space:nowrap; }
