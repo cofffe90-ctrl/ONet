@@ -7008,3 +7008,25 @@ body.dark-theme .screen > .header::after {
 .beat-freeze-epic .beat-icicle{height:calc(var(--ice-h) * 1.5)}
 .beat-freeze-epic .beat-freeze-title-wrap{top:31%;transform:scale(1.05);border-width:2px;box-shadow:0 0 55px #fff,inset 0 0 30px #fff}
 @media(max-height:730px){.beat-playfield-row .beat-thermometer{flex-basis:68px;height:68px;min-height:68px;padding-top:22px}}
+
+
+/* Musical Heels: keep the complete playfield and both foot controls visible. */
+#onet-beat-overlay .onet-beat-shell{gap:7px;overflow:hidden}
+#onet-beat-overlay .beat-playfield-row{flex:1 1 0;min-height:120px;max-height:none;height:auto}
+#onet-beat-overlay .beat-playfield-row .beat-board{flex:1 1 auto;min-height:120px}
+#onet-beat-overlay .beat-pad-row{position:relative;inset:auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;width:min(100%,390px);height:clamp(92px,17vh,132px);min-height:92px;flex:0 0 clamp(92px,17vh,132px);margin:0 auto;pointer-events:auto}
+#onet-beat-overlay .beat-pad.beat-foot{position:relative;inset:auto;width:100%;height:100%;min-height:0;opacity:1;visibility:visible;pointer-events:auto;padding:5px}
+#onet-beat-overlay .beat-foot svg{display:block;width:auto;height:calc(100% - 13px);max-width:100%;max-height:105px;overflow:visible}
+#onet-beat-overlay .beat-foot>span{display:block;font-size:9px;line-height:1}
+#onet-beat-overlay .beat-start-button{flex:0 0 42px;min-height:42px}
+#onet-beat-overlay .beat-instruction{flex:0 0 auto}
+.avatar-frame-coming-soon{cursor:default;justify-content:center;min-height:158px;border-style:dashed;border-color:var(--border);background:linear-gradient(145deg,var(--screen-bg),var(--accent-light))}
+.avatar-frame-coming-icon{width:58px;height:58px;flex:0 0 58px;display:grid;place-items:center;border:1px dashed var(--text-light);border-radius:14px;color:var(--accent);font-size:30px;background:var(--accent-light)}
+.avatar-frame-coming-soon strong{text-align:center}
+.avatar-frame-coming-soon small{text-align:center}
+@media(max-height:700px){
+ #onet-beat-overlay .onet-beat-shell{gap:5px;padding-top:calc(7px + env(safe-area-inset-top));padding-bottom:calc(6px + env(safe-area-inset-bottom))}
+ #onet-beat-overlay .beat-playfield-row{min-height:100px}
+ #onet-beat-overlay .beat-pad-row{height:clamp(78px,14vh,100px);min-height:78px;flex-basis:clamp(78px,14vh,100px)}
+ #onet-beat-overlay .beat-foot svg{max-height:78px}
+}
