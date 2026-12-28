@@ -6602,3 +6602,65 @@ body.dark-theme .screen > .header::after {
 .onet-avatar-frame.frame-leaves-green { --leaf-a:#176b36 !important; --leaf-b:#45a95b !important; }
 .onet-avatar-frame.frame-leaves-gold { --leaf-a:#986515 !important; --leaf-b:#e4bd55 !important; }
 #screen-chats .chat-avatar .avatar-frame-art { left:-20% !important; top:-20% !important; width:140% !important; height:140% !important; }
+
+/* Final avatar polish: finer orbit strokes, clearly colored laurel branches, consistent profile actions. */
+#screen-chats .chat-avatar .profile-avatar-orbit-track::after {
+  -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 2px),#000 calc(100% - 1px)) !important;
+  mask:radial-gradient(farthest-side,transparent calc(100% - 2px),#000 calc(100% - 1px)) !important;
+  filter:drop-shadow(0 0 1px color-mix(in srgb,var(--accent) 18%,transparent)) !important;
+}
+#screen-chats .chat-avatar .profile-avatar-orbit-track.orbit-inner { width:66px !important;height:66px !important;margin:-33px 0 0 -33px !important; }
+#screen-chats .chat-avatar .profile-avatar-orbit-track.orbit-outer { width:58px !important;height:58px !important;margin:-29px 0 0 -29px !important; }
+.onet-avatar-frame.frame-leaves-green,.onet-avatar-frame.frame-leaves-gold { overflow:visible !important; isolation:isolate; }
+.onet-avatar-frame .avatar-frame-art {
+  position:absolute !important; left:-24% !important; top:-24% !important;
+  width:148% !important; height:148% !important; right:auto !important; bottom:auto !important;
+  inset:auto !important; z-index:20 !important; overflow:visible !important;
+  display:block !important; pointer-events:none !important;
+}
+.onet-avatar-frame .avatar-frame-art svg {
+  display:block !important; width:100% !important; height:100% !important;
+  overflow:visible !important; filter:drop-shadow(0 2px 2px #0004) !important;
+}
+.onet-avatar-frame.frame-leaves-green .avatar-frame-art svg g { fill:#3e9b55 !important; stroke:#185d31 !important; }
+.onet-avatar-frame.frame-leaves-gold .avatar-frame-art svg g { fill:#e2b84f !important; stroke:#916315 !important; }
+.onet-avatar-frame .avatar-frame-art svg path[fill="none"] { fill:none !important; }
+#screen-profile .input-group > #save-name-btn,
+#screen-profile .input-group > .change-avatar-frame-button,
+#screen-profile .input-group > .avatar-action-row .change-avatar-button {
+  box-sizing:border-box !important; display:flex !important; align-items:center !important;
+  justify-content:center !important; width:100% !important; min-height:44px !important;
+  margin:0 !important; padding:10px 14px !important;
+  border:0 !important; border-radius:10px !important;
+  background:var(--accent) !important; color:#fff !important;
+  font-family:inherit !important; font-size:1em !important; font-weight:500 !important;
+  line-height:1.2 !important; letter-spacing:normal !important; text-transform:none !important;
+  box-shadow:none !important;
+}
+#screen-profile .input-group > #save-name-btn { margin-bottom:10px !important; }
+#screen-profile .input-group > .change-avatar-frame-button { margin:0 0 10px !important; }
+#screen-profile .avatar-action-row { display:flex !important; gap:10px !important; align-items:stretch !important; margin:0 !important; }
+#screen-profile .avatar-action-row .change-avatar-button { flex:1 1 auto !important; }
+#screen-profile .profile-messenger-time {
+  display:flex !important; flex-direction:column !important; align-items:center !important;
+  justify-content:center !important; gap:9px !important; margin:30px auto 24px !important;
+  padding:24px 0 8px !important; border-top:1px solid var(--border) !important;
+}
+#screen-profile .profile-messenger-time .messenger-time-ring {
+  width:148px !important; height:148px !important; flex:0 0 148px !important;
+  border-radius:50% !important; position:relative !important; display:grid !important; place-items:center !important;
+  background:conic-gradient(from -90deg,var(--accent) 0 var(--time-progress,0%),#e9e4ef var(--time-progress,0%) 100%) !important;
+  box-shadow:0 8px 24px color-mix(in srgb,var(--accent) 15%,transparent),0 0 0 7px color-mix(in srgb,var(--accent) 7%,transparent) !important;
+}
+#screen-profile .profile-messenger-time .messenger-time-ring::before {
+  content:"" !important; position:absolute !important; inset:9px !important; border-radius:50% !important;
+  background:var(--screen-bg,#fff) !important; box-shadow:inset 0 2px 7px #0000000a,0 0 0 1px color-mix(in srgb,var(--accent) 13%,transparent) !important;
+}
+#screen-profile .profile-messenger-time .messenger-time-ring::after {
+  content:"" !important; position:absolute !important; inset:-3px !important; border-radius:50% !important;
+  border:1px solid color-mix(in srgb,var(--accent) 25%,transparent) !important; pointer-events:none !important;
+}
+#screen-profile .profile-messenger-time .messenger-time-ring strong { font-size:38px !important; line-height:1 !important; font-weight:800 !important; }
+#screen-profile .profile-messenger-time .messenger-time-ring span { font-size:12px !important; font-weight:600 !important; letter-spacing:.3px !important; }
+#screen-profile .profile-messenger-time .messenger-time-caption { font-size:15px !important; font-weight:600 !important; }
+#screen-profile .profile-messenger-time .messenger-time-detail { font-size:12px !important; opacity:.75 !important; }
