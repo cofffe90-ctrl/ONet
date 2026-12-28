@@ -6536,3 +6536,48 @@ body.dark-theme .screen > .header::after {
 .messenger-time-ring::before { inset:10px !important; box-shadow:inset 0 2px 12px #0000000b,0 0 0 1px color-mix(in srgb,var(--accent) 14%,transparent); }
 .messenger-time-ring::after { content:""; position:absolute; inset:-5px; border-radius:50%; border:1px solid color-mix(in srgb,var(--accent) 35%,transparent); box-shadow:0 0 18px color-mix(in srgb,var(--accent) 18%,transparent); pointer-events:none; }
 .messenger-time-ring .messenger-time-total { position:absolute; z-index:2; bottom:21px; font-size:9px; font-weight:700; letter-spacing:.2px; color:var(--text-light); white-space:nowrap; }
+
+/* Chat orbit: use the exact same two orbit tracks as the profile avatar. */
+#screen-chats .chat-avatar.onet-avatar-frame.frame-orbit { position:relative !important; overflow:visible !important; }
+#screen-chats .chat-avatar .avatar-frame-orbits { position:absolute; inset:-13px; z-index:4; pointer-events:none; }
+#screen-chats .chat-avatar .profile-avatar-orbit-track {
+  position:absolute; left:50%; top:50%; border:0; border-radius:50%;
+  pointer-events:none; transform-origin:center;
+}
+#screen-chats .chat-avatar .profile-avatar-orbit-track::after {
+  content:""; position:absolute; inset:-1px; border-radius:50%;
+  background:conic-gradient(from -115deg,transparent 0deg,color-mix(in srgb,var(--accent) 42%,transparent) 8deg,var(--accent) 18deg,var(--accent) 142deg,color-mix(in srgb,var(--accent) 42%,transparent) 154deg,transparent 162deg,transparent 360deg);
+  -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 3.5px),#000 calc(100% - 2.5px));
+  mask:radial-gradient(farthest-side,transparent calc(100% - 3.5px),#000 calc(100% - 2.5px));
+  filter:drop-shadow(0 1px 2px color-mix(in srgb,var(--accent) 16%,transparent));
+}
+#screen-chats .chat-avatar .profile-avatar-orbit-track.orbit-inner { width:60px;height:60px;margin:-30px 0 0 -30px;animation:onetAvatarOrbitClockwise 7s linear infinite; }
+#screen-chats .chat-avatar .profile-avatar-orbit-track.orbit-outer { width:52px;height:52px;margin:-26px 0 0 -26px;animation:onetAvatarOrbitCounter 10s linear infinite; }
+@keyframes onetAvatarOrbitClockwise { to { transform:rotate(360deg); } }
+@keyframes onetAvatarOrbitCounter { to { transform:rotate(-360deg); } }
+/* Symmetrical laurel wreath: two leafy branches rise along the sides, leaving the face clear. */
+.onet-avatar-frame.frame-leaves-green::before,.onet-avatar-frame.frame-leaves-gold::before { content:none !important; }
+.onet-avatar-frame .avatar-frame-art { inset:-3% -5% -5%; z-index:7; overflow:visible; }
+.onet-avatar-frame .avatar-frame-art svg { display:block; width:100%;height:100%;overflow:visible; }
+.onet-avatar-frame .avatar-frame-art .wreath-stem { fill:none;stroke:var(--leaf-a);stroke-width:3.2;stroke-linecap:round; }
+.onet-avatar-frame .avatar-frame-art .wreath-leaves { fill:var(--leaf-b);stroke:var(--leaf-a);stroke-width:1.2;stroke-linejoin:round; }
+.onet-avatar-frame.frame-leaves-green { --leaf-a:#176b36;--leaf-b:#45a95b; }
+.onet-avatar-frame.frame-leaves-gold { --leaf-a:#986515;--leaf-b:#e4bd55; }
+.onet-avatar-frame.frame-leaves-gold .avatar-frame-art svg { filter:drop-shadow(0 1px 2px #6c4a0b88) drop-shadow(0 0 5px #f4d77b55); }
+.onet-avatar-frame.frame-leaves-green .avatar-frame-art svg { filter:drop-shadow(0 1px 2px #123b2088); }
+/* Time ring: compact, clean and legible, with a calm progress arc. */
+.messenger-time-ring {
+  width:124px !important;height:124px !important;flex:0 0 124px;
+  display:grid;place-items:center;position:relative;border-radius:50%;
+  background:conic-gradient(from -90deg,var(--accent) 0 var(--time-progress,0%),color-mix(in srgb,var(--accent) 12%,var(--screen-bg)) var(--time-progress,0%) 100%) !important;
+  box-shadow:0 5px 16px color-mix(in srgb,var(--accent) 16%,transparent),inset 0 0 0 1px #ffffffaa !important;
+}
+.messenger-time-ring::before { content:"";position:absolute;inset:9px !important;border-radius:50%;background:var(--screen-bg);box-shadow:inset 0 1px 5px #0000000a,0 0 0 1px color-mix(in srgb,var(--accent) 12%,transparent) !important; }
+.messenger-time-ring::after { content:"";position:absolute;inset:-4px;border-radius:50%;border:1px solid color-mix(in srgb,var(--accent) 25%,transparent);pointer-events:none; }
+.messenger-time-ring > div { position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:2px; }
+.messenger-time-ring strong { font-size:32px !important;line-height:1;color:var(--accent);font-weight:800; }
+.messenger-time-ring span { font-size:11px; }
+.messenger-time-caption { font-size:14px;font-weight:650;color:var(--text-light);letter-spacing:.1px; }
+.messenger-time-detail { font-size:11px;color:var(--text-light);margin-top:-2px; }
+.beat-feedback-pop { animation:beatFeedbackPop .3s cubic-bezier(.2,.8,.2,1); }
+@keyframes beatFeedbackPop { 0%{transform:scale(.78);opacity:.4} 65%{transform:scale(1.12);opacity:1} 100%{transform:scale(1)} }
