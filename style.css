@@ -7123,3 +7123,34 @@ body.dark-theme .screen > .header::after {
 @keyframes beat-frost-cover-soft{0%{opacity:0}100%{opacity:.24}}
 @keyframes beat-glass-frost-soft{0%{opacity:0;filter:blur(8px)}100%{opacity:.32;filter:blur(1px)}}
 @keyframes beat-frost-grow-soft{0%{opacity:0;transform:scale(.5)}100%{opacity:.58;transform:scale(1)}}
+
+
+/* Musical Heels freeze message: larger angled lettering, no backing panel. */
+.beat-freeze-title-wrap{
+  left:2% !important;right:2% !important;
+  top:37% !important;
+  padding:0 !important;
+  border:0 !important;
+  border-radius:0 !important;
+  background:transparent !important;
+  box-shadow:none !important;
+  -webkit-backdrop-filter:none !important;
+  backdrop-filter:none !important;
+}
+.beat-freeze-epic .beat-freeze-title-wrap{
+  top:34% !important;
+  padding:0 !important;
+  border:0 !important;
+  box-shadow:none !important;
+  transform:scale(1) !important;
+}
+.beat-freeze-kicker{font-size:clamp(13px,3.8vw,19px) !important}
+.beat-freeze-label{
+  margin-top:5px !important;
+  font-size:clamp(34px,10vw,58px) !important;
+  line-height:1 !important;
+  letter-spacing:1px !important;
+  transform:rotate(-8deg) !important;
+  text-shadow:0 3px 8px #06456e,0 0 24px #fff,0 0 42px #54cfff !important;
+}
+.beat-freeze-subtitle{font-size:clamp(12px,3.4vw,17px) !important}
