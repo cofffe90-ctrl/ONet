@@ -7154,3 +7154,28 @@ body.dark-theme .screen > .header::after {
   text-shadow:0 3px 8px #06456e,0 0 24px #fff,0 0 42px #54cfff !important;
 }
 .beat-freeze-subtitle{font-size:clamp(12px,3.4vw,17px) !important}
+
+
+/* Musical Heels: show the diagonal result as large text only, without a ribbon. */
+.beat-result-stamp{
+  min-height:0 !important;
+  padding:0 !important;
+  border:0 !important;
+  border-radius:0 !important;
+  background:transparent !important;
+  box-shadow:none !important;
+  width:170% !important;
+  font-size:clamp(34px,10vw,64px) !important;
+  line-height:1.05 !important;
+  letter-spacing:1.2px !important;
+  text-shadow:0 3px 12px #000b,0 0 22px #ffffff55 !important;
+}
+.beat-result-stamp.ideal,
+.beat-result-stamp.very-cold,
+.beat-result-stamp.cold,
+.beat-result-stamp.warm,
+.beat-result-stamp.hot{
+  border:0 !important;
+  background:transparent !important;
+  box-shadow:none !important;
+}
