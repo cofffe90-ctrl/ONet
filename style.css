@@ -6831,3 +6831,8 @@ body.dark-theme .screen > .header::after {
 @keyframes beat-icicle-form{0%{opacity:0;transform:translateX(-50%) scaleY(0)}100%{opacity:.96;transform:translateX(-50%) scaleY(1)}}
 @keyframes beat-freeze-title{0%{opacity:0;transform:scale(.75)}75%{opacity:1;transform:scale(1.06)}100%{opacity:1;transform:scale(1)}}
 @media(prefers-reduced-motion:reduce){.beat-freeze-effect *{animation-duration:.01ms!important;animation-delay:0ms!important}}
+
+
+/* The gold wreath replaces the profile orbit frame completely. */
+.profile-avatar-orbit.has-leaves-frame > .profile-avatar-orbit-track { display:none !important; }
+.profile-avatar-orbit.has-leaves-frame { isolation:isolate; }
