@@ -421,24 +421,20 @@ function applyAvatarFrame(element, frame) {
   art.setAttribute('aria-hidden', 'true');
   const leaf = (d, fill) => '<path d="' + d + '" fill="' + fill + '" stroke="#986016" stroke-width="1.15" stroke-linejoin="round"/>';
   const leftLeaves = [
-    leaf('M105 198 C82 193 67 178 65 159 C88 160 105 174 105 198Z','#ffe7ad'),
-    leaf('M91 177 C67 169 57 151 61 133 C84 138 98 154 91 177Z','#d99127'),
-    leaf('M78 151 C55 138 52 119 61 103 C82 114 89 132 78 151Z','#ffe7ad'),
-    leaf('M70 124 C50 107 52 88 64 74 C82 91 85 108 70 124Z','#d99127'),
-    leaf('M70 96 C57 76 64 58 80 49 C92 69 88 85 70 96Z','#ffe7ad'),
-    leaf('M82 72 C75 50 88 35 106 32 C111 53 101 67 82 72Z','#d99127'),
-    leaf('M97 52 C97 31 113 20 130 23 C128 43 116 54 97 52Z','#ffe7ad')
+    leaf('M105 199 C84 194 71 181 68 164 C88 165 103 178 105 199Z','#ffe7ad'),
+    leaf('M91 180 C69 173 59 158 61 141 C82 145 96 159 91 180Z','#d99127'),
+    leaf('M79 158 C58 147 52 132 58 116 C79 123 89 139 79 158Z','#ffe7ad'),
+    leaf('M73 135 C55 120 55 104 65 91 C82 105 87 121 73 135Z','#d99127'),
+    leaf('M77 111 C65 94 70 78 84 69 C94 87 91 101 77 111Z','#ffe7ad')
   ].join('');
   const rightLeaves = [
-    leaf('M115 198 C138 193 153 178 155 159 C132 160 115 174 115 198Z','#d99127'),
-    leaf('M129 177 C153 169 163 151 159 133 C136 138 122 154 129 177Z','#ffe7ad'),
-    leaf('M142 151 C165 138 168 119 159 103 C138 114 131 132 142 151Z','#d99127'),
-    leaf('M150 124 C170 107 168 88 156 74 C138 91 135 108 150 124Z','#ffe7ad'),
-    leaf('M150 96 C163 76 156 58 140 49 C128 69 132 85 150 96Z','#d99127'),
-    leaf('M138 72 C145 50 132 35 114 32 C109 53 119 67 138 72Z','#ffe7ad'),
-    leaf('M123 52 C123 31 107 20 90 23 C92 43 104 54 123 52Z','#d99127')
+    leaf('M115 199 C136 194 149 181 152 164 C132 165 117 178 115 199Z','#d99127'),
+    leaf('M129 180 C151 173 161 158 159 141 C138 145 124 159 129 180Z','#ffe7ad'),
+    leaf('M141 158 C162 147 168 132 162 116 C141 123 131 139 141 158Z','#d99127'),
+    leaf('M147 135 C165 120 165 104 155 91 C138 105 133 121 147 135Z','#ffe7ad'),
+    leaf('M143 111 C155 94 150 78 136 69 C126 87 129 101 143 111Z','#d99127')
   ].join('');
-  art.innerHTML = '<svg viewBox="0 0 220 220" focusable="false" aria-hidden="true"><path d="M108 207 C82 190 58 163 48 132 C39 105 49 76 76 53 M112 207 C138 190 162 163 172 132 C181 105 171 76 144 53" fill="none" stroke="#b87519" stroke-width="4.2" stroke-linecap="round"/><path d="M108 207 C82 190 58 163 48 132 M112 207 C138 190 162 163 172 132" fill="none" stroke="#f4c96e" stroke-width="1.5" stroke-linecap="round"/>' + leftLeaves + rightLeaves + '</svg>';
+  art.innerHTML = '<svg viewBox="0 0 220 220" focusable="false" aria-hidden="true"><path d="M108 207 C84 190 65 165 59 139 C55 119 61 101 78 85 M112 207 C136 190 155 165 161 139 C165 119 159 101 142 85" fill="none" stroke="#b87519" stroke-width="4.2" stroke-linecap="round"/><path d="M108 207 C84 190 65 165 59 139 M112 207 C136 190 155 165 161 139" fill="none" stroke="#f4c96e" stroke-width="1.5" stroke-linecap="round"/>' + leftLeaves + rightLeaves + '</svg>';
   element.appendChild(art);
 }
 function renderProfileAvatar(url) {
