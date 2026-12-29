@@ -2562,8 +2562,6 @@ function addMessageToScreen(msg, isNew = false) {
     handleBeatMessage(msg, beatEvent); messagesDiv.scrollTop = messagesDiv.scrollHeight; return;
   }
 
-  const yellowEvent=parseYellowEvent(msg.content);if(yellowEvent){const marker=document.createElement('span');marker.hidden=true;marker.dataset.msgId=msg.id;messagesDiv.appendChild(marker);handleYellowMessage(msg,yellowEvent);messagesDiv.scrollTop=messagesDiv.scrollHeight;return;}
-
   const odintsovoEvent = parseOdintsovoEvent(msg.content);
   if (odintsovoEvent) { const marker=document.createElement('span');marker.hidden=true;marker.dataset.msgId=msg.id;messagesDiv.appendChild(marker);handleOdintsovoMessage(msg,odintsovoEvent);messagesDiv.scrollTop=messagesDiv.scrollHeight;return; }
 
@@ -4047,15 +4045,10 @@ window.onload = () => {
     document.getElementById('screen-testing')?.classList.remove('active');
     document.getElementById('screen-profile')?.classList.add('active');
     if (game === 'odintsovo-chase') openOdintsovoChase();
-    else if (game === 'clicker-yellow') openYellowClicker(null);
-    else if (game === 'crusher-city') openCrusherGame();
+    else if (game === 'race') { const gameId='race-test-'+Date.now(); raceChallengeStates.set(gameId,{gameId,creatorId:String(myProfile?.id||'test'),creatorName:String(myProfile?.name||'Игрок'),partnerId:'test-opponent',partnerName:'Соперник',trackSeed:Math.floor(Math.random()*2147483000)+1,results:{},card:null}); openRaceGame(gameId); }
     if (game === 'beat-custom') chooseBeatSong();
     else if (game === 'beat-camera') openBeatGame('solo-camera-' + Date.now(), {soloMode:true,cameraMode:true,notes:beatChart(Date.now()),audioUrl:BEAT_AUDIO_URL,title:'МУЗЫКАЛЬНЫЕ ПЯТКИ · КАМЕРА'});
   }));
-
-  document.getElementById('yellow-clicker-hit')?.addEventListener('click', registerYellowClick);
-  document.getElementById('yellow-clicker-start')?.addEventListener('click', startYellowClicker);
-  document.getElementById('yellow-clicker-again')?.addEventListener('click', resetYellowClicker);
 
   soloGamesModal?.querySelectorAll('[data-solo-game]').forEach(button => button.addEventListener('click', () => {
     const game = button.dataset.soloGame;
@@ -4063,7 +4056,6 @@ window.onload = () => {
     if(game==='golf') startGolfChallenge();
     else if(game==='race') startRaceChallenge();
     else if(game==='beat') startBeatChallenge();
-    else if(game==='clicker-yellow') startYellowChallenge();
     else if(game==='odintsovo-chase') startOdintsovoChallenge();
     else if(game==='beat-custom') chooseBeatSong();
     else if(game==='beat-camera') openBeatGame('solo-camera-'+Date.now(),{soloMode:true,cameraMode:true,notes:beatChart(Date.now()),audioUrl:BEAT_AUDIO_URL,title:'МУЗЫКАЛЬНЫЕ ПЯТКИ · КАМЕРА'});
